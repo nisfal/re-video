@@ -1,0 +1,1806 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tanpa Buku Panduan — Episode 1: Warkop Sore</title>
+  <style>
+    :root {
+      --bg-void: #0c0907;
+      --hud-bg: rgba(18, 14, 11, 0.85);
+      --hud-border: rgba(255, 224, 180, 0.16);
+      --text-main: #fbf7f0;
+      --text-dim: #bba994;
+      --accent-gold: #f59e0b;
+      --accent-terracotta: #ea580c;
+      --accent-olive: #84cc16;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 42%, #241911 0%, var(--bg-void) 76%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      background: #1a120b;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.88),
+        0 0 0 1px rgba(255, 224, 180, 0.14);
+    }
+
+    @media (max-aspect-ratio: 10/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 46%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(18, 10, 4, 0.56) 100%
+      );
+      z-index: 2;
+    }
+
+    /* Series Freeze-Frame Title Card (35.2s - 38.0s) */
+    #title-card {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9%;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(16, 10, 6, 0.25) 0%, rgba(16, 10, 6, 0.72) 50%, rgba(16, 10, 6, 0.86) 100%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    #title-card.visible {
+      opacity: 1;
+    }
+
+    .ep-tag {
+      background: var(--accent-gold);
+      color: #1a1108;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .series-title {
+      font-family: "Impact", "Arial Black", sans-serif;
+      font-size: clamp(30px, 4.8vh, 44px);
+      line-height: 1.05;
+      letter-spacing: 0.03em;
+      color: #fffbeb;
+      -webkit-text-stroke: 2px #1a1108;
+      paint-order: stroke fill;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, 0.85);
+      margin-bottom: 10px;
+    }
+
+    .next-ep-note {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fde68a;
+      letter-spacing: 0.04em;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+    }
+
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .chapter-pill {
+      background: rgba(20, 14, 10, 0.74);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hud-border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #fef3c7;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .chapter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      box-shadow: 0 0 8px var(--accent-gold);
+    }
+
+    #audio-unlock-btn {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      background: rgba(245, 158, 11, 0.95);
+      color: #181008;
+      border: 2px solid #fffbeb;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    #audio-unlock-btn:hover {
+      transform: translateX(-50%) scale(1.04);
+    }
+
+    #audio-unlock-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Dynamic Subtitles in 9:16 Safe Zone */
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14.5%;
+      z-index: 7;
+      pointer-events: none;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 78px;
+    }
+
+    #subtitle-box {
+      font-family: "Impact", "Arial Black", "Segoe UI Black", sans-serif;
+      font-size: clamp(21px, 3.3vh, 31px);
+      font-weight: 900;
+      line-height: 1.14;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2px #140d07;
+      paint-order: stroke fill;
+      text-shadow:
+        0 3px 0 #140d07,
+        0 -2px 0 #140d07,
+        2px 2px 0 #140d07,
+        -2px 2px 0 #140d07,
+        0 8px 20px rgba(0, 0, 0, 0.9);
+      transform-origin: center bottom;
+      transition: transform 0.09s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-box.pop {
+      transform: scale(1.08);
+    }
+
+    .hl-y { color: #ffd60a; }
+    .hl-g { color: #a3e635; }
+    .hl-b { color: #60a5fa; }
+    .hl-o { color: #fb923c; }
+
+    /* Minimalist Timeline HUD */
+    #hud-controls {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 8;
+      background: var(--hud-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 8px 11px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #scrubber-wrap {
+      width: 100%;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    #scrubber {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 240, 215, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(245, 158, 11, 0.85);
+      cursor: pointer;
+    }
+
+    #hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button.hud-btn {
+      background: rgba(255, 240, 215, 0.09);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 240, 215, 0.16);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button.hud-btn:hover {
+      background: rgba(255, 240, 215, 0.18);
+      border-color: rgba(255, 240, 215, 0.32);
+    }
+
+    button.hud-btn:focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+
+    #time-readout {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <div id="canvas-host" title="Klik untuk Play / Pause"></div>
+    <div id="vignette"></div>
+
+    <div id="title-card">
+      <div class="ep-tag">EPISODE 01 • PEMBUKA</div>
+      <div class="series-title">TANPA BUKU<br/>PANDUAN</div>
+      <div class="next-ep-note">Bersambung ke Episode 2 →</div>
+    </div>
+
+    <div id="top-bar">
+      <div class="chapter-pill">
+        <span class="chapter-dot" id="chapter-dot"></span>
+        <span id="chapter-label">EP 01 • WARKOP SORE</span>
+      </div>
+      <div class="chapter-pill" id="shot-badge">SHOT 01 / 08</div>
+    </div>
+
+    <button id="audio-unlock-btn" type="button">🔊 Aktifkan Narasi &amp; SFX</button>
+
+    <div id="subtitle-zone">
+      <div id="subtitle-box">TIGA SAHABAT USIA 30-AN</div>
+    </div>
+
+    <div id="hud-controls">
+      <div id="scrubber-wrap">
+        <input id="scrubber" type="range" min="0" max="38" step="0.01" value="0" aria-label="Timeline episode 1" />
+      </div>
+      <div id="hud-row">
+        <div class="btn-group">
+          <button class="hud-btn" id="btn-play" type="button">Pause</button>
+          <button class="hud-btn" id="btn-replay" type="button">Ulang</button>
+          <button class="hud-btn" id="btn-vo" type="button" title="Ganti suara: Ardi / Gadis / Off">Suara: Off</button>
+          <button class="hud-btn" id="btn-sfx" type="button">SFX: Off</button>
+        </div>
+        <div id="time-readout">00:00.0 / 00:38.0</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. CONSTANTS & HELPERS
+    // =========================================================================
+    const DURATION = 38.0;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(0.0001, b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 2. RENDERER, SCENE & CAMERA (Three.js r186 compliant)
+    // =========================================================================
+    const host = document.getElementById("canvas-host");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // r186 soft filtered shadow map
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x281c16);
+    scene.fog = new THREE.FogExp2(0x2b1e16, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(48, host.clientWidth / host.clientHeight, 0.08, 100);
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // =========================================================================
+    // 3. PAINTERLY PROCEDURAL TEXTURE GENERATORS (SRGBColorSpace)
+    // =========================================================================
+    function createCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      return tex;
+    }
+
+    function paintBrushNoise(ctx, w, h, seed, count, colors, minR, maxR, alpha = 0.16) {
+      const rng = mulberry32(seed);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+        const x = rng() * w;
+        const y = rng() * h;
+        const rx = lerp(minR, maxR, rng());
+        const ry = rx * lerp(0.45, 1.35, rng());
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Warm Cafe Brick & Plaster Wall
+    const cafeWallTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#b58b67";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 101, 280, ["#c79e7a", "#9e7350", "#d4b08c"], 12, 46, 0.22);
+      // Warm wainscoting brick band at lower third
+      const rows = 4, cols = 4, bh = 42, bw = w / cols;
+      const rng = mulberry32(202);
+      const brickCols = ["#8a4b38", "#9c5742", "#783f2e", "#a6624b"];
+      for (let r = 0; r < rows; r++) {
+        const y = h - (r + 1) * bh;
+        const off = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          ctx.fillStyle = brickCols[Math.floor(rng() * brickCols.length)];
+          ctx.fillRect(c * bw + off + 3, y + 3, bw - 6, bh - 6);
+          ctx.strokeStyle = "#3a2218";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(c * bw + off + 3, y + 3, bw - 6, bh - 6);
+        }
+      }
+    }, 3, 1);
+
+    // Warm Vintage Cafe Checkered Terracotta Floor
+    const cafeFloorTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      const cells = 4, s = w / cells;
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? "#85583c" : "#6b442d";
+          ctx.fillRect(x * s, y * s, s, s);
+          ctx.strokeStyle = "#362013";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2);
+        }
+      }
+      paintBrushNoise(ctx, w, h, 303, 280, ["#9c6c4e", "#52321e", "#b07f5e"], 8, 28, 0.16);
+    }, 4, 4);
+
+    // Warm Cafe Wood (Table & Chairs)
+    const woodTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#8c5a32";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 404, 260, ["#a66e41", "#6e4422", "#b87e4f"], 12, 46, 0.24);
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = "#3d220e";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(2, i * 128 + 2, w - 4, 124);
+      }
+    });
+
+    // Warkop Menu Chalkboard Texture
+    const menuBoardTex = createCanvasTex(512, 320, (ctx, w, h) => {
+      ctx.fillStyle = "#1f2924";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 505, 140, ["#28362f", "#17201c"], 10, 34, 0.22);
+      ctx.strokeStyle = "#5c3b20";
+      ctx.lineWidth = 16;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "900 44px Impact, Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("WARKOP SORE", w / 2, 76);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 26px Comic Sans MS, cursive, sans-serif";
+      ctx.fillText("Kopi Tubruk .... 12K", w / 2, 142);
+      ctx.fillText("Kopi Susu ...... 18K", w / 2, 192);
+      ctx.fillText("Pisang Goreng .. 15K", w / 2, 242);
+    });
+
+    // Prayer Guidebook Cover ("PANDUAN SHOLAT & DOA")
+    const bookCoverTex = createCanvasTex(256, 320, (ctx, w, h) => {
+      ctx.fillStyle = "#2f5d3a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#e9c46a";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(14, 14, w - 28, h - 28);
+      ctx.fillStyle = "#fef3c7";
+      ctx.font = "900 32px Impact, Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PANDUAN", w / 2, 118);
+      ctx.fillText("SHOLAT", w / 2, 160);
+      ctx.fillStyle = "#e9c46a";
+      ctx.font = "700 22px Arial, sans-serif";
+      ctx.fillText("& DOA HARIAN", w / 2, 206);
+    });
+
+    // Emissive Smartphone Screen for Karakter 2 (Si Bapak: "Tips Jadi Ayah" + Family Stickman Photo!)
+    const dadPhoneTex = createCanvasTex(512, 896, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, w, 120);
+      ctx.fillStyle = "#93c5fd";
+      ctx.font = "800 32px Arial, sans-serif";
+      ctx.fillText("🔍 tips jadi ayah terbaik", 32, 74);
+
+      // Warm family photo card inside phone!
+      ctx.fillStyle = "#fef3c7";
+      ctx.beginPath(); ctx.roundRect(34, 152, w - 68, 340, 22); ctx.fill();
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // Cute mini stickman dad + kid holding hands inside photo
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 10;
+      ctx.lineCap = "round";
+      // Dad mini
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(195, 248, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#2b3d59";
+      ctx.beginPath(); ctx.roundRect(172, 288, 46, 86, 20); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(216, 316); ctx.lineTo(268, 348); ctx.stroke();
+      // Kid mini
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath(); ctx.arc(305, 305, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#fb923c";
+      ctx.beginPath(); ctx.roundRect(288, 336, 34, 60, 14); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(288, 355); ctx.lineTo(268, 348); ctx.stroke();
+      // Little heart above
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "700 40px Arial";
+      ctx.fillText("♥", 242, 228);
+
+      // Parenting article snippet
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.roundRect(34, 526, w - 68, 300, 20); ctx.fill();
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 32px Arial, sans-serif";
+      ctx.fillText("1. Hadir & Dengarkan", 58, 592);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "600 28px Arial, sans-serif";
+      ctx.fillText("Meski dulu tak punya", 58, 650);
+      ctx.fillText("contoh, kasih sayangmu", 58, 694);
+      ctx.fillStyle = "#fde047";
+      ctx.font = "800 30px Arial, sans-serif";
+      ctx.fillText("sudah cukup berarti.", 58, 756);
+    });
+
+    // 3x Roadtrip Ticket Texture ("TIKET DADAKAN • BERANGKAT!")
+    const ticketTex = createCanvasTex(512, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(0, 0, 120, h);
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 44px Impact, Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("3x", 60, 145);
+      ctx.fillStyle = "#1c1917";
+      ctx.font = "900 52px Impact, Arial Black, sans-serif";
+      ctx.fillText("TIKET JALAN", 312, 112);
+      ctx.fillStyle = "#b91c1c";
+      ctx.font = "800 34px Arial Black, sans-serif";
+      ctx.fillText("BERANGKAT SEKARANG!", 312, 178);
+    });
+
+    // Warm Golden Hour God Ray Texture
+    const godRayTex = createCanvasTex(256, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255, 210, 130, 0.44)");
+      g.addColorStop(0.5, "rgba(255, 185, 100, 0.16)");
+      g.addColorStop(1, "rgba(255, 175, 90, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "destination-in";
+      const hg = ctx.createLinearGradient(0, 0, w, 0);
+      hg.addColorStop(0, "rgba(0,0,0,0)");
+      hg.addColorStop(0.25, "rgba(0,0,0,1)");
+      hg.addColorStop(0.75, "rgba(0,0,0,1)");
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = createCanvasTex(128, 128, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,250,235,0.95)");
+      g.addColorStop(0.45, "rgba(255,240,210,0.45)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // =========================================================================
+    // 4. 2.5D STICKMAN CHARACTER CLASS (Mualaf, Bapak, Wanita Random)
+    // =========================================================================
+    class FriendStickman25D {
+      constructor(opts) {
+        this.kind = opts.kind; // 'mualaf' | 'bapak' | 'wanita'
+        this.shirtColor = opts.shirtColor;
+        this.planeW = 1.72;
+        this.planeH = 2.58;
+
+        this.canvas = document.createElement("canvas");
+        this.canvas.width = 512;
+        this.canvas.height = 768;
+        this.ctx = this.canvas.getContext("2d");
+
+        this.texture = new THREE.CanvasTexture(this.canvas);
+        this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.anisotropy = maxAniso;
+
+        const geo = new THREE.PlaneGeometry(this.planeW, this.planeH);
+        geo.translate(0, this.planeH / 2, 0);
+
+        this.material = new THREE.MeshStandardMaterial({
+          map: this.texture,
+          alphaTest: 0.5,
+          transparent: false,
+          roughness: 0.86,
+          metalness: 0.04,
+          side: THREE.DoubleSide,
+        });
+
+        this.root = new THREE.Group();
+        this.bodyGroup = new THREE.Group();
+        this.root.add(this.bodyGroup);
+
+        this.mesh = new THREE.Mesh(geo, this.material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+
+        // Crisp stickman silhouette shadow on cafe floor & wooden table!
+        this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: this.texture,
+          alphaTest: 0.5,
+        });
+
+        this.bodyGroup.add(this.mesh);
+        this.rightHandSocket = new THREE.Object3D();
+        this.leftHandSocket = new THREE.Object3D();
+        this.bodyGroup.add(this.rightHandSocket, this.leftHandSocket);
+
+        this._sig = "";
+        this.drawPose({
+          expr: "neutral",
+          leftArm: [-65, 85],
+          rightArm: [65, 85],
+          seated: true,
+          headTilt: 0,
+        });
+      }
+
+      canvasToLocal(px, py, zOffset = 0.06) {
+        return new THREE.Vector3(
+          (px / 512 - 0.5) * this.planeW,
+          (1 - py / 768) * this.planeH,
+          zOffset
+        );
+      }
+
+      drawPose(state) {
+        const sig = JSON.stringify(state);
+        if (sig === this._sig) return;
+        this._sig = sig;
+
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, 512, 768);
+
+        const cx = 256;
+        const seatedShift = state.seated ? 92 : 0;
+        const hipY = 492 + seatedShift;
+        const torsoTopY = 306 + seatedShift;
+        const headY = 204 + seatedShift;
+        const footY = 724;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 1. LEGS
+        ctx.strokeStyle = "#12100e";
+        ctx.lineWidth = 17;
+        if (state.seated) {
+          ctx.beginPath(); ctx.moveTo(cx - 26, hipY - 8); ctx.lineTo(cx - 46, hipY + 46); ctx.lineTo(cx - 40, footY - 8); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 26, hipY - 8); ctx.lineTo(cx + 46, hipY + 46); ctx.lineTo(cx + 40, footY - 8); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 24, hipY - 12); ctx.quadraticCurveTo(cx - 42, (hipY + footY) * 0.5, cx - 38, footY); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 24, hipY - 12); ctx.quadraticCurveTo(cx + 42, (hipY + footY) * 0.5, cx + 38, footY); ctx.stroke();
+        }
+
+        // 2. BACK ARM (Left)
+        const shY = torsoTopY + 34;
+        const lHandX = cx + state.leftArm[0];
+        const lHandY = shY + state.leftArm[1];
+        ctx.strokeStyle = "#12100e";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx - 44, shY);
+        ctx.quadraticCurveTo(cx - 52 + state.leftArm[0] * 0.35, shY + state.leftArm[1] * 0.55 + 16, lHandX, lHandY);
+        ctx.stroke();
+        ctx.fillStyle = "#fcfaf5";
+        ctx.beginPath(); ctx.arc(lHandX, lHandY, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        // 3. CAPSULE TORSO
+        const pillW = 104;
+        const pillH = hipY - torsoTopY;
+        ctx.fillStyle = this.shirtColor;
+        ctx.strokeStyle = "#12100e";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.roundRect(cx - pillW / 2, torsoTopY, pillW, pillH, pillW / 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Uniform/Clothing details per character
+        if (this.kind === "mualaf") {
+          // Casual olive koko Mandarin collar & vertical button placket
+          ctx.strokeStyle = "#e8e3d5";
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(cx, torsoTopY + 8); ctx.lineTo(cx, torsoTopY + 76); ctx.stroke();
+          ctx.fillStyle = "#e8e3d5";
+          for (const by of [28, 48, 68]) {
+            ctx.beginPath(); ctx.arc(cx, torsoTopY + by, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (this.kind === "bapak") {
+          // Navy dad polo collar + small chest pocket
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(cx - 22, torsoTopY + 12); ctx.lineTo(cx, torsoTopY + 38); ctx.lineTo(cx + 22, torsoTopY + 12); ctx.stroke();
+          ctx.strokeRect(cx + 12, torsoTopY + 52, 24, 24);
+        } else {
+          // Warm mustard/terracotta scarf collar accent for Wanita
+          ctx.fillStyle = "#fde68a";
+          ctx.strokeStyle = "#12100e";
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.roundRect(cx - 34, torsoTopY + 8, 68, 22, 10); ctx.fill(); ctx.stroke();
+        }
+
+        // 4. HEAD + HAIR + ACCESSORIES
+        ctx.save();
+        ctx.translate(cx, headY);
+        ctx.rotate(state.headTilt || 0);
+
+        // Back hair for Wanita (shoulder-length ponytail/bob!)
+        if (this.kind === "wanita") {
+          ctx.fillStyle = "#1c1614";
+          ctx.strokeStyle = "#12100e";
+          ctx.lineWidth = 10;
+          // Cute side ponytail on left + shoulder bob
+          ctx.beginPath();
+          ctx.ellipse(-74, -22, 26, 44, 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(-84, -34, 168, 128, 52);
+          ctx.fill();
+        }
+
+        // Clean white head circle
+        ctx.fillStyle = "#fcfaf5";
+        ctx.strokeStyle = "#12100e";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(0, 0, 76, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 5. EXPRESSIONS
+        this.drawExpression(ctx, state.expr || "neutral");
+
+        // 6. FRONT HAIR & IDENTITY ACCESSORIES
+        if (this.kind === "mualaf") {
+          // Neat side-parted hair
+          ctx.fillStyle = "#18181b";
+          ctx.beginPath();
+          ctx.arc(0, -10, 75, Math.PI * 1.05, Math.PI * 1.95);
+          ctx.quadraticCurveTo(22, -46, -24, -44);
+          ctx.quadraticCurveTo(-55, -42, -72, -16);
+          ctx.closePath();
+          ctx.fill();
+          // Thin stylish 2D glasses
+          ctx.strokeStyle = "#18181b";
+          ctx.lineWidth = 5.5;
+          ctx.beginPath(); ctx.arc(-26, -6, 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(26, -6, 20, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(6, -6); ctx.stroke();
+        } else if (this.kind === "bapak") {
+          // Short neat hair + gentle tired under-eye lines
+          ctx.fillStyle = "#1e2430";
+          ctx.beginPath();
+          ctx.arc(0, -14, 74, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.quadraticCurveTo(0, -52, -70, -24);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.55)";
+          ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(-24, 6, 13, 0.2, Math.PI - 0.2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(24, 6, 13, 0.2, Math.PI - 0.2); ctx.stroke();
+        } else {
+          // Wanita bangs + hair tie
+          ctx.fillStyle = "#1c1614";
+          ctx.beginPath();
+          ctx.arc(0, -10, 75, Math.PI * 1.02, Math.PI * 1.98);
+          ctx.quadraticCurveTo(28, -42, -12, -52);
+          ctx.quadraticCurveTo(-45, -38, -73, -10);
+          ctx.closePath();
+          ctx.fill();
+          // Bright red/gold hairband
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath(); ctx.arc(-62, -46, 11, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Cute floating "?" for Mualaf confused moment or "✦" sparkle for Wanita!
+        if (state.expr === "confused_smile") {
+          ctx.fillStyle = "#f59e0b";
+          ctx.strokeStyle = "#12100e";
+          ctx.lineWidth = 6;
+          ctx.font = "900 58px Impact, Arial Black, sans-serif";
+          ctx.strokeText("?", 78, -56);
+          ctx.fillText("?", 78, -56);
+        } else if (state.expr === "sparkle" || state.expr === "chaotic_grin") {
+          ctx.fillStyle = "#ffd60a";
+          ctx.font = "900 52px Arial, sans-serif";
+          ctx.fillText("✦", -104, -56);
+          ctx.fillText("✦", 74, -64);
+        }
+        ctx.restore();
+
+        // 7. FRONT ARM (Right)
+        const rHandX = cx + state.rightArm[0];
+        const rHandY = shY + state.rightArm[1];
+        ctx.strokeStyle = "#12100e";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx + 44, shY);
+        ctx.quadraticCurveTo(cx + 52 + state.rightArm[0] * 0.35, shY + state.rightArm[1] * 0.55 + 16, rHandX, rHandY);
+        ctx.stroke();
+        ctx.fillStyle = "#fcfaf5";
+        ctx.beginPath(); ctx.arc(rHandX, rHandY, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        this.leftHandSocket.position.copy(this.canvasToLocal(lHandX, lHandY, 0.05));
+        this.rightHandSocket.position.copy(this.canvasToLocal(rHandX, rHandY, 0.06));
+        this.texture.needsUpdate = true;
+      }
+
+      drawExpression(ctx, expr) {
+        ctx.fillStyle = "#12100e";
+        ctx.strokeStyle = "#12100e";
+
+        if (expr === "focus_read") {
+          // Eyes looking down focused
+          ctx.beginPath(); ctx.arc(-25, 0, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, 0, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(-38, -16); ctx.lineTo(-14, -14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(14, -14); ctx.lineTo(38, -16); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-12, 28); ctx.lineTo(12, 28); ctx.stroke();
+        } else if (expr === "confused_smile") {
+          ctx.beginPath(); ctx.arc(-25, -6, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -6, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.moveTo(-38, -22); ctx.lineTo(-14, -18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(14, -26); ctx.lineTo(38, -18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-16, 26); ctx.quadraticCurveTo(2, 34, 18, 22); ctx.stroke();
+        } else if (expr === "tired_gentle") {
+          // Soft half-closed gentle eyes + quiet sigh mouth
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-24, -4, 11, 0.15, Math.PI - 0.15); ctx.stroke();
+          ctx.beginPath(); ctx.arc(24, -4, 11, 0.15, Math.PI - 0.15); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-12, 28); ctx.quadraticCurveTo(0, 24, 12, 28); ctx.stroke();
+        } else if (expr === "warm_smile") {
+          // Sincere happy eyes + gentle warm smile
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-24, -2, 12, Math.PI + 0.25, -0.25); ctx.stroke();
+          ctx.beginPath(); ctx.arc(24, -2, 12, Math.PI + 0.25, -0.25); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-20, 24); ctx.quadraticCurveTo(0, 40, 20, 24); ctx.stroke();
+        } else if (expr === "chill") {
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-24, -4, 10, Math.PI + 0.2, -0.2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(24, -4, 10, Math.PI + 0.2, -0.2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-14, 24); ctx.quadraticCurveTo(0, 32, 16, 22); ctx.stroke();
+        } else if (expr === "sparkle") {
+          // Big shining starry eyes!
+          ctx.fillStyle = "#12100e";
+          ctx.beginPath(); ctx.arc(-25, -6, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -6, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffd60a";
+          ctx.font = "900 24px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText("✦", -25, 2);
+          ctx.fillText("✦", 25, 2);
+          ctx.strokeStyle = "#12100e";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-22, 22); ctx.quadraticCurveTo(0, 42, 22, 22); ctx.stroke();
+        } else if (expr === "chaotic_grin") {
+          ctx.fillStyle = "#12100e";
+          ctx.beginPath(); ctx.arc(-25, -8, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -8, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(-22, -11, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(28, -11, 4, 0, Math.PI * 2); ctx.fill();
+          // Big enthusiastic D-shaped open grin!
+          ctx.fillStyle = "#dc2626";
+          ctx.strokeStyle = "#12100e";
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(-28, 18);
+          ctx.lineTo(28, 18);
+          ctx.quadraticCurveTo(0, 56, -28, 18);
+          ctx.fill(); ctx.stroke();
+        } else if (expr === "shock") {
+          // Wide-eyed comic panic!
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-25, -8, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(25, -8, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#12100e";
+          ctx.beginPath(); ctx.arc(-25, -8, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -8, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2b0d12";
+          ctx.beginPath(); ctx.ellipse(0, 32, 16, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(-24, -6, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(24, -6, 8, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-14, 24); ctx.quadraticCurveTo(0, 31, 14, 24); ctx.stroke();
+        }
+      }
+
+      faceCamera(camPos) {
+        const dx = camPos.x - this.root.position.x;
+        const dz = camPos.z - this.root.position.z;
+        this.root.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+
+    // =========================================================================
+    // 5. GOLDEN HOUR LIGHTING RIG (Persistent Lights)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffd7a1, 0x3b4261, 0.85);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffcf87, 3.2);
+    sunLight.position.set(-7.5, 6.2, 2.4);
+    sunLight.target.position.set(0.4, 1.0, 0.0);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.left = -8;
+    sunLight.shadow.camera.right = 8;
+    sunLight.shadow.camera.top = 8;
+    sunLight.shadow.camera.bottom = -8;
+    sunLight.shadow.camera.near = 1;
+    sunLight.shadow.camera.far = 28;
+    sunLight.shadow.normalBias = 0.02;
+    sunLight.shadow.bias = -0.00015;
+    sunLight.shadow.radius = 2.4;
+    scene.add(sunLight, sunLight.target);
+
+    // Warm dim hanging pendant PointLight over table (candela)
+    const pendantLight = new THREE.PointLight(0xffb86b, 115, 16, 2);
+    pendantLight.position.set(0, 3.9, 0.2);
+    scene.add(pendantLight);
+
+    // Subtle soft glow for Bapak's phone screen during his intro
+    const phoneGlowLight = new THREE.PointLight(0x60a5fa, 0, 5, 2);
+    phoneGlowLight.position.set(0, 1.4, 0.2);
+    scene.add(phoneGlowLight);
+
+    // =========================================================================
+    // 6. STAGE: KEDAI KOPI / WARKOP SORE (3D PAINTERLY SET)
+    // =========================================================================
+    const warkopGroup = new THREE.Group();
+    scene.add(warkopGroup);
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: cafeWallTex, roughness: 0.88, metalness: 0.04 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: cafeFloorTex, roughness: 0.84, metalness: 0.06 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82, metalness: 0.06 });
+    const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.45, metalness: 0.65 });
+
+    // Floor & Walls
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    warkopGroup.add(floor);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(14, 6.5, 0.4), wallMat);
+    backWall.position.set(0, 3.25, -3.6);
+    backWall.receiveShadow = true;
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.5, 14), wallMat);
+    leftWall.position.set(-5.2, 3.25, 0.5);
+    leftWall.receiveShadow = true;
+    warkopGroup.add(backWall, leftWall);
+
+    // Large Side Window on Left Wall with Golden Sunset Sky + Volumetric God Rays
+    const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.46, 2.7, 3.6), woodMat);
+    winFrame.position.set(-5.18, 2.9, -0.4);
+    const winSky = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.3, 2.4),
+      new THREE.MeshBasicMaterial({ color: 0xffd28a, fog: false })
+    );
+    winSky.rotation.y = Math.PI / 2;
+    winSky.position.set(-4.93, 2.9, -0.4);
+    warkopGroup.add(winFrame, winSky);
+
+    const godRayMat = new THREE.MeshBasicMaterial({
+      map: godRayTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    for (const wz of [-1.2, 0.4]) {
+      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 7.2), godRayMat);
+      shaft.position.set(-2.2, 2.1, wz);
+      shaft.rotation.z = 0.86;
+      warkopGroup.add(shaft);
+    }
+
+    // Back Wall Storytelling Props: Chalkboard Menu, Coffee Shelf & Potted Plants
+    const menuBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 1.5, 0.08),
+      new THREE.MeshStandardMaterial({ map: menuBoardTex, roughness: 0.82 })
+    );
+    menuBoard.position.set(0.0, 3.15, -3.35);
+    warkopGroup.add(menuBoard);
+
+    const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 0.42), woodMat);
+    wallShelf.position.set(2.9, 2.55, -3.2);
+    warkopGroup.add(wallShelf);
+    for (let i = 0; i < 4; i++) {
+      const jar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.28, 12),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0x6b4226 : 0xd97706, roughness: 0.35 })
+      );
+      jar.position.set(2.15 + i * 0.48, 2.74, -3.2);
+      warkopGroup.add(jar);
+    }
+
+    function createPottedPlant(x, z) {
+      const g = new THREE.Group();
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.26, 0.2, 0.42, 12),
+        new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 })
+      );
+      pot.position.y = 0.21;
+      pot.castShadow = true;
+      const foliage = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.38, 0),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.85 })
+      );
+      foliage.position.y = 0.66;
+      foliage.castShadow = true;
+      g.add(pot, foliage);
+      g.position.set(x, 0, z);
+      return g;
+    }
+    warkopGroup.add(createPottedPlant(-3.4, -2.7));
+    warkopGroup.add(createPottedPlant(3.5, -2.6));
+
+    // Industrial Hanging Lamp above Center Table
+    const lampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.0, 8), darkMetalMat);
+    lampCord.position.set(0, 5.1, 0.2);
+    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.36, 16, 1, true), darkMetalMat);
+    lampShade.position.set(0, 4.05, 0.2);
+    const lampBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.12, 10, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffe4a0 })
+    );
+    lampBulb.position.set(0, 3.92, 0.2);
+    warkopGroup.add(lampCord, lampShade, lampBulb);
+
+    // Center Wooden Cafe Table + 3 Wooden Chairs
+    const tableGroup = new THREE.Group();
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.14, 1.35), woodMat);
+    tableTop.position.y = 0.96;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    tableGroup.add(tableTop);
+    for (const [lx, lz] of [[-1.45, -0.52], [1.45, -0.52], [-1.45, 0.52], [1.45, 0.52]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.96, 0.11), darkMetalMat);
+      leg.position.set(lx, 0.48, lz);
+      leg.castShadow = true;
+      tableGroup.add(leg);
+    }
+    tableGroup.position.set(0, 0, 0.25);
+    warkopGroup.add(tableGroup);
+
+    function createChair(x, z) {
+      const g = new THREE.Group();
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.62), woodMat);
+      seat.position.y = 0.54;
+      seat.castShadow = true;
+      const back = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.65, 0.08), woodMat);
+      back.position.set(0, 0.88, -0.28);
+      back.castShadow = true;
+      g.add(seat, back);
+      g.position.set(x, 0, z);
+      return g;
+    }
+    warkopGroup.add(createChair(-1.25, -0.68), createChair(0.0, -0.78), createChair(1.25, -0.68));
+
+    // 3 Ceramic Coffee Mugs on Table (hop slightly when Wanita slams table!)
+    const mugMeshes = [];
+    const mugColors = [0xfef3c7, 0xdbeafe, 0xfed7aa];
+    const mugCoords = [[-1.08, 0.15], [-0.15, 0.35], [0.95, 0.18]];
+    for (let i = 0; i < 3; i++) {
+      const mg = new THREE.Group();
+      const cup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.095, 0.08, 0.18, 14),
+        new THREE.MeshStandardMaterial({ color: mugColors[i], roughness: 0.35 })
+      );
+      cup.position.y = 0.09;
+      cup.castShadow = true;
+      const coffee = new THREE.Mesh(
+        new THREE.CircleGeometry(0.085, 12),
+        new THREE.MeshStandardMaterial({ color: 0x2b170b, roughness: 0.2 })
+      );
+      coffee.rotation.x = -Math.PI / 2;
+      coffee.position.y = 0.165;
+      mg.add(cup, coffee);
+      mg.position.set(mugCoords[i][0], 1.03, mugCoords[i][1]);
+      warkopGroup.add(mg);
+      mugMeshes.push(mg);
+    }
+
+    // Coffee Steam Particles + Warm Golden Dust Motes
+    const STEAM_COUNT = 90;
+    const steamPos = new Float32Array(STEAM_COUNT * 3);
+    const steamGeo = new THREE.BufferGeometry();
+    steamGeo.setAttribute("position", new THREE.BufferAttribute(steamPos, 3));
+    const steamPoints = new THREE.Points(
+      steamGeo,
+      new THREE.PointsMaterial({
+        map: softDotTex,
+        color: 0xfff8ec,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.36,
+        depthWrite: false,
+      })
+    );
+    warkopGroup.add(steamPoints);
+
+    const DUST_COUNT = 160;
+    const dustSeeds = [];
+    {
+      const rng = mulberry32(707);
+      for (let i = 0; i < DUST_COUNT; i++) {
+        dustSeeds.push({ x: lerp(-4.5, 4.2, rng()), y: lerp(0.4, 4.5, rng()), z: lerp(-3.0, 2.5, rng()), ph: rng() * 6.28 });
+      }
+    }
+    const dustPos = new Float32Array(DUST_COUNT * 3);
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    const dustPoints = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({
+        map: softDotTex,
+        color: 0xffdf9e,
+        size: 0.09,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    warkopGroup.add(dustPoints);
+
+    // Character Key Props:
+    // 1. Small Prayer Guidebook on Table in front of Mualaf
+    const prayerBook = new THREE.Mesh(
+      new THREE.BoxGeometry(0.36, 0.07, 0.46),
+      new THREE.MeshStandardMaterial({ map: bookCoverTex, roughness: 0.78 })
+    );
+    prayerBook.position.set(-1.35, 1.07, 0.38);
+    prayerBook.rotation.y = 0.25;
+    prayerBook.castShadow = true;
+    warkopGroup.add(prayerBook);
+
+    // 2. Emissive Smartphone for Bapak (fog:false, toneMapped:false!)
+    const dadPhone3D = new THREE.Group();
+    const dadPhoneCase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.42, 0.03),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.7 })
+    );
+    const dadPhoneScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.21, 0.38),
+      new THREE.MeshBasicMaterial({ map: dadPhoneTex, fog: false, toneMapped: false })
+    );
+    dadPhoneScreen.position.z = 0.017;
+    dadPhone3D.add(dadPhoneCase, dadPhoneScreen);
+    dadPhone3D.position.set(0.18, 1.32, 0.08);
+    warkopGroup.add(dadPhone3D);
+
+    // 3. 3x Roadtrip Tickets + Silver Car Key held up high by Wanita at Climax!
+    const ticketsGroup = new THREE.Group();
+    for (let i = -1; i <= 1; i++) {
+      const tk = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.28, 0.015),
+        new THREE.MeshBasicMaterial({ map: ticketTex, fog: false, toneMapped: false })
+      );
+      tk.position.set(i * 0.1, Math.abs(i) * -0.02, i * 0.025);
+      tk.rotation.z = -i * 0.22;
+      ticketsGroup.add(tk);
+    }
+    // Silver car key ring dangling
+    const keyRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.07, 0.018, 8, 16),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 })
+    );
+    keyRing.position.set(0.32, -0.14, 0.05);
+    ticketsGroup.add(keyRing);
+    ticketsGroup.visible = false;
+    warkopGroup.add(ticketsGroup);
+
+    // 3 Main Characters (Seated around the back of the center wooden table facing camera!)
+    const mualaf = new FriendStickman25D({ kind: "mualaf", shirtColor: "#5f7148" }); // Olive casual koko
+    const bapak  = new FriendStickman25D({ kind: "bapak",  shirtColor: "#2b3d59" }); // Navy dad shirt
+    const wanita = new FriendStickman25D({ kind: "wanita", shirtColor: "#d97724" }); // Mustard/terracotta sweater
+    warkopGroup.add(mualaf.root, bapak.root, wanita.root);
+
+    // =========================================================================
+    // 7. SUBTITLES, SHOTS & EDGE-TTS VOICEOVER (38 SECONDS, 5 SEGMENTS, 8 SHOTS)
+    // =========================================================================
+    const SUBTITLES = [
+      { s: 0.0,  e: 2.5,  html: 'TIGA SAHABAT <span class="hl-y">USIA 30-AN</span>' },
+      { s: 2.5,  e: 5.0,  html: 'HIDUP <span class="hl-o">TANPA BUKU PANDUAN.</span>' },
+
+      { s: 5.0,  e: 8.6,  html: 'PERTAMA: <span class="hl-g">SI MUALAF TIONGHOA</span>' },
+      { s: 8.6,  e: 13.0, html: 'BELAJAR ISLAM <span class="hl-y">DARI NOL...</span>' },
+
+      { s: 13.0, e: 16.8, html: 'KEDUA: <span class="hl-b">BAPAK TANPA TUTORIAL</span>' },
+      { s: 16.8, e: 21.0, html: 'TUMBUH YATIM, <span class="hl-y">BELAJAR JADI AYAH.</span>' },
+
+      { s: 21.0, e: 25.0, html: 'KETIGA: <span class="hl-o">SI WANITA RANDOM</span>' },
+      { s: 25.0, e: 29.0, html: 'TIBA-TIBA DAPAT <span class="hl-y">IDE GILA!</span>' },
+
+      { s: 29.0, e: 32.2, html: '<span class="hl-o">GEBRAK MEJA!!</span> 3 TIKET DADAKAN!' },
+      { s: 32.2, e: 35.3, html: 'BERANGKAT <span class="hl-y">DETIK INI JUGA!</span>' },
+      { s: 35.3, e: 38.01, html: '' },
+    ];
+
+    const SHOTS = [
+      { id: 1, s: 0.0,  e: 5.0,  chapter: "EP 01 • WARKOP SORE",        dot: "#f59e0b" },
+      { id: 2, s: 5.0,  e: 9.2,  chapter: "KARAKTER 1 • SI MUALAF",     dot: "#84cc16" },
+      { id: 3, s: 9.2,  e: 13.0, chapter: "KARAKTER 1 • SI MUALAF",     dot: "#84cc16" },
+      { id: 4, s: 13.0, e: 17.2, chapter: "KARAKTER 2 • SI BAPAK",      dot: "#60a5fa" },
+      { id: 5, s: 17.2, e: 21.0, chapter: "KARAKTER 2 • SI BAPAK",      dot: "#60a5fa" },
+      { id: 6, s: 21.0, e: 29.0, chapter: "KARAKTER 3 • WANITA RANDOM", dot: "#fb923c" },
+      { id: 7, s: 29.0, e: 35.2, chapter: "PEMICU • BERANGKAT!",        dot: "#ef4444" },
+      { id: 8, s: 35.2, e: 38.01, chapter: "EPISODE 01 • BERSAMBUNG",   dot: "#ffd60a" },
+    ];
+
+    const VOICEOVER_CUES = [
+      { id: "act1", t: 0.12,  end: 4.9 },
+      { id: "act2", t: 5.12,  end: 12.9 },
+      { id: "act3", t: 13.12, end: 20.9 },
+      { id: "act4", t: 21.12, end: 28.9 },
+      { id: "act5", t: 29.12, end: 37.5 },
+    ];
+
+    class VoiceoverNarrator {
+      constructor() {
+        this.mode = "off"; // 'off' | 'ardi' | 'gadis'
+        this.cache = { ardi: {}, gadis: {} };
+        this.activeAudio = null;
+        this.fired = new Set();
+        for (const v of ["ardi", "gadis"]) {
+          for (const cue of VOICEOVER_CUES) {
+            const a = new Audio(`audio/${v}/${cue.id}.mp3`);
+            a.preload = "auto";
+            this.cache[v][cue.id] = a;
+          }
+        }
+      }
+      get enabled() { return this.mode !== "off"; }
+      get label() {
+        if (this.mode === "ardi") return "Suara: Ardi";
+        if (this.mode === "gadis") return "Suara: Gadis";
+        return "Suara: Off";
+      }
+      setMode(nextMode, currentT = 0, isPlayingNow = true) {
+        this.stop();
+        this.mode = nextMode;
+        this.fired.clear();
+        if (this.enabled && isPlayingNow) this.syncToTime(currentT);
+        return this.mode;
+      }
+      cycleMode(currentT = 0, isPlayingNow = true) {
+        const order = ["off", "ardi", "gadis"];
+        return this.setMode(order[(order.indexOf(this.mode) + 1) % order.length], currentT, isPlayingNow);
+      }
+      stop() {
+        if (this.activeAudio) {
+          this.activeAudio.pause();
+          this.activeAudio.currentTime = 0;
+          this.activeAudio = null;
+        }
+      }
+      reset() { this.stop(); this.fired.clear(); }
+      playCue(cue, offsetSec = 0) {
+        if (!this.enabled) return;
+        this.stop();
+        const audio = this.cache[this.mode]?.[cue.id];
+        if (!audio) return;
+        this.activeAudio = audio;
+        audio.volume = 1.0;
+        audio.playbackRate = this.mode === "gadis" ? 1.18 : 1.0;
+        const safeOffset = Math.max(0, offsetSec * audio.playbackRate);
+        if (audio.readyState >= 1) {
+          if (audio.duration && safeOffset >= audio.duration - 0.15) return;
+          audio.currentTime = safeOffset;
+        } else {
+          audio.currentTime = 0;
+        }
+        audio.play().catch(() => {});
+      }
+      syncToTime(currentT) {
+        if (!this.enabled) return;
+        const cue = VOICEOVER_CUES.find((c) => currentT >= c.t && currentT < c.end);
+        if (cue) {
+          this.fired.add(cue.id);
+          this.playCue(cue, currentT - cue.t);
+        }
+      }
+      checkTimeline(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.6) return;
+        for (const cue of VOICEOVER_CUES) {
+          if (prevT <= cue.t && currT >= cue.t && !this.fired.has(cue.id)) {
+            this.fired.add(cue.id);
+            this.playCue(cue, 0);
+          }
+        }
+      }
+    }
+    const narrator = new VoiceoverNarrator();
+
+    class WarmSFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.fired = new Set();
+      }
+      setEnabled(flag) {
+        if (flag) {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        }
+        this.enabled = Boolean(flag);
+        return this.enabled;
+      }
+      toggle() { return this.setEnabled(!this.enabled); }
+      reset() { this.fired.clear(); }
+      tone(f0, f1, dur, type = "sine", vol = 0.12) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+      noise(dur, vol = 0.2, lp = 900) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.setValueAtTime(lp, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      }
+      checkTimeline(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.5) return;
+        const cues = [
+          [5.0,  () => this.noise(0.11, 0.1, 1800)], // whip pan 1
+          [13.0, () => this.noise(0.11, 0.1, 1800)], // whip pan 2
+          [21.0, () => this.noise(0.11, 0.1, 1800)], // whip pan 3
+          [25.0, () => { this.tone(880, 1320, 0.18, "sine", 0.14); this.tone(1320, 1760, 0.22, "triangle", 0.1); }], // sparkle lightbulb ding!
+          [30.0, () => { this.noise(0.28, 0.34, 520); this.tone(130, 42, 0.3, "triangle", 0.26); }], // TABLE SLAM!
+          [35.2, () => { this.tone(440, 660, 0.45, "triangle", 0.12); }], // freeze-frame chime
+        ];
+        for (const [ct, fn] of cues) {
+          if (prevT < ct && currT >= ct && !this.fired.has(ct)) {
+            this.fired.add(ct);
+            fn();
+          }
+        }
+      }
+    }
+    const sfx = new WarmSFX();
+
+    // =========================================================================
+    // 8. DETERMINISTIC MASTER DIRECTOR: renderAtTime(t)
+    // =========================================================================
+    const subtitleBox = document.getElementById("subtitle-box");
+    const chapterLabel = document.getElementById("chapter-label");
+    const chapterDot = document.getElementById("chapter-dot");
+    const shotBadge = document.getElementById("shot-badge");
+    const titleCard = document.getElementById("title-card");
+    let lastSubHtml = "";
+
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+      // Freeze-frame visual lock at t >= 35.3s for Episode 1 Title Card!
+      const animT = t >= 35.3 ? 35.3 : t;
+      const steppedT = Math.floor(animT * 14) / 14;
+
+      // 1. Subtitles & HUD
+      const sub = SUBTITLES.find((b) => t >= b.s && t < b.e) || SUBTITLES[SUBTITLES.length - 1];
+      if (sub.html !== lastSubHtml) {
+        lastSubHtml = sub.html;
+        subtitleBox.innerHTML = sub.html;
+        subtitleBox.classList.remove("pop");
+        if (sub.html) {
+          void subtitleBox.offsetWidth;
+          subtitleBox.classList.add("pop");
+        }
+      }
+
+      const activeShot = SHOTS.find((sh) => t >= sh.s && t < sh.e) || SHOTS[SHOTS.length - 1];
+      chapterLabel.textContent = activeShot.chapter;
+      chapterDot.style.background = activeShot.dot;
+      chapterDot.style.boxShadow = `0 0 8px ${activeShot.dot}`;
+      shotBadge.textContent = `SHOT ${String(activeShot.id).padStart(2, "0")} / 08`;
+      titleCard.classList.toggle("visible", t >= 35.3);
+
+      // 2. Coffee Steam & Golden Dust Particles
+      for (let i = 0; i < STEAM_COUNT; i++) {
+        const mugIdx = i % 3;
+        const phase = ((animT * 0.45 + (i / STEAM_COUNT) * 3.0) % 1.0);
+        const mx = mugCoords[mugIdx][0];
+        const mz = mugCoords[mugIdx][1];
+        steamPos[i * 3] = mx + Math.sin(animT * 2.2 + i) * 0.05 * phase;
+        steamPos[i * 3 + 1] = 1.2 + phase * 0.65;
+        steamPos[i * 3 + 2] = mz + Math.cos(animT * 1.9 + i) * 0.04 * phase;
+      }
+      steamGeo.attributes.position.needsUpdate = true;
+
+      for (let i = 0; i < DUST_COUNT; i++) {
+        const s = dustSeeds[i];
+        dustPos[i * 3] = s.x + Math.sin(animT * 0.4 + s.ph) * 0.2;
+        dustPos[i * 3 + 1] = s.y + Math.cos(animT * 0.3 + s.ph) * 0.14;
+        dustPos[i * 3 + 2] = s.z;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+
+      // Table slam reaction (t = 30.0s!)
+      const slammed = animT >= 30.0;
+      const slamDt = animT - 30.0;
+      const mugHop = slammed && slamDt < 0.45 ? Math.sin((slamDt / 0.45) * Math.PI) * 0.14 : 0;
+      for (let i = 0; i < 3; i++) {
+        mugMeshes[i].position.y = 1.03 + mugHop * (i === 2 ? 1.3 : 0.85);
+      }
+
+      // 3. Character Poses & Blocking (Stepped 14 FPS)
+      const draggedUp = animT >= 32.0;
+
+      // Karakter 1: Si Mualaf (Left: x = -1.25, z = -0.58)
+      const mualafConfused = animT >= 9.2 && animT < 30.0;
+      mualaf.root.position.set(-1.25, draggedUp ? 0.12 : 0, -0.58);
+      mualaf.bodyGroup.rotation.z = draggedUp ? 0.14 : 0;
+      mualaf.drawPose({
+        expr: slammed ? "shock" : mualafConfused ? "confused_smile" : "focus_read",
+        leftArm: slammed ? [-88, -62] : [-55, 58],
+        rightArm: slammed ? [88, -64] : mualafConfused ? [42, -98 + Math.sin(steppedT * 12) * 8] : [45, 52],
+        seated: !draggedUp,
+        headTilt: mualafConfused ? 0.12 : 0,
+      });
+
+      // Karakter 2: Si Bapak (Center: x = 0.0, z = -0.68)
+      const bapakWarm = animT >= 17.2 && animT < 30.0;
+      bapak.root.position.set(0.0, draggedUp ? 0.12 : 0, -0.68);
+      bapak.bodyGroup.rotation.z = draggedUp ? 0.1 : 0;
+      bapak.drawPose({
+        expr: slammed ? "shock" : bapakWarm ? "warm_smile" : "tired_gentle",
+        leftArm: slammed ? [-86, -58] : [-42, 48],
+        rightArm: slammed ? [86, -58] : [46, 36],
+        seated: !draggedUp,
+        headTilt: bapakWarm ? Math.sin(steppedT * 4) * 0.06 : 0.06,
+      });
+
+      // Karakter 3: Si Wanita Random (Right: x = 1.25, z = -0.58)
+      const wanitaIdea = animT >= 25.0 && animT < 29.0;
+      const wanitaStand = animT >= 29.2;
+      const slamBounce = slammed && slamDt < 0.35 ? 1 - Math.sin((slamDt / 0.35) * Math.PI) * 0.12 : 1;
+      wanita.root.position.set(1.25, wanitaStand ? 0.06 : 0, -0.58);
+      wanita.bodyGroup.scale.set(1 / slamBounce, slamBounce, 1);
+      wanita.drawPose({
+        expr: slammed || wanitaStand ? "chaotic_grin" : wanitaIdea ? "sparkle" : "chill",
+        leftArm: slammed ? [-96, 18] : [-62, 62],
+        rightArm: slammed ? [72, -108] : wanitaIdea ? [76, -58] : [46, 14], // raises 3 tickets high!
+        seated: !wanitaStand,
+        headTilt: wanitaIdea ? -0.1 : 0,
+      });
+
+      // Props sync
+      dadPhone3D.visible = !slammed;
+      dadPhone3D.position.set(0.06, 1.38, -0.08);
+      dadPhone3D.rotation.set(-0.2, 0, 0);
+      phoneGlowLight.intensity = animT >= 13.0 && animT < 21.0 ? 55 : 15;
+
+      ticketsGroup.visible = slammed;
+      if (slammed) {
+        const popU = easeOutBack(clamp(slamDt / 0.25, 0, 1));
+        ticketsGroup.position.set(1.42, 2.22, -0.35);
+        ticketsGroup.scale.setScalar(popU);
+        ticketsGroup.rotation.z = Math.sin(steppedT * 10) * 0.08;
+      }
+
+      // 4. Camera Directing (Slow Push-In, Snappy Whip-Pans, Table Slam Shake!)
+      let fov = 48;
+      let shakeAmp = slammed && slamDt < 0.75 ? 0.24 * Math.exp(-slamDt * 4.5) : 0;
+
+      if (t < 5.0) {
+        // SHOT 1 (0 - 5s): Establishing Golden Hour Warkop Slow Push-In
+        const u = easeInOutCubic(invLerp(0.0, 5.0, t));
+        fov = lerp(50, 46, u);
+        camPos.set(lerp(0.35, 0.0, u), lerp(2.25, 1.98, u), lerp(4.25, 3.35, u));
+        camLook.set(0.0, 1.48, -0.45);
+      } else if (t < 13.0) {
+        // SHOT 2 & 3 (5 - 13s): Snappy Whip-Pan & Dolly-In to Si Mualaf (x = -1.25)
+        const panU = easeOutQuart(invLerp(5.0, 5.55, t));
+        const dolU = easeInOutCubic(invLerp(5.55, 13.0, t));
+        fov = lerp(45, 38, dolU);
+        camPos.set(lerp(0.0, -1.28, panU), lerp(1.98, 1.72, panU), lerp(3.35, 1.65, dolU * 0.7 + panU * 0.3));
+        camLook.set(lerp(0.0, -1.25, panU), lerp(1.48, 1.56, panU), -0.42);
+      } else if (t < 21.0) {
+        // SHOT 4 & 5 (13 - 21s): Snappy Whip-Pan to Si Bapak (x = 0.0) + Glowing Phone Screen!
+        const panU = easeOutQuart(invLerp(13.0, 13.55, t));
+        const dolU = easeInOutCubic(invLerp(13.55, 21.0, t));
+        fov = lerp(44, 38, dolU);
+        camPos.set(lerp(-1.28, 0.12, panU), 1.68, lerp(1.95, 1.48, dolU));
+        camLook.set(lerp(-1.25, 0.02, panU), 1.52, -0.45);
+      } else if (t < 29.0) {
+        // SHOT 6 (21 - 29s): Snappy Whip-Pan to Si Wanita Random (x = 1.25) -> Sparkle Idea!
+        const panU = easeOutQuart(invLerp(21.0, 21.55, t));
+        const dolU = easeInOutCubic(invLerp(21.55, 29.0, t));
+        fov = lerp(44, 37, dolU);
+        camPos.set(lerp(0.12, 1.28, panU), 1.68, lerp(1.9, 1.48, dolU));
+        camLook.set(lerp(0.02, 1.25, panU), 1.56, -0.45);
+      } else {
+        // SHOT 7 & 8 (29 - 38s): Table Slam + Ticket Reveal + Pull-Back to All 3 Friends -> Freeze Frame!
+        const pullU = easeOutQuart(invLerp(29.8, 34.5, animT));
+        fov = lerp(42, 50, pullU);
+        camPos.set(lerp(1.18, 0.05, pullU), lerp(1.75, 1.92, pullU), lerp(1.85, 3.65, pullU));
+        camLook.set(lerp(1.15, 0.0, pullU), lerp(1.78, 1.65, pullU), -0.5);
+      }
+
+      // Cylindrical Y-Billboarding toward Camera
+      mualaf.faceCamera(camPos);
+      bapak.faceCamera(camPos);
+      wanita.faceCamera(camPos);
+
+      // Handheld micro-bobbing (freezes cleanly on title card freeze-frame!)
+      const bobX = Math.sin(animT * 1.7) * 0.015 + Math.sin(animT * 45) * shakeAmp;
+      const bobY = Math.cos(animT * 2.2) * 0.013 + Math.cos(animT * 39) * shakeAmp;
+
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.001) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. PLAYER HUD & window.__director HOOK
+    // =========================================================================
+    const scrubber = document.getElementById("scrubber");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnVo = document.getElementById("btn-vo");
+    const btnSfx = document.getElementById("btn-sfx");
+    const audioUnlockBtn = document.getElementById("audio-unlock-btn");
+    const timeReadout = document.getElementById("time-readout");
+
+    let currentTime = 0.0;
+    let isPlaying = true;
+    let isScrubbing = false;
+
+    function formatTC(sec) {
+      const s = clamp(sec, 0, DURATION);
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+    }
+
+    function syncHUD() {
+      if (!isScrubbing) scrubber.value = currentTime.toFixed(2);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+      btnVo.textContent = narrator.label;
+      btnSfx.textContent = sfx.enabled ? "SFX: On" : "SFX: Off";
+      if (narrator.enabled || sfx.enabled) audioUnlockBtn.classList.add("hidden");
+    }
+
+    function seekTo(sec) {
+      currentTime = clamp(Number(sec) || 0, 0, DURATION);
+      sfx.reset();
+      narrator.reset();
+      renderAtTime(currentTime);
+      if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+      syncHUD();
+    }
+
+    audioUnlockBtn.addEventListener("click", () => {
+      sfx.setEnabled(true);
+      isPlaying = true;
+      if (currentTime > 1.2 && currentTime < 4.5) {
+        currentTime = 0;
+        sfx.reset();
+        narrator.setMode("ardi", 0, true);
+      } else {
+        narrator.setMode("ardi", currentTime, true);
+      }
+      audioUnlockBtn.classList.add("hidden");
+      syncHUD();
+    });
+
+    btnPlay.addEventListener("click", () => {
+      if (currentTime >= DURATION - 0.02) {
+        currentTime = 0;
+        sfx.reset();
+        narrator.reset();
+      }
+      isPlaying = !isPlaying;
+      if (!isPlaying) narrator.stop();
+      else if (narrator.enabled) narrator.syncToTime(currentTime);
+      syncHUD();
+    });
+
+    host.addEventListener("click", () => btnPlay.click());
+
+    btnReplay.addEventListener("click", () => {
+      currentTime = 0;
+      sfx.reset();
+      narrator.reset();
+      isPlaying = true;
+      renderAtTime(0);
+      syncHUD();
+    });
+
+    btnVo.addEventListener("click", () => {
+      narrator.cycleMode(currentTime, isPlaying);
+      syncHUD();
+    });
+
+    btnSfx.addEventListener("click", () => {
+      sfx.toggle();
+      syncHUD();
+    });
+
+    scrubber.addEventListener("pointerdown", () => {
+      isScrubbing = true;
+      narrator.stop();
+    });
+    scrubber.addEventListener("input", () => {
+      currentTime = parseFloat(scrubber.value);
+      renderAtTime(currentTime);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+    });
+    window.addEventListener("pointerup", () => {
+      if (isScrubbing) {
+        isScrubbing = false;
+        sfx.reset();
+        narrator.reset();
+        if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+        syncHUD();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderAtTime(currentTime);
+    });
+
+    window.addEventListener("beforeunload", () => narrator.stop());
+
+    window.__director = {
+      seek: (t) => { isPlaying = false; seekTo(t); },
+      play: () => { isPlaying = true; syncHUD(); },
+      pause: () => { isPlaying = false; narrator.stop(); syncHUD(); },
+      getTime: () => currentTime,
+      getDuration: () => DURATION,
+      getActiveShot: () => SHOTS.find((sh) => currentTime >= sh.s && currentTime < sh.e) || SHOTS[SHOTS.length - 1],
+    };
+
+    renderAtTime(0);
+    syncHUD();
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    function animate() {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (isPlaying && !isScrubbing) {
+        const prev = currentTime;
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          sfx.reset();
+          narrator.reset();
+        } else {
+          sfx.checkTimeline(prev, currentTime);
+          narrator.checkTimeline(prev, currentTime);
+        }
+        renderAtTime(currentTime);
+        syncHUD();
+      }
+    }
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>
