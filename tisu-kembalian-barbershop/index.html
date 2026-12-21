@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Anak Ini Dianggap Bodoh Tiap Minggu... — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --panel: rgba(14, 16, 22, 0.84);
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --text: #f8f9fa;
+      --muted: #aeb6c4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1c1f2b 0%, #090a0e 75%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-wrap {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(94vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #12151e;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-wrap {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Subtle film vignette */
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(5, 6, 10, 0.52) 100%);
+      z-index: 2;
+    }
+
+    /* Top scene badge */
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .badge {
+      background: rgba(10, 12, 18, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f0f3f9;
+    }
+
+    .badge.act {
+      color: var(--accent);
+      border-color: rgba(255, 214, 10, 0.35);
+    }
+
+    /* Dynamic high-impact subtitles in 9:16 safe zone */
+    #subtitle-box {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 15.5%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(22px, 5.4vw, 34px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.2px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 -2px 0 #090a0d,
+        3px 0 0 #090a0d,
+        -3px 0 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.72);
+      transform-origin: center bottom;
+      transition: transform 0.1s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.08s ease;
+    }
+
+    #subtitle-text.pop {
+      transform: scale(1.1);
+    }
+
+    #subtitle-text .hl {
+      color: var(--accent);
+    }
+
+    #subtitle-text .hl-red {
+      color: var(--danger);
+    }
+
+    /* Minimal HUD player */
+    #hud-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 8px 10px 9px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0c10;
+      box-shadow: 0 0 8px rgba(255, 214, 10, 0.7);
+    }
+
+    #controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f6fa;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.96);
+    }
+
+    .hud-btn.primary {
+      background: var(--accent);
+      color: #111319;
+      border-color: transparent;
+    }
+
+    #time-readout {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* Export clean mode hides HUD when ?clean=1 */
+    body.export-clean #hud-bar { display: none !important; }
+    body.export-clean #top-bar { display: none !important; }
+    body.export-clean #stage-wrap {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+
+    <div id="top-bar">
+      <div class="badge act" id="act-badge">HOOK</div>
+      <div class="badge" id="shot-badge">SHOT 01 / 15</div>
+    </div>
+
+    <div id="subtitle-box">
+      <div id="subtitle-text">ANAK INI</div>
+    </div>
+
+    <div id="hud-bar">
+      <div id="scrubber-row">
+        <input id="scrubber" type="range" min="0" max="69.5" step="0.02" value="0" aria-label="Timeline scrubber" />
+      </div>
+      <div id="controls-row">
+        <div class="btn-group">
+          <button class="hud-btn primary" id="btn-play" type="button">Pause</button>
+          <button class="hud-btn" id="btn-replay" type="button">Replay</button>
+          <button class="hud-btn" id="btn-vo" type="button" title="Ganti suara: Ardi / Gadis / Off">Suara: Off</button>
+          <button class="hud-btn" id="btn-sfx" type="button">SFX: Off</button>
+        </div>
+        <div id="time-readout">00:00.0 / 01:09.5</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. CONSTANTS, MATH HELPERS & EXPORT CLEAN MODE
+    // =========================================================================
+    const DURATION = 69.5;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("clean") === "1") {
+      document.body.classList.add("export-clean");
+    }
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a || 1e-6), 0, 1);
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+    const easeOutBack = (t) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    // =========================================================================
+    // 2. THREE.JS r186 RENDERER, SCENE, CAMERA & STATIC LIGHT POOL
+    // =========================================================================
+    const wrapEl = document.getElementById("stage-wrap");
+    const canvas = document.getElementById("gl-canvas");
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // r186 standard (no deprecated PCFSoftShadowMap)
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1f222c);
+    scene.fog = new THREE.FogExp2(0x1f222c, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.1, 80);
+
+    function handleResize() {
+      const w = wrapEl.clientWidth || 540;
+      const h = wrapEl.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    // Static light pool (never add/remove lights mid-animation to avoid shader recompile stalls)
+    const hemiLight = new THREE.HemisphereLight(0xffe7c2, 0x2b3654, 0.72);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffe0ad, 2.75);
+    keyLight.position.set(5.5, 7.2, 4.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 26;
+    keyLight.shadow.camera.left = -6.5;
+    keyLight.shadow.camera.right = 6.5;
+    keyLight.shadow.camera.top = 6.5;
+    keyLight.shadow.camera.bottom = -6.5;
+    keyLight.shadow.bias = -0.0001;
+    keyLight.shadow.normalBias = 0.025;
+    keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+    scene.add(keyLight.target);
+
+    // Physical candela PointLights (decay = 2, intensity 60-350 cd)
+    const accentLightA = new THREE.PointLight(0xffcb7d, 160, 14, 2);
+    accentLightA.position.set(0, 3.1, -1.6);
+    scene.add(accentLightA);
+
+    const accentLightB = new THREE.PointLight(0xff9f45, 110, 12, 2);
+    accentLightB.position.set(2.4, 2.5, 1.5);
+    scene.add(accentLightB);
+
+    const accentLightC = new THREE.PointLight(0x52d1ff, 0, 14, 2);
+    accentLightC.position.set(-1.5, 2.8, 1.5);
+    scene.add(accentLightC);
+
+    // =========================================================================
+    // 3. PAINTERLY PROCEDURAL TEXTURES (CanvasTexture, SRGBColorSpace)
+    // =========================================================================
+    function finalizeTex(canvasEl, repeatX = 1, repeatY = 1, isColor = true) {
+      const tex = new THREE.CanvasTexture(canvasEl);
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      tex.anisotropy = Math.min(8, maxAnisotropy);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function paintBrushStrokes(ctx, w, h, colors, count, seed) {
+      const rand = seededRandom(seed);
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
+        ctx.globalAlpha = 0.06 + rand() * 0.14;
+        const x = rand() * w;
+        const y = rand() * h;
+        const bw = 18 + rand() * 72;
+        const bh = 6 + rand() * 24;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rand() - 0.5) * 0.4);
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function makeCheckerTileTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      const tiles = 4;
+      const s = 512 / tiles;
+      const rand = seededRandom(101);
+      for (let y = 0; y < tiles; y++) {
+        for (let x = 0; x < tiles; x++) {
+          const isDark = (x + y) % 2 === 0;
+          ctx.fillStyle = isDark ? "#23262f" : "#e5dfd0";
+          ctx.fillRect(x * s, y * s, s, s);
+          // Painterly dabs inside tile
+          for (let k = 0; k < 14; k++) {
+            ctx.fillStyle = isDark
+              ? (rand() > 0.5 ? "#2e3240" : "#181b22")
+              : (rand() > 0.5 ? "#f2ede0" : "#d0c8b4");
+            ctx.globalAlpha = 0.22;
+            ctx.fillRect(x * s + rand() * (s - 18), y * s + rand() * (s - 12), 18 + rand() * 28, 10 + rand() * 18);
+          }
+          ctx.globalAlpha = 1;
+          // Grout lines & edge AO
+          ctx.strokeStyle = "#16171c";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x * s + 2, y * s + 2, s - 4, s - 4);
+        }
+      }
+      return finalizeTex(c, 4, 4, true);
+    }
+
+    function makeWallPanelTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      // Upper sage-cream plaster
+      ctx.fillStyle = "#c8d0be";
+      ctx.fillRect(0, 0, 512, 315);
+      paintBrushStrokes(ctx, 512, 315, ["#dbe2d2", "#b3beaa", "#a5b29c", "#e4e7db"], 220, 202);
+
+      // Trim rail
+      ctx.fillStyle = "#4d3221";
+      ctx.fillRect(0, 305, 512, 18);
+      ctx.fillStyle = "#6c4830";
+      ctx.fillRect(0, 307, 512, 5);
+
+      // Lower warm wood wainscoting
+      ctx.fillStyle = "#6a442a";
+      ctx.fillRect(0, 323, 512, 189);
+      paintBrushStrokes(ctx, 512, 189, ["#7b5134", "#583721", "#4b2e1b"], 160, 203);
+      for (let i = 0; i < 8; i++) {
+        ctx.strokeStyle = "#3a2214";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(i * 64 + 6, 333, 52, 168);
+      }
+
+      // Subtle top & bottom AO grunge
+      const aoTop = ctx.createLinearGradient(0, 0, 0, 70);
+      aoTop.addColorStop(0, "rgba(18,22,28,0.38)");
+      aoTop.addColorStop(1, "rgba(18,22,28,0)");
+      ctx.fillStyle = aoTop;
+      ctx.fillRect(0, 0, 512, 70);
+
+      const aoBot = ctx.createLinearGradient(0, 460, 0, 512);
+      aoBot.addColorStop(0, "rgba(15,10,6,0)");
+      aoBot.addColorStop(1, "rgba(15,10,6,0.45)");
+      ctx.fillStyle = aoBot;
+      ctx.fillRect(0, 460, 512, 52);
+      return finalizeTex(c, 2, 1, true);
+    }
+
+    function makeWoodTex(baseHex = "#784c2e", seed = 301) {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 512, 512);
+      const rand = seededRandom(seed);
+      for (let i = 0; i < 240; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "rgba(255,220,180,0.12)" : "rgba(28,15,6,0.18)";
+        ctx.fillRect(0, rand() * 512, 512, 2 + rand() * 8);
+      }
+      ctx.strokeStyle = "rgba(22,12,6,0.45)";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 506, 506);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeBrickFacadeTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#7a3b2e";
+      ctx.fillRect(0, 0, 512, 512);
+      const rand = seededRandom(404);
+      const rows = 12, cols = 6;
+      const rh = 512 / rows, cw = 512 / cols;
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (cw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const shades = ["#8e4435", "#7c392c", "#9a4e3d", "#6a3025"];
+          ctx.fillStyle = shades[Math.floor(rand() * shades.length)];
+          ctx.fillRect(col * cw + offset + 3, r * rh + 3, cw - 6, rh - 6);
+        }
+      }
+      paintBrushStrokes(ctx, 512, 512, ["#3a1b14", "#b56952"], 120, 405);
+      return finalizeTex(c, 2, 1.5, true);
+    }
+
+    function makeAsphaltTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#353944";
+      ctx.fillRect(0, 0, 512, 512);
+      paintBrushStrokes(ctx, 512, 512, ["#444957", "#292c35", "#515766"], 320, 505);
+      return finalizeTex(c, 3, 3, true);
+    }
+
+    function makeSidewalkTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#9e9a8e";
+      ctx.fillRect(0, 0, 512, 512);
+      paintBrushStrokes(ctx, 512, 512, ["#b2aea2", "#888479", "#c2beb3"], 240, 606);
+      ctx.strokeStyle = "#4d4a44";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(4, 4, 248, 248);
+      ctx.strokeRect(260, 4, 248, 248);
+      ctx.strokeRect(4, 260, 248, 248);
+      ctx.strokeRect(260, 260, 248, 248);
+      return finalizeTex(c, 3, 2, true);
+    }
+
+    function makeBarberPoleTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#f4f2ec";
+      ctx.fillRect(0, 0, 256, 512);
+      ctx.save();
+      ctx.translate(128, 256);
+      ctx.rotate(-0.48);
+      for (let i = -8; i <= 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#d92d34" : "#1f56b5";
+        ctx.fillRect(-300, i * 64, 600, 24);
+      }
+      ctx.restore();
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeAwningTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext("2d");
+      for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "#c92a2a" : "#f4eee1";
+        ctx.fillRect(i * 64, 0, 64, 256);
+      }
+      paintBrushStrokes(ctx, 512, 256, ["rgba(0,0,0,0.12)", "rgba(255,255,255,0.08)"], 80, 707);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeMoneyTex(nominalText, bgHex, accentHex) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 240, 112);
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.beginPath();
+      ctx.arc(62, 64, 28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111319";
+      ctx.font = "900 38px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(nominalText, 154, 66);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.fillText(nominalText, 152, 64);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeSignTex(title, sub, bgHex = "#182436", accentHex = "#ffd60a") {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 160;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = bgHex;
+      ctx.fillRect(0, 0, 512, 160);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 8;
+      ctx.strokeRect(10, 10, 492, 140);
+      ctx.fillStyle = accentHex;
+      ctx.font = "900 54px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(title, 256, 82);
+      ctx.fillStyle = "#eef2f7";
+      ctx.font = "700 24px sans-serif";
+      ctx.fillText(sub, 256, 126);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeCutawayBoardTex(mode) {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 360;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0e1524";
+      ctx.fillRect(0, 0, 640, 360);
+      ctx.strokeStyle = mode === "profit" ? "#ffd60a" : "#ff4d4f";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(10, 10, 620, 340);
+
+      // Subtle grid
+      ctx.strokeStyle = "rgba(110, 175, 255, 0.12)";
+      ctx.lineWidth = 2;
+      for (let x = 40; x < 640; x += 40) {
+        ctx.beginPath(); ctx.moveTo(x, 10); ctx.lineTo(x, 350); ctx.stroke();
+      }
+      for (let y = 40; y < 360; y += 40) {
+        ctx.beginPath(); ctx.moveTo(10, y); ctx.lineTo(630, y); ctx.stroke();
+      }
+
+      ctx.textAlign = "center";
+      if (mode === "profit") {
+        ctx.fillStyle = "#52d1ff";
+        ctx.font = "900 32px 'Arial Black', sans-serif";
+        ctx.fillText("HITUNGAN RAHASIA SI ANAK", 320, 68);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 46px 'Arial Black', sans-serif";
+        ctx.fillText("20 RB  -  10 RB  =  10 RB", 320, 152);
+
+        ctx.fillStyle = "#aeb8cc";
+        ctx.font = "700 28px sans-serif";
+        ctx.fillText("HARGA TISU CUMA 5 RB...", 320, 220);
+
+        ctx.fillStyle = "#ffd60a";
+        ctx.font = "900 44px 'Arial Black', sans-serif";
+        ctx.fillText("UNTUNG EKSTRA +5 RB!", 320, 298);
+      } else {
+        ctx.fillStyle = "#ff4d4f";
+        ctx.font = "900 34px 'Arial Black', sans-serif";
+        ctx.fillText("KALAU JAWAB BENAR (15 RB)", 320, 74);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 44px 'Arial Black', sans-serif";
+        ctx.fillText("20 RB  -  15 RB  =  5 RB", 320, 162);
+
+        ctx.fillStyle = "#ff8587";
+        ctx.font = "900 42px 'Arial Black', sans-serif";
+        ctx.fillText("BONUS +5 RB HILANG!", 320, 275);
+      }
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeGodRayTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, "rgba(255, 228, 165, 0.34)");
+      g.addColorStop(0.55, "rgba(255, 220, 145, 0.14)");
+      g.addColorStop(1, "rgba(255, 210, 120, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 512);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeDustTex() {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255, 245, 210, 0.95)");
+      g.addColorStop(0.45, "rgba(255, 232, 175, 0.35)");
+      g.addColorStop(1, "rgba(255, 220, 140, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    const texChecker = makeCheckerTileTex();
+    const texWall = makeWallPanelTex();
+    const texWoodDark = makeWoodTex("#5c3a22", 301);
+    const texWoodLight = makeWoodTex("#8b5d3b", 302);
+    const texBrick = makeBrickFacadeTex();
+    const texAsphalt = makeAsphaltTex();
+    const texSidewalk = makeSidewalkTex();
+    const texBarberPole = makeBarberPoleTex();
+    const texAwning = makeAwningTex();
+    const texBill20k = makeMoneyTex("20RB", "#4da674", "#235c3d");
+    const texBill10k = makeMoneyTex("10RB", "#8b63b8", "#4d2f73");
+    const texBill5k = makeMoneyTex("+5RB", "#e8b931", "#996f00");
+    const texSign = makeSignTex("BARBER SHOP", "POTONG RAPI • KLASIK");
+    const texBoardProfit = makeCutawayBoardTex("profit");
+    const texBoardLoss = makeCutawayBoardTex("loss");
+    const texGodRay = makeGodRayTex();
+    const texDust = makeDustTex();
+
+    // =========================================================================
+    // 4. 2.5D HYBRID STICKMAN SYSTEM (512x768, Foot Pivot, Silhouette Shadow)
+    // =========================================================================
+    const spriteCache = new Map();
+
+    function drawStickmanCanvas(role, outfit, expr, pose) {
+      const key = `${role}|${outfit}|${expr}|${pose}`;
+      if (spriteCache.has(key)) return spriteCache.get(key);
+
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+
+      const cx = 256;
+      const ink = "#121318";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Leg poses (bottom touches y = 744 so foot pivot sits flush on floor)
+      const isSit = pose === "sit";
+      const isWalkA = pose === "walkA";
+      const isWalkB = pose === "walkB";
+      const isPoint = pose === "point";
+      const isOffer = pose === "offer";
+      const isLaugh = pose === "laugh";
+      const isCut = pose === "cut";
+
+      const hipY = isSit ? 560 : 545;
+      const footY = 748;
+
+      // 1) LEGS
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      if (isSit) {
+        // Bent knees sitting
+        ctx.moveTo(cx - 28, hipY);
+        ctx.quadraticCurveTo(cx - 48, 645, cx - 54, footY);
+        ctx.moveTo(cx + 28, hipY);
+        ctx.quadraticCurveTo(cx + 48, 645, cx + 54, footY);
+      } else if (isWalkA) {
+        ctx.moveTo(cx - 24, hipY);
+        ctx.quadraticCurveTo(cx - 65, 650, cx - 95, footY - 12);
+        ctx.moveTo(cx + 24, hipY);
+        ctx.quadraticCurveTo(cx + 55, 650, cx + 82, footY);
+      } else if (isWalkB) {
+        ctx.moveTo(cx - 24, hipY);
+        ctx.quadraticCurveTo(cx - 12, 650, cx - 22, footY);
+        ctx.moveTo(cx + 24, hipY);
+        ctx.quadraticCurveTo(cx + 15, 650, cx + 26, footY - 8);
+      } else {
+        ctx.moveTo(cx - 32, hipY);
+        ctx.quadraticCurveTo(cx - 42, 650, cx - 44, footY);
+        ctx.moveTo(cx + 32, hipY);
+        ctx.quadraticCurveTo(cx + 42, 650, cx + 44, footY);
+      }
+      ctx.stroke();
+
+      // 2) BACK ARM
+      const shY = isLaugh ? 348 : 358;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      if (isLaugh) {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 125, 420, cx - 80, 470);
+      } else if (isOffer || isCut) {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 115, 435, cx - 95, 515);
+      } else {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 108, 455, cx - 88, 535);
+      }
+      ctx.stroke();
+
+      // 3) CAPSULE TORSO (role colors)
+      const bodyW = role === "kid" ? 128 : 144;
+      const bodyH = isSit ? 225 : 230;
+      const bodyTop = 330;
+      const bx = cx - bodyW / 2;
+
+      let fillBody = "#1d3557";
+      if (role === "barber") fillBody = "#1f3a60";
+      if (role === "client") fillBody = outfit === "cape" ? "#efe7d6" : "#4f6d4a";
+      if (role === "kid") fillBody = "#e8a825";
+
+      ctx.beginPath();
+      ctx.roundRect(bx, bodyTop, bodyW, bodyH, 62);
+      ctx.fillStyle = fillBody;
+      ctx.fill();
+
+      // Role outfit details clipped inside torso
+      ctx.save();
+      ctx.clip();
+      if (role === "barber") {
+        // Barber apron with red/white stripes
+        ctx.fillStyle = "#f4f1ea";
+        ctx.fillRect(bx + 18, bodyTop + 56, bodyW - 36, bodyH);
+        ctx.fillStyle = "#c92a2a";
+        for (let sx = bx + 28; sx < bx + bodyW - 18; sx += 24) {
+          ctx.fillRect(sx, bodyTop + 56, 8, bodyH);
+        }
+        // Bowtie
+        ctx.fillStyle = "#d92d34";
+        ctx.beginPath();
+        ctx.moveTo(cx, bodyTop + 26);
+        ctx.lineTo(cx - 24, bodyTop + 14);
+        ctx.lineTo(cx - 24, bodyTop + 38);
+        ctx.closePath();
+        ctx.moveTo(cx, bodyTop + 26);
+        ctx.lineTo(cx + 24, bodyTop + 14);
+        ctx.lineTo(cx + 24, bodyTop + 38);
+        ctx.closePath();
+        ctx.fill();
+      } else if (role === "client" && outfit === "cape") {
+        // Barber cape thin vertical stripes
+        ctx.fillStyle = "rgba(35, 58, 92, 0.25)";
+        for (let sx = bx + 16; sx < bx + bodyW; sx += 22) {
+          ctx.fillRect(sx, bodyTop, 6, bodyH);
+        }
+        // Collar band
+        ctx.fillStyle = "#2b3a55";
+        ctx.fillRect(bx, bodyTop, bodyW, 24);
+      } else if (role === "client" && outfit === "jacket") {
+        // Open jacket with white inner shirt
+        ctx.fillStyle = "#f1f3f5";
+        ctx.fillRect(cx - 24, bodyTop, 48, bodyH);
+      } else if (role === "kid") {
+        // Horizontal chest stripe + sling bag strap
+        ctx.fillStyle = "#2b3d59";
+        ctx.fillRect(bx, bodyTop + 88, bodyW, 28);
+        ctx.strokeStyle = "#5c3b20";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.moveTo(bx + 18, bodyTop + 10);
+        ctx.lineTo(bx + bodyW - 14, bodyTop + bodyH - 18);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Thick ink torso outline
+      ctx.beginPath();
+      ctx.roundRect(bx, bodyTop, bodyW, bodyH, 62);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      // 4) FRONT ARM (right side - connects to 3D handSocket)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      if (isOffer) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 128, 395, cx + 178, 368);
+      } else if (isPoint) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 135, 345, cx + 184, 315);
+      } else if (isCut) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 122, 375, cx + 165, 340);
+      } else if (isLaugh) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 135, 330, cx + 120, 275);
+      } else {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 108, 450, cx + 92, 528);
+      }
+      ctx.stroke();
+
+      // 5) HEAD (crisp white circle + ink outline)
+      const headY = isLaugh ? 214 : 224;
+      const headR = role === "kid" ? 96 : 92;
+      ctx.beginPath();
+      ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      // 6) HAIR / HAT ACCESSORIES
+      if (role === "barber") {
+        // Stylish pompadour
+        ctx.fillStyle = "#1a1d26";
+        ctx.beginPath();
+        ctx.moveTo(cx - 82, headY - 38);
+        ctx.quadraticCurveTo(cx - 50, headY - 135, cx + 52, headY - 118);
+        ctx.quadraticCurveTo(cx + 98, headY - 96, cx + 76, headY - 48);
+        ctx.quadraticCurveTo(cx + 10, headY - 72, cx - 82, headY - 38);
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 9;
+        ctx.stroke();
+      } else if (role === "client") {
+        ctx.fillStyle = "#2b2623";
+        ctx.beginPath();
+        if (outfit === "cape") {
+          // Slightly shaggy hair before haircut finishes
+          ctx.moveTo(cx - 82, headY - 34);
+          ctx.quadraticCurveTo(cx - 48, headY - 125, cx, headY - 108);
+          ctx.quadraticCurveTo(cx + 55, headY - 128, cx + 82, headY - 38);
+          ctx.quadraticCurveTo(cx, headY - 72, cx - 82, headY - 34);
+        } else {
+          // Neat fresh fade haircut after leaving barber shop
+          ctx.moveTo(cx - 72, headY - 46);
+          ctx.quadraticCurveTo(cx, headY - 118, cx + 72, headY - 46);
+          ctx.quadraticCurveTo(cx, headY - 68, cx - 72, headY - 46);
+        }
+        ctx.fill();
+      } else if (role === "kid") {
+        // Backwards baseball cap
+        ctx.fillStyle = "#d93829";
+        ctx.beginPath();
+        ctx.arc(cx, headY - 26, headR - 4, Math.PI * 1.04, Math.PI * 1.96);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        // Backwards brim
+        ctx.fillStyle = "#1d3557";
+        ctx.beginPath();
+        ctx.roundRect(cx - 118, headY - 46, 56, 22, 10);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 7) FACIAL EXPRESSIONS (snappy high-contrast)
+      const eyeY = headY - 6;
+      const eyeDX = 30;
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+
+      if (expr === "laugh") {
+        // Closed happy laughing arcs ^ ^
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 4, 15, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + eyeDX, eyeY + 4, 15, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        // Big laughing D-mouth
+        ctx.beginPath();
+        ctx.arc(cx, headY + 26, 30, 0, Math.PI);
+        ctx.closePath();
+        ctx.fillStyle = "#9c1f2b";
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        // Teeth strip
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(cx - 24, headY + 28, 48, 9);
+      } else if (expr === "smirk") {
+        // Half-lidded sly eyes
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 4, 10, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 4, 10, 0, Math.PI * 2);
+        ctx.fill();
+        // Sly angled brows
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 20, eyeY - 18);
+        ctx.lineTo(cx - eyeDX + 18, eyeY - 10);
+        ctx.moveTo(cx + eyeDX - 18, eyeY - 10);
+        ctx.lineTo(cx + eyeDX + 20, eyeY - 22);
+        ctx.stroke();
+        // Confident smirk
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 34);
+        ctx.quadraticCurveTo(cx + 12, headY + 44, cx + 34, headY + 22);
+        ctx.stroke();
+      } else if (expr === "confused") {
+        // Asymmetric eyes + raised brow
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 11, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 2, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 18, eyeY - 24);
+        ctx.quadraticCurveTo(cx - eyeDX, eyeY - 34, cx - eyeDX + 16, eyeY - 22);
+        ctx.moveTo(cx + eyeDX - 16, eyeY - 12);
+        ctx.lineTo(cx + eyeDX + 18, eyeY - 18);
+        ctx.stroke();
+        // Wavy mouth
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 38);
+        ctx.quadraticCurveTo(cx - 6, headY + 28, cx + 6, headY + 38);
+        ctx.quadraticCurveTo(cx + 18, headY + 46, cx + 26, headY + 34);
+        ctx.stroke();
+      } else if (expr === "shock") {
+        // Wide white eyes with tiny pupils + dropped jaw
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 18, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + eyeDX, eyeY, 18, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 5, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        // Open O-mouth
+        ctx.beginPath();
+        ctx.ellipse(cx, headY + 42, 18, 26, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#1c1f28";
+        ctx.fill();
+        ctx.stroke();
+        // Sweat drop
+        ctx.fillStyle = "#52d1ff";
+        ctx.beginPath();
+        ctx.moveTo(cx + 66, headY - 26);
+        ctx.quadraticCurveTo(cx + 78, headY - 4, cx + 66, headY + 2);
+        ctx.quadraticCurveTo(cx + 54, headY - 4, cx + 66, headY - 26);
+        ctx.fill();
+      } else if (expr === "deadpan") {
+        // Flat horizontal lids + flat mouth
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 16, eyeY - 4);
+        ctx.lineTo(cx - eyeDX + 16, eyeY - 4);
+        ctx.moveTo(cx + eyeDX - 16, eyeY - 4);
+        ctx.lineTo(cx + eyeDX + 16, eyeY - 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 4, 8, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 4, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 38);
+        ctx.lineTo(cx + 22, headY + 38);
+        ctx.stroke();
+      } else {
+        // neutral / innocent (bright big eyes + small polite smile)
+        const rEye = expr === "innocent" ? 13 : 10;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, rEye, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY, rEye, 0, Math.PI * 2);
+        ctx.fill();
+        if (expr === "innocent") {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(cx - eyeDX - 4, eyeY - 4, 4.5, 0, Math.PI * 2);
+          ctx.arc(cx + eyeDX - 4, eyeY - 4, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Rosy cheeks
+          ctx.fillStyle = "rgba(255, 130, 130, 0.35)";
+          ctx.beginPath();
+          ctx.arc(cx - 48, headY + 22, 12, 0, Math.PI * 2);
+          ctx.arc(cx + 48, headY + 22, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx, headY + 24, 18, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      }
+
+      // Barber mustache
+      if (role === "barber") {
+        ctx.fillStyle = "#1a1d26";
+        ctx.beginPath();
+        ctx.moveTo(cx, headY + 18);
+        ctx.quadraticCurveTo(cx - 18, headY + 8, cx - 34, headY + 22);
+        ctx.quadraticCurveTo(cx - 14, headY + 28, cx, headY + 22);
+        ctx.quadraticCurveTo(cx + 14, headY + 28, cx + 34, headY + 22);
+        ctx.quadraticCurveTo(cx + 18, headY + 8, cx, headY + 18);
+        ctx.fill();
+      }
+
+      const tex = finalizeTex(c, 1, 1, true);
+      spriteCache.set(key, tex);
+      return tex;
+    }
+
+    function createStickman(role, height, defaultOutfit = "default") {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height);
+      // Pivot right at the bottom of the feet so squash-and-stretch bounces off the floor
+      geo.translate(0, height / 2, 0);
+
+      const initialTex = drawStickmanCanvas(role, defaultOutfit, "neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({
+        map: initialTex,
+        alphaTest: 0.5,
+        transparent: false, // Opaque pass: zero alpha-sorting artifacts
+        roughness: 0.84,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+
+      const depthMat = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: initialTex,
+        alphaTest: 0.5
+      });
+
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.customDepthMaterial = depthMat;
+      group.add(mesh);
+
+      // 3D Hand socket for physical props
+      const handSocket = new THREE.Object3D();
+      handSocket.position.set(width * 0.34, height * 0.52, 0.08);
+      mesh.add(handSocket);
+
+      let currentTex = initialTex;
+
+      return {
+        group,
+        mesh,
+        handSocket,
+        height,
+        width,
+        setState(outfit, expr, pose, steppedT, opts = {}) {
+          const tex = drawStickmanCanvas(role, outfit, expr, pose);
+          if (tex !== currentTex) {
+            mat.map = tex;
+            depthMat.map = tex; // Keep silhouette shadow synced!
+            currentTex = tex;
+          }
+          // Stepped 14fps squash-and-stretch + hop/laugh bounce
+          const bounceAmp = opts.bounce || 0;
+          const bounceFreq = opts.freq || 7;
+          const wave = Math.sin(steppedT * bounceFreq);
+          const s = 1 + wave * bounceAmp;
+          mesh.scale.set(1 / Math.sqrt(Math.max(0.75, s)), s, 1);
+          mesh.rotation.z = opts.tilt || 0;
+          mesh.position.y = opts.hop ? Math.abs(wave) * opts.hop : 0;
+
+          // Update handSocket position for pose
+          if (pose === "offer") {
+            handSocket.position.set(width * 0.38, height * 0.53, 0.12);
+          } else if (pose === "cut") {
+            handSocket.position.set(width * 0.34, height * 0.57, 0.12);
+          } else {
+            handSocket.position.set(width * 0.24, height * 0.36, 0.1);
+          }
+        },
+        faceCamera(camPos, flipX = false) {
+          const wp = new THREE.Vector3();
+          group.getWorldPosition(wp);
+          const angleY = Math.atan2(camPos.x - wp.x, camPos.z - wp.z);
+          mesh.rotation.y = angleY + (flipX ? Math.PI : 0);
+        }
+      };
+    }
+
+    // Create 3 characters
+    const barber = createStickman("barber", 1.88, "default");
+    const client = createStickman("client", 1.82, "cape");
+    const kid = createStickman("kid", 1.32, "default");
+
+    scene.add(barber.group, client.group, kid.group);
+
+    // 3D Props attached to handSockets or world
+    function makeBillMesh(tex, w = 0.34, h = 0.17) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, 0.012),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, metalness: 0.08 })
+      );
+      m.castShadow = true;
+      return m;
+    }
+
+    function makeTissuePackMesh() {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.16, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.78 })
+      );
+      body.castShadow = true;
+      const stripe = new THREE.Mesh(
+        new THREE.BoxGeometry(0.246, 0.055, 0.126),
+        new THREE.MeshStandardMaterial({ color: 0x2b8ae8, roughness: 0.7 })
+      );
+      const puff = new THREE.Mesh(
+        new THREE.ConeGeometry(0.055, 0.1, 6),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 })
+      );
+      puff.position.y = 0.11;
+      g.add(body, stripe, puff);
+      return g;
+    }
+
+    function makeScissorsMesh() {
+      const g = new THREE.Group();
+      const metal = new THREE.MeshStandardMaterial({ color: 0xd9e0ea, metalness: 0.75, roughness: 0.25 });
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.012), metal);
+      b1.position.x = 0.08; b1.rotation.z = 0.18;
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.025, 0.012), metal);
+      b2.position.x = 0.08; b2.rotation.z = -0.18;
+      g.add(b1, b2);
+      g.userData = { b1, b2 };
+      return g;
+    }
+
+    const propBill20k = makeBillMesh(texBill20k, 0.42, 0.21);
+    const propBill10k = makeBillMesh(texBill10k, 0.38, 0.19);
+    const propBill5k = makeBillMesh(texBill5k, 0.36, 0.18);
+    const propTissue = makeTissuePackMesh();
+    const propScissors = makeScissorsMesh();
+
+    // =========================================================================
+    // 5. STAGE A — INTERIOR BARBER SHOP KLASIK (Painterly 3D)
+    // =========================================================================
+    const stageInterior = new THREE.Group();
+    scene.add(stageInterior);
+
+    const floorMat = new THREE.MeshStandardMaterial({ map: texChecker, roughness: 0.82, metalness: 0.06 });
+    const intFloor = new THREE.Mesh(new THREE.PlaneGeometry(11, 10), floorMat);
+    intFloor.rotation.x = -Math.PI / 2;
+    intFloor.receiveShadow = true;
+    stageInterior.add(intFloor);
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: texWall, roughness: 0.88, metalness: 0.04 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 5.2, 0.25), wallMat);
+    backWall.position.set(0, 2.6, -2.55);
+    backWall.receiveShadow = true;
+    stageInterior.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.2, 9.5), wallMat);
+    leftWall.position.set(-4.1, 2.6, 1.5);
+    leftWall.receiveShadow = true;
+    stageInterior.add(leftWall);
+
+    // Right wall with open storefront window frame
+    const rightWallBottom = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.15, 9.5), wallMat);
+    rightWallBottom.position.set(3.4, 0.575, 1.5);
+    rightWallBottom.receiveShadow = true;
+    const rightWallTop = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.4, 9.5), wallMat);
+    rightWallTop.position.set(3.4, 4.5, 1.5);
+    stageInterior.add(rightWallBottom, rightWallTop);
+
+    // Ceiling
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(10, 10),
+      new THREE.MeshStandardMaterial({ color: 0x3b332c, roughness: 0.92 })
+    );
+    ceiling.position.set(0, 5.15, 1.5);
+    ceiling.rotation.x = Math.PI / 2;
+    stageInterior.add(ceiling);
+
+    // Barber Counter & Mirror on Back Wall
+    const woodDarkMat = new THREE.MeshStandardMaterial({ map: texWoodDark, roughness: 0.78, metalness: 0.08 });
+    const woodLightMat = new THREE.MeshStandardMaterial({ map: texWoodLight, roughness: 0.8, metalness: 0.06 });
+
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.92, 0.65), woodDarkMat);
+    counter.position.set(-0.2, 0.46, -2.08);
+    counter.castShadow = true; counter.receiveShadow = true;
+    stageInterior.add(counter);
+
+    const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.05, 0.14), woodDarkMat);
+    mirrorFrame.position.set(-0.2, 2.15, -2.36);
+    mirrorFrame.castShadow = true;
+    stageInterior.add(mirrorFrame);
+
+    const mirrorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.1, 1.75),
+      new THREE.MeshStandardMaterial({ color: 0x9ec0cf, roughness: 0.16, metalness: 0.72 })
+    );
+    mirrorGlass.position.set(-0.2, 2.15, -2.28);
+    stageInterior.add(mirrorGlass);
+
+    // 4 Glowing Warm Vanity Bulbs above mirror
+    const bulbMat = new THREE.MeshStandardMaterial({
+      color: 0xfff5d6,
+      emissive: 0xffc663,
+      emissiveIntensity: 2.3,
+      roughness: 0.25
+    });
+    for (let i = 0; i < 4; i++) {
+      const bx = -1.4 + i * 0.8;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), bulbMat);
+      bulb.position.set(bx, 3.3, -2.22);
+      stageInterior.add(bulb);
+    }
+
+    // Tonic bottles on counter
+    const bottleColors = [0x38a3a5, 0xe63946, 0xf4a261, 0x457b9d];
+    bottleColors.forEach((col, i) => {
+      const b = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.075, 0.28 + (i % 2) * 0.08, 12),
+        new THREE.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.15 })
+      );
+      b.position.set(-1.6 + i * 0.28, 1.08, -2.02);
+      b.castShadow = true;
+      stageInterior.add(b);
+    });
+
+    // Classic Maroon Hydraulic Barber Chair
+    const barberChair = new THREE.Group();
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xc8d0dc, metalness: 0.82, roughness: 0.22 });
+    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x7c1d28, roughness: 0.58, metalness: 0.1 });
+
+    const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.1, 20), chromeMat);
+    chairBase.position.y = 0.05;
+    chairBase.castShadow = true; chairBase.receiveShadow = true;
+    const chairStem = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.52, 14), chromeMat);
+    chairStem.position.y = 0.32;
+    const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.2, 0.82), leatherMat);
+    chairSeat.position.y = 0.62;
+    chairSeat.castShadow = true;
+    const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.92, 0.18), leatherMat);
+    chairBack.position.set(0, 1.08, -0.34);
+    chairBack.castShadow = true;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.72), chromeMat);
+    armL.position.set(-0.46, 0.92, -0.02);
+    const armR = armL.clone(); armR.position.x = 0.46;
+    const footRest = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.05, 0.26), chromeMat);
+    footRest.position.set(0, 0.25, 0.56);
+    barberChair.add(chairBase, chairStem, chairSeat, chairBack, armL, armR, footRest);
+    barberChair.position.set(-0.55, 0, -0.55);
+    barberChair.rotation.y = 0.25;
+    stageInterior.add(barberChair);
+
+    // Interior Barber Pole visible outside right window
+    const poleMat = new THREE.MeshStandardMaterial({
+      map: texBarberPole,
+      emissive: 0x222634,
+      emissiveIntensity: 0.45,
+      roughness: 0.35
+    });
+    const intPole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.35, 20), poleMat);
+    intPole.position.set(3.85, 2.25, -0.8);
+    stageInterior.add(intPole);
+
+    // Volumetric God Rays inside barber shop
+    const godRayMat = new THREE.MeshBasicMaterial({
+      map: texGodRay,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      opacity: 0.58
+    });
+    const godRay1 = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.2), godRayMat);
+    godRay1.position.set(1.6, 2.4, 0.2);
+    godRay1.rotation.z = 0.58;
+    godRay1.rotation.y = -0.35;
+    stageInterior.add(godRay1);
+
+    // =========================================================================
+    // 6. STAGE B — EXTERIOR TROTOAR GOLDEN HOUR (Painterly 3D)
+    // =========================================================================
+    const stageExterior = new THREE.Group();
+    stageExterior.visible = false;
+    scene.add(stageExterior);
+
+    const sidewalk = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 0.22, 4.4),
+      new THREE.MeshStandardMaterial({ map: texSidewalk, roughness: 0.88 })
+    );
+    sidewalk.position.set(0, -0.11, 1.2);
+    sidewalk.receiveShadow = true;
+    stageExterior.add(sidewalk);
+
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 8),
+      new THREE.MeshStandardMaterial({ map: texAsphalt, roughness: 0.92 })
+    );
+    road.rotation.x = -Math.PI / 2;
+    road.position.set(0, -0.22, 6.4);
+    road.receiveShadow = true;
+    stageExterior.add(road);
+
+    // Storefront brick facade
+    const facadeMat = new THREE.MeshStandardMaterial({ map: texBrick, roughness: 0.88 });
+    const facadeLeft = new THREE.Mesh(new THREE.BoxGeometry(3.8, 5.2, 0.5), facadeMat);
+    facadeLeft.position.set(-3.4, 2.6, -1.2);
+    facadeLeft.castShadow = true; facadeLeft.receiveShadow = true;
+    const facadeRight = new THREE.Mesh(new THREE.BoxGeometry(3.8, 5.2, 0.5), facadeMat);
+    facadeRight.position.set(3.4, 2.6, -1.2);
+    facadeRight.castShadow = true; facadeRight.receiveShadow = true;
+    const facadeTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.8, 0.5), facadeMat);
+    facadeTop.position.set(0, 4.3, -1.2);
+    const facadeLow = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.95, 0.5), facadeMat);
+    facadeLow.position.set(0, 0.475, -1.2);
+    stageExterior.add(facadeLeft, facadeRight, facadeTop, facadeLow);
+
+    // Warm glowing interior backdrop behind storefront window (for Shot 14!)
+    const windowBack = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.4, 2.8),
+      new THREE.MeshStandardMaterial({
+        color: 0xd9a86c,
+        emissive: 0xc47d2b,
+        emissiveIntensity: 0.22,
+        roughness: 0.92
+      })
+    );
+    windowBack.position.set(0, 2.15, -2.2);
+    stageExterior.add(windowBack);
+
+    // Barber Shop Sign & Awning
+    const signMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(3.6, 0.95, 0.16),
+      new THREE.MeshStandardMaterial({ map: texSign, emissive: 0x2a1f0a, emissiveIntensity: 0.35, roughness: 0.5 })
+    );
+    signMesh.position.set(0, 3.85, -0.88);
+    stageExterior.add(signMesh);
+
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 0.14, 1.35),
+      new THREE.MeshStandardMaterial({ map: texAwning, roughness: 0.85 })
+    );
+    awning.position.set(0, 3.12, -0.35);
+    awning.rotation.x = 0.28;
+    awning.castShadow = true;
+    stageExterior.add(awning);
+
+    // Exterior Spinning Barber Pole
+    const extPole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 1.3, 20), poleMat);
+    extPole.position.set(-1.9, 2.15, -0.82);
+    extPole.castShadow = true;
+    const extPoleCapTop = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10), chromeMat);
+    extPoleCapTop.position.set(-1.9, 2.84, -0.82);
+    const extPoleCapBot = extPoleCapTop.clone();
+    extPoleCapBot.position.y = 1.46;
+    stageExterior.add(extPole, extPoleCapTop, extPoleCapBot);
+
+    // Sidewalk Wooden Bench where Kid sits
+    const bench = new THREE.Group();
+    const benchSeat = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.12, 0.56), woodLightMat);
+    benchSeat.position.y = 0.52;
+    benchSeat.castShadow = true; benchSeat.receiveShadow = true;
+    const benchBack = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.45, 0.1), woodLightMat);
+    benchBack.position.set(0, 0.86, -0.24);
+    benchBack.castShadow = true;
+    const legMat = new THREE.MeshStandardMaterial({ color: 0x20242c, metalness: 0.6, roughness: 0.45 });
+    for (const lx of [-0.75, 0.75]) {
+      const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.52, 0.5), legMat);
+      l.position.set(lx, 0.26, 0);
+      l.castShadow = true;
+      bench.add(l);
+    }
+    bench.add(benchSeat, benchBack);
+    bench.position.set(2.15, 0, 0.45);
+    bench.rotation.y = -0.22;
+    stageExterior.add(bench);
+
+    // Streetlamp
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.6, 12), legMat);
+    lampPole.position.set(4.1, 2.3, 2.2);
+    const lampHead = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), bulbMat);
+    lampHead.position.set(4.1, 4.65, 2.2);
+    stageExterior.add(lampPole, lampHead);
+
+    // =========================================================================
+    // 7. STAGE C — 3D CUTAWAY MEKANISME PLOT TWIST (Shots 12–13)
+    // =========================================================================
+    const stageTwistCutaway = new THREE.Group();
+    stageTwistCutaway.visible = false;
+    scene.add(stageTwistCutaway);
+
+    // Dark architectural cutaway plinth
+    const cutFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 0.3, 4.8),
+      new THREE.MeshStandardMaterial({ color: 0x111726, roughness: 0.92, metalness: 0.08 })
+    );
+    cutFloor.position.set(0, -0.15, 0);
+    cutFloor.receiveShadow = true;
+    stageTwistCutaway.add(cutFloor);
+
+    // Glowing cyan border on cutaway base
+    const cutTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(7.32, 0.07, 4.92),
+      new THREE.MeshStandardMaterial({ color: 0x3cc8ff, emissive: 0x1ea7e1, emissiveIntensity: 1.4, roughness: 0.3 })
+    );
+    cutTrim.position.set(0, -0.02, 0);
+    stageTwistCutaway.add(cutTrim);
+
+    // Crisp unlit emissive explanation board at back of cutaway (never washed out by spotlights)
+    const boardMat = new THREE.MeshBasicMaterial({
+      map: texBoardProfit
+    });
+    const cutawayBoard = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 1.92), boardMat);
+    cutawayBoard.position.set(0, 2.75, -1.75);
+    stageTwistCutaway.add(cutawayBoard);
+
+    // Left pedestal: ACTUAL STRATEGY (+5RB Weekly Profit Tower!)
+    const pedLeft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.05, 0.24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x24344d, roughness: 0.6, metalness: 0.25 })
+    );
+    pedLeft.position.set(-1.15, 0.12, 0.2);
+    pedLeft.receiveShadow = true;
+    stageTwistCutaway.add(pedLeft);
+
+    // 8 weekly golden stacks of +5.000
+    const profitStacks = [];
+    const goldBillMat = new THREE.MeshStandardMaterial({
+      map: texBill5k,
+      emissive: 0x705000,
+      emissiveIntensity: 0.45,
+      roughness: 0.38,
+      metalness: 0.42
+    });
+    for (let i = 0; i < 8; i++) {
+      const stack = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.15, 0.48), goldBillMat);
+      stack.position.set(-1.15, 0.32 + i * 0.165, 0.2);
+      stack.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.08 * (i * 0.25);
+      stack.castShadow = true;
+      stack.receiveShadow = true;
+      stageTwistCutaway.add(stack);
+      profitStacks.push(stack);
+    }
+
+    // Animated flowing bills (20rb in, 10rb out, tissue out)
+    const flowBill20 = makeBillMesh(texBill20k, 0.62, 0.32);
+    const flowBill10 = makeBillMesh(texBill10k, 0.56, 0.28);
+    const flowTissue = makeTissuePackMesh();
+    flowTissue.scale.setScalar(1.35);
+    stageTwistCutaway.add(flowBill20, flowBill10, flowTissue);
+
+    // Right pedestal: "IF ANSWERED 15RB" (collapsing bonus tower in Shot 13)
+    const pedRight = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.95, 1.05, 0.24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x3b1f27, roughness: 0.65, metalness: 0.2 })
+    );
+    pedRight.position.set(1.25, 0.12, 0.2);
+    pedRight.receiveShadow = true;
+    stageTwistCutaway.add(pedRight);
+
+    const lossStacks = [];
+    const lossMat = new THREE.MeshStandardMaterial({
+      map: texBill5k,
+      color: 0xff8080,
+      emissive: 0x551010,
+      emissiveIntensity: 0.4,
+      roughness: 0.5
+    });
+    for (let i = 0; i < 6; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.45), lossMat);
+      s.position.set(1.25, 0.31 + i * 0.155, 0.2);
+      s.castShadow = true;
+      stageTwistCutaway.add(s);
+      lossStacks.push(s);
+    }
+
+    // =========================================================================
+    // 8. ATMOSPHERIC DUST PARTICLES (Shared, deterministic drift)
+    // =========================================================================
+    const dustCount = 90;
+    const dustBase = new Float32Array(dustCount * 3);
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustRand = seededRandom(909);
+    for (let i = 0; i < dustCount; i++) {
+      dustBase[i * 3] = (dustRand() - 0.5) * 7.5;
+      dustBase[i * 3 + 1] = 0.4 + dustRand() * 3.8;
+      dustBase[i * 3 + 2] = (dustRand() - 0.5) * 5.0;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    const dustMat = new THREE.PointsMaterial({
+      map: texDust,
+      size: 0.14,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: 0.72
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustPoints);
+
+    // =========================================================================
+    // 9. VOICEOVER CUES, SUBTITLES & PROCEDURAL WEB AUDIO SFX
+    // =========================================================================
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.15, end: 4.65 },
+      { id: "s2", t: 4.9,  end: 14.9 },
+      { id: "s3", t: 15.2, end: 23.8 },
+      { id: "s4", t: 24.1, end: 33.8 },
+      { id: "s5", t: 34.1, end: 42.1 },
+      { id: "s6", t: 42.4, end: 54.7 },
+      { id: "s7", t: 55.0, end: 60.3 },
+      { id: "s8", t: 60.6, end: 68.3 }
+    ];
+
+    const SUBTITLES = [
+      // Hook (0.0 - 4.7)
+      { t0: 0.0,  t1: 1.2,  html: 'ANAK INI' },
+      { t0: 1.2,  t1: 2.4,  html: 'DIANGGAP <span class="hl-red">BODOH</span>' },
+      { t0: 2.4,  t1: 3.5,  html: 'PADAHAL DIA' },
+      { t0: 3.5,  t1: 4.7,  html: 'PALING <span class="hl">JENIUS!</span>' },
+
+      // Setup (4.7 - 23.9)
+      { t0: 4.7,  t1: 7.2,  html: 'DI BARBER SHOP,' },
+      { t0: 7.2,  t1: 9.8,  html: 'JUAL TISU <span class="hl">5 RIBU</span>.' },
+      { t0: 9.8,  t1: 12.4, html: 'TUKANG CUKUR KASIH <span class="hl">20 RIBU</span>.' },
+      { t0: 12.4, t1: 15.0, html: '"KEMBALIANNYA BERAPA?"' },
+      { t0: 15.0, t1: 17.1, html: 'SI ANAK JAWAB:' },
+      { t0: 17.1, t1: 19.4, html: '<span class="hl">"SEPULUH RIBU, OM!"</span>' },
+      { t0: 19.4, t1: 21.6, html: 'TUKANG CUKUR <span class="hl">NGAKAK PUAS</span>' },
+      { t0: 21.6, t1: 23.9, html: 'AMBIL 10 RIBU.' },
+
+      // Klimaks (23.9 - 37.8)
+      { t0: 23.9, t1: 26.2, html: 'KLIEN HERAN:' },
+      { t0: 26.2, t1: 28.8, html: '"KOK GAK DIKASIH <span class="hl">TAHU BENARNYA?</span>"' },
+      { t0: 28.8, t1: 31.3, html: '<span class="hl-red">"ANAK ITU BODOH!"</span>' },
+      { t0: 31.3, t1: 33.9, html: 'TIAP MINGGU <span class="hl-red">SALAH NGITUNG!</span>' },
+      { t0: 33.9, t1: 35.8, html: 'SELESAI CUKUR,' },
+      { t0: 35.8, t1: 37.8, html: 'KLIEN NYAMPERI SI ANAK.' },
+
+      // Twist (37.8 - 60.4)
+      { t0: 37.8, t1: 40.0, html: '"DEK, HITUNGAN MUDAH' },
+      { t0: 40.0, t1: 42.2, html: 'KOK <span class="hl">SALAH TERUS?</span>"' },
+      { t0: 42.2, t1: 44.3, html: '"AKU TAHU' },
+      { t0: 44.3, t1: 46.4, html: '<span class="hl">JAWABAN BENARNYA,</span> OM..."' },
+      { t0: 46.4, t1: 49.2, html: '<span class="hl">20 RB - 10 RB</span> = 10 RB!' },
+      { t0: 49.2, t1: 52.0, html: 'HARGA TISU CUMA 5 RB...' },
+      { t0: 52.0, t1: 54.8, html: 'UNTUNG EKSTRA <span class="hl">+5 RIBU!</span>' },
+      { t0: 54.8, t1: 57.5, html: '"KALAU JAWAB <span class="hl-red">15 RIBU,</span>' },
+      { t0: 57.5, t1: 60.4, html: 'UNTUNG 5 RIBU <span class="hl-red">HILANG!</span>"' },
+
+      // Payoff (60.4 - 69.5)
+      { t0: 60.4, t1: 62.5, html: 'KLIEN TERDIAM.' },
+      { t0: 62.5, t1: 65.2, html: 'SIAPA YANG <span class="hl-red">SEBENARNYA BODOH?</span>' },
+      { t0: 65.2, t1: 69.5, html: 'DIAM-DIAM <span class="hl">CUAN TIAP MINGGU.</span>' }
+    ];
+
+    class VoiceoverPlayer {
+      constructor() {
+        this.mode = "off"; // 'off' | 'ardi' | 'gadis'
+        this.cache = { ardi: {}, gadis: {} };
+        this.activeAudio = null;
+        this.fired = new Set();
+        for (const v of ["ardi", "gadis"]) {
+          for (const cue of VOICEOVER_CUES) {
+            const a = new Audio(`audio/${v}/${cue.id}.mp3`);
+            a.preload = "auto";
+            this.cache[v][cue.id] = a;
+          }
+        }
+      }
+
+      label() {
+        if (this.mode === "ardi") return "Suara: Ardi";
+        if (this.mode === "gadis") return "Suara: Gadis";
+        return "Suara: Off";
+      }
+
+      stop() {
+        if (this.activeAudio) {
+          try { this.activeAudio.pause(); } catch {}
+          this.activeAudio = null;
+        }
+      }
+
+      resetFired() {
+        this.fired.clear();
+      }
+
+      setMode(nextMode, currentT, isPlayingNow) {
+        this.stop();
+        this.mode = nextMode;
+        this.fired.clear();
+        if (this.mode !== "off" && isPlayingNow) {
+          this.syncAt(currentT);
+        }
+        return this.label();
+      }
+
+      cycle(currentT, isPlayingNow) {
+        const order = ["off", "ardi", "gadis"];
+        return this.setMode(order[(order.indexOf(this.mode) + 1) % order.length], currentT, isPlayingNow);
+      }
+
+      playCue(cue, offsetSec = 0) {
+        if (this.mode === "off") return;
+        const audio = this.cache[this.mode][cue.id];
+        if (!audio) return;
+        this.stop();
+        this.activeAudio = audio;
+        try {
+          audio.playbackRate = this.mode === "gadis" ? 1.26 : 1.0;
+          audio.currentTime = Math.max(0, offsetSec);
+          const p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch {}
+      }
+
+      syncAt(currentT) {
+        this.stop();
+        this.fired.clear();
+        if (this.mode === "off") return;
+        const cue = VOICEOVER_CUES.find((c) => currentT >= c.t && currentT < c.end);
+        if (cue) {
+          this.fired.add(cue.id);
+          this.playCue(cue, currentT - cue.t);
+        }
+      }
+
+      tick(prevT, currT) {
+        if (this.mode === "off") return;
+        for (const cue of VOICEOVER_CUES) {
+          if (prevT <= cue.t && currT >= cue.t && !this.fired.has(cue.id)) {
+            this.fired.add(cue.id);
+            this.playCue(cue, 0);
+          }
+        }
+      }
+    }
+
+    class ProceduralSFX {
+      constructor() {
+        this.enabled = false;
+        this.ctx = null;
+        this.fired = new Set();
+        this.events = [
+          { id: "hookPop",   t: 2.4,  fn: () => this.tone(520, 740, 0.14, "triangle", 0.12) },
+          { id: "doorBell",  t: 5.5,  fn: () => this.bell() },
+          { id: "billSnap",  t: 10.1, fn: () => this.whoosh(0.16, 600, 1400) },
+          { id: "kidPop",    t: 15.3, fn: () => this.tone(440, 580, 0.12, "sine", 0.1) },
+          { id: "laugh1",    t: 19.7, fn: () => this.tone(320, 480, 0.18, "sawtooth", 0.06) },
+          { id: "laugh2",    t: 29.1, fn: () => this.tone(280, 420, 0.22, "sawtooth", 0.06) },
+          { id: "whipCut",   t: 33.9, fn: () => this.whoosh(0.22, 300, 1200) },
+          { id: "smirkDrop", t: 43.4, fn: () => this.bassDrop() },
+          { id: "chime1",    t: 47.5, fn: () => this.tone(660, 880, 0.2, "triangle", 0.14) },
+          { id: "chime2",    t: 51.0, fn: () => this.tone(784, 1046, 0.24, "triangle", 0.14) },
+          { id: "lossThud",  t: 55.8, fn: () => this.tone(150, 55, 0.35, "sawtooth", 0.16) },
+          { id: "payoffEnd", t: 65.2, fn: () => this.tone(523, 784, 0.32, "sine", 0.12) }
+        ];
+      }
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) this.ensureCtx();
+        return this.enabled ? "SFX: On" : "SFX: Off";
+      }
+
+      reset() { this.fired.clear(); }
+
+      tone(f0, f1, dur, type = "sine", gainVal = 0.12) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(30, f1), now + dur);
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      bell() {
+        this.tone(1180, 1170, 0.35, "sine", 0.12);
+        this.tone(1760, 1740, 0.28, "triangle", 0.07);
+      }
+
+      whoosh(dur, f0, f1) {
+        this.tone(f0, f1, dur, "triangle", 0.09);
+      }
+
+      bassDrop() {
+        this.tone(140, 42, 0.55, "sine", 0.22);
+      }
+
+      tick(prevT, currT) {
+        if (!this.enabled) return;
+        for (const ev of this.events) {
+          if (prevT <= ev.t && currT >= ev.t && !this.fired.has(ev.id)) {
+            this.fired.add(ev.id);
+            ev.fn();
+          }
+        }
+      }
+    }
+
+    const narrator = new VoiceoverPlayer();
+    const sfx = new ProceduralSFX();
+
+    // =========================================================================
+    // 10. DETERMINISTIC TIMELINE ENGINE — renderAtTime(t)
+    // =========================================================================
+    const actBadgeEl = document.getElementById("act-badge");
+    const shotBadgeEl = document.getElementById("shot-badge");
+    const subTextEl = document.getElementById("subtitle-text");
+    let lastSubHtml = "";
+
+    function clearHandProps() {
+      for (const p of [propBill20k, propBill10k, propBill5k, propTissue, propScissors]) {
+        if (p.parent) p.parent.remove(p);
+        p.visible = false;
+        p.position.set(0, 0, 0);
+        p.rotation.set(0, 0, 0);
+        p.scale.setScalar(1);
+      }
+    }
+
+    function attachProp(prop, socket, rx = 0, ry = 0, rz = 0, px = 0, py = 0, pz = 0) {
+      socket.add(prop);
+      prop.visible = true;
+      prop.position.set(px, py, pz);
+      prop.rotation.set(rx, ry, rz);
+    }
+
+    function getShotMeta(t) {
+      if (t < 2.4)  return { n: 1,  act: "HOOK",    t0: 0.0,  t1: 2.4 };
+      if (t < 4.7)  return { n: 2,  act: "HOOK",    t0: 2.4,  t1: 4.7 };
+      if (t < 9.8)  return { n: 3,  act: "SETUP",   t0: 4.7,  t1: 9.8 };
+      if (t < 15.0) return { n: 4,  act: "SETUP",   t0: 9.8,  t1: 15.0 };
+      if (t < 19.4) return { n: 5,  act: "SETUP",   t0: 15.0, t1: 19.4 };
+      if (t < 23.9) return { n: 6,  act: "SETUP",   t0: 19.4, t1: 23.9 };
+      if (t < 28.8) return { n: 7,  act: "KLIMAKS", t0: 23.9, t1: 28.8 };
+      if (t < 33.9) return { n: 8,  act: "KLIMAKS", t0: 28.8, t1: 33.9 };
+      if (t < 37.8) return { n: 9,  act: "KLIMAKS", t0: 33.9, t1: 37.8 };
+      if (t < 42.2) return { n: 10, act: "TWIST",   t0: 37.8, t1: 42.2 };
+      if (t < 46.4) return { n: 11, act: "TWIST",   t0: 42.2, t1: 46.4 };
+      if (t < 54.8) return { n: 12, act: "CUTAWAY", t0: 46.4, t1: 54.8 };
+      if (t < 60.4) return { n: 13, act: "CUTAWAY", t0: 54.8, t1: 60.4 };
+      if (t < 64.6) return { n: 14, act: "PAYOFF",  t0: 60.4, t1: 64.6 };
+      return               { n: 15, act: "PAYOFF",  t0: 64.6, t1: 69.5 };
+    }
+
+    function renderAtTime(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14; // 14 FPS hand-animated feel
+      const meta = getShotMeta(t);
+      const u = invLerp(meta.t0, meta.t1, t);
+
+      // Update badges
+      actBadgeEl.textContent = meta.act;
+      shotBadgeEl.textContent = `SHOT ${String(meta.n).padStart(2, "0")} / 15`;
+
+      // Update subtitles
+      const sub = SUBTITLES.find((s) => t >= s.t0 && t < s.t1) || SUBTITLES[SUBTITLES.length - 1];
+      if (sub.html !== lastSubHtml) {
+        subTextEl.innerHTML = sub.html;
+        subTextEl.classList.add("pop");
+        setTimeout(() => subTextEl.classList.remove("pop"), 110);
+        lastSubHtml = sub.html;
+      }
+
+      // Reset all stage & character visibility deterministically
+      stageInterior.visible = false;
+      stageExterior.visible = false;
+      stageTwistCutaway.visible = false;
+      barber.group.visible = false;
+      client.group.visible = false;
+      kid.group.visible = false;
+      clearHandProps();
+
+      // Deterministic barber pole spin
+      intPole.rotation.y = t * 2.4;
+      extPole.rotation.y = t * 2.4;
+
+      // Deterministic dust drift
+      const posArr = dustGeo.attributes.position.array;
+      for (let i = 0; i < dustCount; i++) {
+        posArr[i * 3] = dustBase[i * 3] + Math.sin(t * 0.65 + i) * 0.22;
+        posArr[i * 3 + 1] = ((dustBase[i * 3 + 1] + t * 0.14 + i * 0.07) % 3.8) + 0.3;
+        posArr[i * 3 + 2] = dustBase[i * 3 + 2] + Math.cos(t * 0.52 + i * 1.3) * 0.18;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+
+      // Default camera & lighting state
+      let camPos = new THREE.Vector3(0, 1.5, 4.2);
+      let camLook = new THREE.Vector3(0, 1.25, 0);
+      let fov = 46;
+      let shakeAmp = 0;
+
+      // =======================================================================
+      // STAGE & CHOREOGRAPHY PER SHOT
+      // =======================================================================
+      if (meta.n <= 8) {
+        // --- INTERIOR BARBER SHOP (Shots 1–8) ---
+        stageInterior.visible = true;
+        scene.background.setHex(0x211e1b);
+        scene.fog.color.setHex(0x211e1b);
+        scene.fog.density = 0.022;
+
+        hemiLight.color.setHex(0xffe6c2);
+        hemiLight.groundColor.setHex(0x2b3654);
+        hemiLight.intensity = 0.78;
+        keyLight.color.setHex(0xffdfa6);
+        keyLight.intensity = 2.85;
+        keyLight.position.set(4.8, 6.2, 3.6);
+        keyLight.target.position.set(0, 1.0, 0);
+        accentLightA.color.setHex(0xffc978);
+        accentLightA.position.set(-0.2, 3.1, -1.5);
+        accentLightA.intensity = 175;
+        accentLightB.color.setHex(0xffa452);
+        accentLightB.position.set(2.4, 2.4, 1.2);
+        accentLightB.intensity = 120;
+        accentLightC.intensity = 0;
+
+        barber.group.visible = true;
+        client.group.visible = true;
+        kid.group.visible = true;
+
+        // Client sits in barber chair
+        client.group.position.set(-0.55, 0.36, -0.45);
+
+        if (meta.n === 1) {
+          // SHOT 1: Frame 0 Poster! Barber holds 20rb out to Kid
+          barber.group.position.set(0.55, 0, 0.35);
+          kid.group.position.set(1.55, 0, 0.55);
+          barber.setState("default", "smirk", "offer", steppedT, { bounce: 0.02, freq: 5 });
+          client.setState("cape", "neutral", "sit", steppedT, { bounce: 0.01 });
+          kid.setState("default", "innocent", "offer", steppedT, { bounce: 0.02, freq: 6 });
+          attachProp(propBill20k, barber.handSocket, 0, 0.2, 0.1);
+          attachProp(propTissue, kid.handSocket, 0, -0.2, 0);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(1.02, 1.05, e), lerp(1.48, 1.44, e), lerp(4.05, 3.45, e));
+          camLook.set(1.04, 1.15, 0.42);
+          fov = 48;
+        } else if (meta.n === 2) {
+          // SHOT 2: Quick reaction cut — Barber smirk -> Kid innocent
+          barber.group.position.set(0.55, 0, 0.35);
+          kid.group.position.set(1.55, 0, 0.55);
+          client.setState("cape", "neutral", "sit", steppedT);
+          if (u < 0.48) {
+            barber.setState("default", "smirk", "offer", steppedT, { bounce: 0.025, freq: 6 });
+            kid.setState("default", "innocent", "idle", steppedT);
+            attachProp(propBill20k, barber.handSocket, 0, 0.1, 0.1);
+            camPos.set(0.65, 1.68, 2.05);
+            camLook.set(0.55, 1.56, 0.35);
+            fov = 40;
+          } else {
+            barber.setState("default", "smirk", "idle", steppedT);
+            kid.setState("default", "innocent", "offer", steppedT, { bounce: 0.03, freq: 7 });
+            attachProp(propTissue, kid.handSocket, 0, 0, 0);
+            camPos.set(1.45, 1.15, 2.15);
+            camLook.set(1.55, 1.05, 0.55);
+            fov = 39;
+          }
+        } else if (meta.n === 3) {
+          // SHOT 3: Wide establishing — Barber cuts hair, Kid walks in from right
+          barber.group.position.set(0.28, 0, -0.35);
+          const walkE = easeOutQuart(u);
+          kid.group.position.set(lerp(3.1, 1.65, walkE), 0, lerp(1.1, 0.55, walkE));
+          const walkPose = Math.floor(steppedT * 8) % 2 === 0 ? "walkA" : "walkB";
+          barber.setState("default", "neutral", "cut", steppedT, { bounce: 0.025, freq: 8 });
+          client.setState("cape", "neutral", "sit", steppedT);
+          kid.setState("default", "innocent", u < 0.85 ? walkPose : "offer", steppedT, {
+            bounce: 0.03, hop: u < 0.85 ? 0.08 : 0, freq: 10
+          });
+          attachProp(propScissors, barber.handSocket, 0, 0, Math.sin(steppedT * 18) * 0.25);
+          attachProp(propTissue, kid.handSocket, 0, 0, 0);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(1.4, 0.75, e), lerp(2.15, 1.55, e), lerp(4.65, 4.05, e));
+          camLook.set(0.65, 1.18, -0.1);
+          fov = 54;
+        } else if (meta.n === 4) {
+          // SHOT 4: OTS Client — Barber offers 20rb bill to Kid
+          barber.group.position.set(0.45, 0, 0.25);
+          kid.group.position.set(1.55, 0, 0.5);
+          barber.setState("default", "smirk", "offer", steppedT, { bounce: 0.02, freq: 5 });
+          client.setState("cape", "neutral", "sit", steppedT);
+          kid.setState("default", "innocent", "idle", steppedT, { bounce: 0.015 });
+          attachProp(propBill20k, barber.handSocket, 0, 0.25, 0.05);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(0.55, 0.88, e), lerp(1.52, 1.42, e), lerp(3.9, 3.15, e));
+          camLook.set(1.02, 1.16, 0.38);
+          fov = 48;
+        } else if (meta.n === 5) {
+          // SHOT 5: Close-up Kid — innocently hands over Tissue + 10rb!
+          barber.group.position.set(0.45, 0, 0.25);
+          kid.group.position.set(1.5, 0, 0.5);
+          barber.setState("default", "smirk", "idle", steppedT);
+          client.setState("cape", "neutral", "sit", steppedT);
+          kid.setState("default", "innocent", "offer", steppedT, { bounce: 0.03, freq: 6 });
+          attachProp(propBill10k, kid.handSocket, 0, -0.15, 0.06, 0, 0.06, 0.05);
+          attachProp(propTissue, kid.handSocket, 0, 0.1, 0, -0.1, -0.12, -0.02);
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(0.95, 1.15, e), lerp(1.42, 1.32, e), lerp(2.45, 2.05, e));
+          camLook.set(1.48, 0.96, 0.5);
+          fov = 42;
+        } else if (meta.n === 6) {
+          // SHOT 6: Barber laughs hard taking 10rb; Kid walks out casually
+          barber.group.position.set(0.48, 0, 0.28);
+          const leaveE = easeInOutCubic(invLerp(0.25, 1.0, u));
+          kid.group.position.set(lerp(1.55, 3.6, leaveE), 0, lerp(0.5, 1.2, leaveE));
+          const wPose = Math.floor(steppedT * 8) % 2 === 0 ? "walkA" : "walkB";
+          barber.setState("default", "laugh", "laugh", steppedT, { bounce: 0.075, hop: 0.04, freq: 14 });
+          client.setState("cape", "confused", "sit", steppedT);
+          kid.setState("default", "innocent", leaveE > 0.02 ? wPose : "idle", steppedT, { hop: leaveE > 0.02 ? 0.07 : 0, freq: 10 });
+          attachProp(propBill10k, barber.handSocket, 0, 0.1, 0.2);
+
+          camPos.set(0.85, 1.52, 3.25);
+          camLook.set(0.75, 1.28, 0.3);
+          fov = 48;
+          shakeAmp = 0.015;
+        } else if (meta.n === 7) {
+          // SHOT 7: Klimaks — Close-up Client confused in chair
+          kid.group.visible = false;
+          barber.group.position.set(0.45, 0, -0.35);
+          barber.setState("default", "smirk", "idle", steppedT);
+          client.setState("cape", "confused", "sit", steppedT, { bounce: 0.015, freq: 4 });
+          hemiLight.groundColor.setHex(0x1e2845);
+          hemiLight.intensity = 0.65;
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(-0.45, -0.52, e), lerp(1.62, 1.58, e), lerp(2.15, 1.52, e));
+          camLook.set(-0.55, 1.5, -0.45);
+          fov = 40;
+        } else if (meta.n === 8) {
+          // SHOT 8: Klimaks — Barber laughs arrogantly ("Anak itu bodoh!")
+          kid.group.visible = false;
+          barber.group.position.set(0.45, 0, -0.2);
+          barber.setState("default", u < 0.65 ? "laugh" : "smirk", u < 0.65 ? "laugh" : "point", steppedT, {
+            bounce: 0.065, hop: 0.03, freq: 13
+          });
+          client.setState("cape", "confused", "sit", steppedT);
+          keyLight.intensity = 3.2;
+          hemiLight.intensity = 0.58;
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(0.62, 0.5, e), lerp(1.42, 1.52, e), lerp(2.45, 1.65, e));
+          camLook.set(0.45, 1.52, -0.2);
+          fov = 42;
+          shakeAmp = u < 0.6 ? 0.02 : 0.006;
+        }
+      } else if (meta.n === 9 || meta.n === 10 || meta.n === 11 || meta.n === 14 || meta.n === 15) {
+        // --- EXTERIOR GOLDEN HOUR SIDEWALK (Shots 9, 10, 11, 14, 15) ---
+        stageExterior.visible = true;
+        scene.background.setHex(0x3a2a38);
+        scene.fog.color.setHex(0x47313d);
+        scene.fog.density = 0.018;
+
+        hemiLight.color.setHex(0xffc994);
+        hemiLight.groundColor.setHex(0x2a243d);
+        hemiLight.intensity = 0.78;
+        keyLight.color.setHex(0xffa95c);
+        keyLight.intensity = 3.1;
+        keyLight.position.set(-5.8, 4.4, 4.2);
+        keyLight.target.position.set(1.2, 1.0, 0.4);
+        accentLightA.color.setHex(0xffb85c);
+        accentLightA.position.set(0, 2.4, -0.4);
+        accentLightA.intensity = 150;
+        accentLightB.color.setHex(0xffcb78);
+        accentLightB.position.set(3.8, 3.8, 1.8);
+        accentLightB.intensity = 220;
+        accentLightC.intensity = 0;
+
+        client.group.visible = true;
+        kid.group.visible = true;
+
+        if (meta.n === 9) {
+          // SHOT 9: Client exits barber shop and walks over to Kid on bench
+          const wE = easeInOutCubic(u);
+          const wPose = Math.floor(steppedT * 8) % 2 === 0 ? "walkA" : "walkB";
+          client.group.position.set(lerp(-0.4, 1.05, wE), 0, lerp(0.15, 0.85, wE));
+          kid.group.position.set(2.15, 0.22, 0.55);
+          client.setState("jacket", "confused", wE < 0.9 ? wPose : "idle", steppedT, { hop: wE < 0.9 ? 0.06 : 0, freq: 9 });
+          kid.setState("default", "deadpan", "sit", steppedT, { bounce: 0.015 });
+          attachProp(propBill10k, kid.handSocket, 0, 0.2, 0);
+
+          camPos.set(lerp(0.2, 1.45, wE), 1.48, 4.55);
+          camLook.set(lerp(0.6, 1.6, wE), 1.15, 0.5);
+          fov = 52;
+        } else if (meta.n === 10) {
+          // SHOT 10: Two-shot Client leans in asking, Kid looks up deadpan
+          client.group.position.set(1.05, 0, 0.82);
+          kid.group.position.set(2.12, 0.22, 0.55);
+          client.setState("jacket", "confused", "point", steppedT, { tilt: -0.08, bounce: 0.015 });
+          kid.setState("default", "deadpan", "sit", steppedT, { bounce: 0.01 });
+          attachProp(propBill10k, kid.handSocket, 0, 0.2, 0);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(1.55, 1.62, e), lerp(1.32, 1.24, e), lerp(3.45, 2.72, e));
+          camLook.set(1.58, 1.12, 0.65);
+          fov = 46;
+        } else if (meta.n === 11) {
+          // SHOT 11: Held beat (deadpan) -> snappy SMIRK reveal!
+          client.group.position.set(0.95, 0, 0.85);
+          kid.group.position.set(2.12, 0.22, 0.55);
+          client.setState("jacket", "confused", "idle", steppedT);
+          const isSmirk = u > 0.28;
+          kid.setState("default", isSmirk ? "smirk" : "deadpan", "sit", steppedT, {
+            bounce: isSmirk ? 0.03 : 0.005, freq: 6
+          });
+          if (isSmirk) {
+            accentLightA.color.setHex(0xffd60a);
+            accentLightA.position.set(2.5, 1.8, 1.3);
+            accentLightA.intensity = 180;
+          }
+
+          const pushE = easeOutQuart(invLerp(0.28, 0.72, u));
+          camPos.set(lerp(2.05, 2.1, pushE), lerp(1.24, 1.22, pushE), lerp(2.12, 1.62, pushE));
+          camLook.set(2.12, 1.2, 0.55);
+          fov = 38;
+        } else if (meta.n === 14) {
+          // SHOT 14: Payoff! Client SHOCKED, Barber still grinning inside storefront window!
+          barber.group.visible = true;
+          barber.group.position.set(0.05, 0.05, -1.65);
+          barber.setState("default", "laugh", "laugh", steppedT, { bounce: 0.06, freq: 12 });
+
+          client.group.position.set(1.15, 0, 0.92);
+          kid.group.position.set(2.25, 0, 0.72);
+          client.setState("jacket", "shock", "idle", steppedT, { bounce: 0.035, freq: 16 });
+          kid.setState("default", "smirk", "idle", steppedT, { bounce: 0.02, freq: 5 });
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(1.1, 0.95, e), lerp(1.48, 1.54, e), lerp(3.05, 3.65, e));
+          camLook.set(0.72, 1.38, -0.15);
+          fov = 46;
+          shakeAmp = u < 0.25 ? 0.025 : 0;
+        } else if (meta.n === 15) {
+          // SHOT 15: Kid pockets money with sly smirk, strolls into sunset, then clean ending hold
+          client.group.position.set(0.85, 0, 0.9);
+          client.setState("jacket", "shock", "idle", steppedT);
+          const strollE = easeInOutCubic(invLerp(0.0, 0.72, u));
+          const wPose = Math.floor(steppedT * 7) % 2 === 0 ? "walkA" : "walkB";
+          kid.group.position.set(lerp(2.0, 3.1, strollE), 0, lerp(0.85, 1.1, strollE));
+          kid.setState("default", "smirk", u < 0.72 ? wPose : "idle", steppedT, {
+            bounce: u < 0.72 ? 0.025 : 0.012, hop: u < 0.72 ? 0.06 : 0, freq: 8
+          });
+          attachProp(propBill5k, kid.handSocket, 0, 0.3, 0.1);
+
+          camPos.set(lerp(1.9, 2.35, strollE), lerp(1.05, 1.24, strollE), 3.25);
+          camLook.set(lerp(2.1, 2.75, strollE), 1.08, 0.95);
+          fov = 46;
+        }
+      } else {
+        // --- STAGE C: 3D CUTAWAY MEKANISME PLOT TWIST (Shots 12–13) ---
+        stageTwistCutaway.visible = true;
+        scene.background.setHex(0x0b101d);
+        scene.fog.color.setHex(0x0b101d);
+        scene.fog.density = 0.028;
+
+        hemiLight.color.setHex(0x8ecaff);
+        hemiLight.groundColor.setHex(0x121728);
+        hemiLight.intensity = 0.62;
+        keyLight.color.setHex(0xffe6a8);
+        keyLight.intensity = 2.6;
+        keyLight.position.set(3.2, 6.5, 4.5);
+        keyLight.target.position.set(0, 1.2, 0);
+
+        // Mini Kid on left edge looking sly
+        kid.group.visible = true;
+        kid.group.position.set(-2.35, 0, 0.85);
+        kid.setState("default", "smirk", "point", steppedT, { bounce: 0.02, freq: 5 });
+
+        if (meta.n === 12) {
+          // SHOT 12: Weekly +5RB Profit Tower stacking up!
+          boardMat.map = texBoardProfit;
+          accentLightA.color.setHex(0xffd60a);
+          accentLightA.position.set(-1.15, 2.2, 1.4);
+          accentLightA.intensity = 135;
+          accentLightB.color.setHex(0x52d1ff);
+          accentLightB.position.set(0, 2.4, 0.8);
+          accentLightB.intensity = 75;
+          accentLightC.color.setHex(0xff4d4f);
+          accentLightC.intensity = 0;
+
+          // Animate flowing bills: 20rb -> center -> splits to 10rb & tissue
+          const cycle = (u * 2.2) % 1;
+          flowBill20.visible = true;
+          flowBill20.position.set(lerp(1.6, -0.35, easeInOutCubic(cycle)), 1.55 + Math.sin(cycle * Math.PI) * 0.35, 0.9);
+          flowBill20.rotation.y = cycle * 0.6;
+
+          flowBill10.visible = true;
+          flowBill10.position.set(lerp(-0.35, 1.45, easeInOutCubic(cycle)), 0.85 + Math.sin(cycle * Math.PI) * 0.2, 1.15);
+          flowBill10.rotation.y = -0.3;
+
+          flowTissue.visible = true;
+          flowTissue.position.set(0.35, 0.35 + Math.sin(t * 3) * 0.05, 1.2);
+          flowTissue.rotation.y = t * 0.8;
+
+          // Stack 8 golden +5rb blocks progressively
+          profitStacks.forEach((stack, i) => {
+            const pU = invLerp(i * 0.09, i * 0.09 + 0.16, u);
+            stack.visible = pU > 0.01;
+            const dropY = 0.32 + i * 0.165;
+            stack.position.y = lerp(dropY + 1.4, dropY, easeOutBack(pU));
+            stack.scale.setScalar(lerp(0.6, 1.0, easeOutQuart(pU)));
+          });
+
+          // Right loss tower stays dim/idle
+          lossStacks.forEach((s, i) => {
+            s.visible = true;
+            s.position.set(1.25, 0.31 + i * 0.155, 0.2);
+            s.rotation.set(0, 0, 0);
+            s.scale.setScalar(1);
+          });
+
+          const e = easeInOutCubic(u);
+          const orbitAng = lerp(-0.14, 0.14, e);
+          const radius = lerp(5.75, 6.35, e);
+          camPos.set(Math.sin(orbitAng) * radius, lerp(2.25, 2.45, e), Math.cos(orbitAng) * radius);
+          camLook.set(0, 1.55, -0.35);
+          fov = 52;
+        } else {
+          // SHOT 13: "Kalau jawab benar 15rb" — Right tower crumbles & vanishes!
+          boardMat.map = texBoardLoss;
+          accentLightA.color.setHex(0xffd60a);
+          accentLightA.position.set(-1.15, 2.0, 1.2);
+          accentLightA.intensity = 65;
+          accentLightB.color.setHex(0xff3b3b);
+          accentLightB.position.set(1.25, 2.2, 1.5);
+          accentLightB.intensity = 145;
+          accentLightC.color.setHex(0xff2a44);
+          accentLightC.position.set(0, 2.4, 0.6);
+          accentLightC.intensity = 60;
+
+          flowBill20.visible = false;
+          flowBill10.visible = false;
+          flowTissue.visible = false;
+
+          profitStacks.forEach((stack, i) => {
+            stack.visible = true;
+            stack.position.y = 0.32 + i * 0.165;
+            stack.scale.setScalar(1);
+          });
+
+          // Right stack collapses cleanly from top to bottom
+          const collapseE = easeInOutCubic(invLerp(0.18, 0.85, u));
+          lossStacks.forEach((s, i) => {
+            if (i === 0) {
+              // Base 5rb tissue price stays flat
+              s.visible = true;
+              s.position.set(1.25, 0.28, 0.2);
+              s.rotation.set(0, 0, 0);
+              s.scale.set(1, 0.6, 1);
+            } else {
+              const dir = i % 2 === 0 ? 1 : -1;
+              s.visible = collapseE < 0.95;
+              s.position.set(
+                1.25 + dir * collapseE * (0.45 + i * 0.16),
+                Math.max(0.12, 0.31 + i * 0.155 - collapseE * collapseE * (0.8 + i * 0.25)),
+                0.2 + collapseE * 0.35
+              );
+              s.rotation.set(collapseE * 1.4 * dir, collapseE * 0.8, collapseE * 1.8 * dir);
+              s.scale.setScalar(Math.max(0.05, 1 - collapseE * 0.85));
+            }
+          });
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(0.15, 0.35, e), lerp(2.35, 2.15, e), lerp(6.1, 5.65, e));
+          camLook.set(0.15, 1.58, -0.4);
+          fov = 50;
+          shakeAmp = u > 0.18 && u < 0.45 ? 0.028 : 0.004;
+        }
+      }
+
+      // Procedural handheld micro-bobbing + damped impact shake
+      const bobX = Math.sin(t * 1.7) * 0.018;
+      const bobY = Math.cos(t * 2.3) * 0.015;
+      const shakeX = shakeAmp ? Math.sin(t * 48) * shakeAmp : 0;
+      const shakeY = shakeAmp ? Math.cos(t * 53) * shakeAmp : 0;
+
+      camera.position.set(camPos.x + bobX + shakeX, camPos.y + bobY + shakeY, camPos.z);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(camLook);
+
+      // Cylindrical Y-axis billboarding for all visible stickmen
+      if (barber.group.visible) barber.faceCamera(camera.position);
+      if (client.group.visible) client.faceCamera(camera.position);
+      if (kid.group.visible) kid.faceCamera(camera.position);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 11. PLAYBACK LOOP, HUD & window.__director
+    // =========================================================================
+    const scrubber = document.getElementById("scrubber");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnVo = document.getElementById("btn-vo");
+    const btnSfx = document.getElementById("btn-sfx");
+    const timeReadout = document.getElementById("time-readout");
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let currentT = 0;
+    let isPlaying = params.get("clean") !== "1";
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
+    }
+
+    function syncHUD() {
+      scrubber.value = currentT.toFixed(2);
+      timeReadout.textContent = `${fmtTime(currentT)} / ${fmtTime(DURATION)}`;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    }
+
+    function seekTo(t) {
+      currentT = clamp(t, 0, DURATION);
+      sfx.reset();
+      if (isPlaying) narrator.syncAt(currentT);
+      else narrator.stop();
+      renderAtTime(currentT);
+      syncHUD();
+    }
+
+    btnPlay.addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        if (currentT >= DURATION - 0.05) {
+          currentT = 0;
+          sfx.reset();
+          narrator.resetFired();
+        }
+        narrator.syncAt(currentT);
+      } else {
+        narrator.stop();
+      }
+      syncHUD();
+    });
+
+    btnReplay.addEventListener("click", () => {
+      isPlaying = true;
+      currentT = 0;
+      sfx.reset();
+      narrator.resetFired();
+      narrator.syncAt(0);
+      renderAtTime(0);
+      syncHUD();
+    });
+
+    btnVo.addEventListener("click", () => {
+      btnVo.textContent = narrator.cycle(currentT, isPlaying);
+    });
+
+    btnSfx.addEventListener("click", () => {
+      btnSfx.textContent = sfx.toggle();
+    });
+
+    scrubber.addEventListener("input", () => {
+      seekTo(parseFloat(scrubber.value));
+    });
+
+    // Expose deterministic director hook for Playwright & export_mp4.py
+    window.__director = {
+      seek: (t) => { isPlaying = false; seekTo(t); },
+      play: () => { isPlaying = true; narrator.syncAt(currentT); syncHUD(); },
+      pause: () => { isPlaying = false; narrator.stop(); syncHUD(); },
+      getDuration: () => DURATION
+    };
+
+    // Initial Frame 0 poster render
+    renderAtTime(0);
+    syncHUD();
+
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (isPlaying) {
+        const prevT = currentT;
+        currentT += dt;
+        if (currentT >= DURATION) {
+          currentT = 0;
+          sfx.reset();
+          narrator.resetFired();
+        }
+        sfx.tick(prevT, currentT);
+        narrator.tick(prevT, currentT);
+        renderAtTime(currentT);
+        syncHUD();
+      }
+    });
+  </script>
+</body>
+</html>
