@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sudah Mengerti... atau Sudah TAHU? — 2.5D Psychological Horror</title>
+  <style>
+    :root {
+      --bg-void: #05060a;
+      --hud-bg: rgba(9, 11, 17, 0.86);
+      --hud-border: rgba(255, 255, 255, 0.13);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --accent-amber: #f59e0b;
+      --accent-blood: #ff1e2d;
+      --accent-phone: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 42%, #111520 0%, var(--bg-void) 76%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      background: #040508;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.92),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    @media (max-aspect-ratio: 10/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Horror heavy vignette that darkens dynamically during climax */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 46%,
+        rgba(0, 0, 0, 0) 48%,
+        rgba(2, 4, 8, 0.72) 100%
+      );
+      z-index: 2;
+      transition: opacity 0.25s;
+    }
+
+    /* Blackout / strobe overlay for neon flicker & final cut to black */
+    #blackout-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #020305;
+      opacity: 0;
+      z-index: 4;
+    }
+
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .chapter-pill {
+      background: rgba(8, 10, 16, 0.74);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hud-border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .chapter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+    }
+
+    #audio-unlock-btn {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      background: rgba(220, 38, 38, 0.94);
+      color: #ffffff;
+      border: 2px solid #fecaca;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      transition: transform 0.15s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    #audio-unlock-btn:hover {
+      transform: translateX(-50%) scale(1.04);
+    }
+
+    #audio-unlock-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Dynamic Subtitles in 9:16 Safe Zone */
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14.5%;
+      z-index: 7;
+      pointer-events: none;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 78px;
+    }
+
+    #subtitle-box {
+      font-family: "Impact", "Arial Black", "Segoe UI Black", sans-serif;
+      font-size: clamp(21px, 3.35vh, 32px);
+      font-weight: 900;
+      line-height: 1.14;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2px #05060a;
+      paint-order: stroke fill;
+      text-shadow:
+        0 3px 0 #05060a,
+        0 -2px 0 #05060a,
+        2px 2px 0 #05060a,
+        -2px 2px 0 #05060a,
+        0 8px 22px rgba(0, 0, 0, 0.95);
+      transform-origin: center bottom;
+      transition: transform 0.09s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-box.pop {
+      transform: scale(1.08);
+    }
+
+    @keyframes horror-jitter {
+      0%   { transform: translate(0px, 0px) scale(1.06); }
+      20%  { transform: translate(-2.5px, 1.5px) scale(1.09); }
+      40%  { transform: translate(2.5px, -2px) scale(1.05); }
+      60%  { transform: translate(-2px, -1.5px) scale(1.1); }
+      80%  { transform: translate(2px, 2px) scale(1.06); }
+      100% { transform: translate(0px, -1px) scale(1.08); }
+    }
+
+    #subtitle-box.horror-blood {
+      color: var(--accent-blood);
+      -webkit-text-stroke: 2.2px #1a0205;
+      text-shadow:
+        0 0 18px rgba(255, 20, 35, 0.85),
+        0 4px 0 #0a0102,
+        0 10px 26px rgba(0, 0, 0, 1);
+      animation: horror-jitter 0.11s infinite;
+    }
+
+    .hl-y { color: #ffd60a; }
+    .hl-b { color: #38bdf8; }
+    .hl-r { color: #ff3b3b; }
+
+    /* Minimalist Timeline HUD */
+    #hud-controls {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 8;
+      background: var(--hud-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 8px 11px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #scrubber-wrap {
+      width: 100%;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    #scrubber {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ef4444;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+      cursor: pointer;
+    }
+
+    #hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button.hud-btn:hover {
+      background: rgba(255, 255, 255, 0.17);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    button.hud-btn:focus-visible {
+      outline: 2px solid #ef4444;
+      outline-offset: 2px;
+    }
+
+    #time-readout {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <div id="canvas-host" title="Klik untuk Play / Pause"></div>
+    <div id="vignette"></div>
+    <div id="blackout-overlay"></div>
+
+    <div id="top-bar">
+      <div class="chapter-pill">
+        <span class="chapter-dot" id="chapter-dot"></span>
+        <span id="chapter-label">ADEGAN 1 • BANGUN TELAT</span>
+      </div>
+      <div class="chapter-pill" id="shot-badge">SHOT 01 / 18</div>
+    </div>
+
+    <button id="audio-unlock-btn" type="button">🔊 Aktifkan Narasi &amp; SFX Horor</button>
+
+    <div id="subtitle-zone">
+      <div id="subtitle-box">GAWAT! TELAT BANGUN!</div>
+    </div>
+
+    <div id="hud-controls">
+      <div id="scrubber-wrap">
+        <input id="scrubber" type="range" min="0" max="72" step="0.01" value="0" aria-label="Timeline horor" />
+      </div>
+      <div id="hud-row">
+        <div class="btn-group">
+          <button class="hud-btn" id="btn-play" type="button">Pause</button>
+          <button class="hud-btn" id="btn-replay" type="button">Ulang</button>
+          <button class="hud-btn" id="btn-vo" type="button" title="Ganti suara: Ardi / Gadis / Off">Suara: Off</button>
+          <button class="hud-btn" id="btn-sfx" type="button">SFX: Off</button>
+        </div>
+        <div id="time-readout">00:00.0 / 01:12.0</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. CONSTANTS, MATH & DETERMINISTIC HELPERS
+    // =========================================================================
+    const DURATION = 72.0;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(0.0001, b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 2. RENDERER, SCENE & CAMERA (Three.js r186 compliant)
+    // =========================================================================
+    const host = document.getElementById("canvas-host");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // r186 soft filtered shadow map
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1f1814);
+    scene.fog = new THREE.FogExp2(0x1f1814, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(48, host.clientWidth / host.clientHeight, 0.08, 120);
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // =========================================================================
+    // 3. PROCEDURAL PAINTERLY TEXTURE GENERATORS (SRGBColorSpace)
+    // =========================================================================
+    function createCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      return tex;
+    }
+
+    function paintBrushNoise(ctx, w, h, seed, count, colors, minR, maxR, alpha = 0.14) {
+      const rng = mulberry32(seed);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+        const x = rng() * w;
+        const y = rng() * h;
+        const rx = lerp(minR, maxR, rng());
+        const ry = rx * lerp(0.45, 1.35, rng());
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, rng() * Math.PI, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Painterly Dorm Plaster Wall (Warm Cream + Subtle Edge Grunge)
+    const dormWallTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#c9b8a1";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 111, 260, ["#b8a389", "#dcd0be", "#9e886f"], 12, 46, 0.2);
+      // Subtle lower dado molding
+      ctx.fillStyle = "#7b6550";
+      ctx.fillRect(0, h - 78, w, 78);
+      ctx.strokeStyle = "#3f3023";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(0, h - 78); ctx.lineTo(w, h - 78); ctx.stroke();
+    }, 2, 1);
+
+    // Painterly Campus Classroom Wall (Desaturated Cool Institutional Plaster)
+    const classWallTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#7e8b95";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 222, 320, ["#6d7a84", "#92a0ab", "#56626c"], 12, 42, 0.22);
+      // Dark weathered baseboard & wall stain vignette
+      ctx.fillStyle = "#48535d";
+      ctx.fillRect(0, h - 92, w, 92);
+      ctx.strokeStyle = "#242b32";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(0, h - 92); ctx.lineTo(w, h - 92); ctx.stroke();
+    }, 3, 1);
+
+    // Painterly Checkered Dull Campus Floor Tiles
+    const tileFloorTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      const cells = 4;
+      const s = w / cells;
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? "#69717c" : "#555c66";
+          ctx.fillRect(x * s, y * s, s, s);
+          ctx.strokeStyle = "#2b3038";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2);
+        }
+      }
+      paintBrushNoise(ctx, w, h, 333, 300, ["#7c8693", "#3a4049", "#4b525c"], 8, 28, 0.16);
+    }, 4, 4);
+
+    // Painterly Warm Wood (Desks, Chairs, Bed Frame, Doors)
+    const woodTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#7a5436";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 444, 240, ["#946845", "#5c3d24", "#a37855"], 10, 46, 0.22);
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = "#352112";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(2, i * 128 + 2, w - 4, 124);
+      }
+    });
+
+    // Painterly Dorm Blanket Fabric
+    const blanketTex = createCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#3a5a8c";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      for (let i = 0; i < w; i += 32) {
+        ctx.fillRect(i, 0, 8, h);
+        ctx.fillRect(0, i, w, 8);
+      }
+      paintBrushNoise(ctx, w, h, 555, 140, ["#284169", "#4f74ad"], 8, 24, 0.2);
+    });
+
+    // Wall Clock Face showing 16:30 (4:30 PM!)
+    const clockFaceTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      const cx = w / 2, cy = h / 2, r = 230;
+      ctx.fillStyle = "#f4f1ea";
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#1b1e26";
+      ctx.lineWidth = 18;
+      ctx.stroke();
+
+      // Hour ticks & bold numbers
+      ctx.fillStyle = "#141820";
+      ctx.font = "900 44px Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (let i = 1; i <= 12; i++) {
+        const ang = (i / 12) * Math.PI * 2 - Math.PI / 2;
+        const tx = cx + Math.cos(ang) * 174;
+        const ty = cy + Math.sin(ang) * 174;
+        ctx.fillText(String(i), tx, ty);
+      }
+      // Digital sub-display "16:30" in red so viewers instantly read late afternoon!
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(cx - 72, cy - 92, 144, 48);
+      ctx.fillStyle = "#ff3b3b";
+      ctx.font = "900 36px monospace";
+      ctx.fillText("16:30", cx, cy - 67);
+
+      // Hour hand (pointing between 4 and 5 -> 4.5)
+      const hAng = (4.5 / 12) * Math.PI * 2 - Math.PI / 2;
+      ctx.strokeStyle = "#11141c";
+      ctx.lineWidth = 16;
+      ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(hAng) * 112, cy + Math.sin(hAng) * 112); ctx.stroke();
+
+      // Minute hand (pointing straight down at 6 -> :30)
+      const mAng = Math.PI / 2;
+      ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(mAng) * 164, cy + Math.sin(mAng) * 164); ctx.stroke();
+
+      // Red center pin
+      ctx.fillStyle = "#dc2626";
+      ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Green Chalkboard with Faint Uncanny Chalk Scribbles
+    const chalkboardTex = createCanvasTex(1024, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1e3a2f";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 666, 280, ["#274a3d", "#152a22", "#34594b"], 16, 60, 0.25);
+      // Faint erased chalk dust streaks
+      ctx.strokeStyle = "rgba(235, 245, 238, 0.34)";
+      ctx.lineWidth = 5;
+      ctx.font = "700 44px Comic Sans MS, cursive, sans-serif";
+      ctx.fillStyle = "rgba(235, 245, 238, 0.45)";
+      ctx.fillText("MATA KULIAH: METODOLOGI...", 64, 110);
+      ctx.font = "600 34px monospace";
+      ctx.fillText("∫ f(x) dx = ???   [16:00 - 18:00]", 64, 190);
+      ctx.fillStyle = "rgba(235, 245, 238, 0.24)";
+      ctx.fillText("SUDAH MENGERTI?", 540, 345);
+      ctx.strokeStyle = "#4d331f";
+      ctx.lineWidth = 22;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+    });
+
+    // Emissive 3D Smartphone Chat Screen ("KELAS HARI INI KOSONG!")
+    const phoneScreenTex = createCanvasTex(512, 896, (ctx, w, h) => {
+      // Dark chat app UI
+      ctx.fillStyle = "#0b141a";
+      ctx.fillRect(0, 0, w, h);
+      // Status bar & header
+      ctx.fillStyle = "#1f2c34";
+      ctx.fillRect(0, 0, w, 130);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 28px Arial, sans-serif";
+      ctx.fillText("16:47", 28, 44);
+      // Contact avatar + name
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(62, 92, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px Arial, sans-serif";
+      ctx.fillText("Raka (Kelas A)", 106, 102);
+
+      // Incoming chat bubble 1
+      ctx.fillStyle = "#202c33";
+      ctx.beginPath(); ctx.roundRect(26, 178, 390, 126, 22); ctx.fill();
+      ctx.fillStyle = "#f1f5f9";
+      ctx.font = "700 34px Arial, sans-serif";
+      ctx.fillText("Bro, lu di mana?", 52, 234);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 24px Arial, sans-serif";
+      ctx.fillText("16:28", 336, 286);
+
+      // Incoming chat bubble 2 (HIGHLIGHTED SHOCK MESSAGE!)
+      ctx.fillStyle = "#263540";
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.roundRect(26, 336, 460, 290, 24); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 38px Arial, sans-serif";
+      ctx.fillText("KELAS HARI INI", 54, 412);
+      ctx.fillStyle = "#ff3b3b";
+      ctx.font = "900 62px Impact, Arial Black, sans-serif";
+      ctx.fillText("KOSONG!!", 54, 492);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "700 30px Arial, sans-serif";
+      ctx.fillText("Dosennya gak masuk.", 54, 558);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "600 24px Arial, sans-serif";
+      ctx.fillText("16:29", 398, 606);
+
+      // Typing / Missed call alert
+      ctx.fillStyle = "rgba(239, 68, 68, 0.22)";
+      ctx.beginPath(); ctx.roundRect(26, 668, 460, 92, 18); ctx.fill();
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "800 30px Arial, sans-serif";
+      ctx.fillText("⚠ 3 Panggilan Tak Terjawab", 52, 724);
+    });
+
+    // Emissive 3D Smartphone Screen #2: Protagonist typing panicked reply in corridor!
+    const phoneReplyTex = createCanvasTex(512, 896, (ctx, w, h) => {
+      ctx.fillStyle = "#0b141a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#1f2c34";
+      ctx.fillRect(0, 0, w, 130);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 28px Arial, sans-serif";
+      ctx.fillText("16:51", 28, 44);
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath(); ctx.arc(62, 92, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px Arial, sans-serif";
+      ctx.fillText("Raka (Kelas A)", 106, 102);
+
+      // Previous incoming bubble (dimmed)
+      ctx.fillStyle = "#202c33";
+      ctx.beginPath(); ctx.roundRect(24, 168, 410, 118, 20); ctx.fill();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "700 30px Arial, sans-serif";
+      ctx.fillText("Kelas hari ini KOSONG!!", 48, 232);
+
+      // Outgoing green bubble from protagonist!
+      ctx.fillStyle = "#005c4b";
+      ctx.strokeStyle = "#34d399";
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(54, 330, 434, 240, 24); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 42px Arial, sans-serif";
+      ctx.fillText("GILA!!", 82, 400);
+      ctx.font = "800 36px Arial, sans-serif";
+      ctx.fillText("Gua barusan masuk", 82, 462);
+      ctx.fillStyle = "#fde047";
+      ctx.font = "900 42px Impact, Arial Black, sans-serif";
+      ctx.fillText("KELAS HANTU!!", 82, 526);
+
+      // "Raka sedang mengetik..." indicator
+      ctx.fillStyle = "#1f2c34";
+      ctx.beginPath(); ctx.roundRect(24, 622, 340, 74, 18); ctx.fill();
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 28px Arial, sans-serif";
+      ctx.fillText("Raka sedang mengetik...", 48, 668);
+    });
+
+    // Emissive 3D Smartphone Screen #3: PLOT TWIST SECOND NOTIFICATION!
+    const phoneTwistTex = createCanvasTex(512, 896, (ctx, w, h) => {
+      ctx.fillStyle = "#0b0d14";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#22161b";
+      ctx.fillRect(0, 0, w, 130);
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "700 28px Arial, sans-serif";
+      ctx.fillText("16:51", 28, 44);
+      ctx.fillStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(62, 92, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 34px Arial, sans-serif";
+      ctx.fillText("Raka (Kelas A)", 106, 102);
+
+      // Outgoing bubble above
+      ctx.fillStyle = "#004d3f";
+      ctx.beginPath(); ctx.roundRect(96, 160, 392, 114, 20); ctx.fill();
+      ctx.fillStyle = "#d1fae5";
+      ctx.font = "700 30px Arial, sans-serif";
+      ctx.fillText("Gua barusan masuk kelas hantu!", 118, 224);
+
+      // CHILLING TWIST REPLY BUBBLE!
+      ctx.fillStyle = "#231419";
+      ctx.strokeStyle = "#ff1e2d";
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.roundRect(22, 306, 468, 430, 24); ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "800 34px Arial, sans-serif";
+      ctx.fillText("Lu ngomong apa sih?!", 48, 376);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 32px Arial, sans-serif";
+      ctx.fillText("Kan tadi di kelas", 48, 444);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 38px Arial, sans-serif";
+      ctx.fillText("lu duduk di sebelah gua...", 48, 502);
+
+      ctx.fillStyle = "#ff2e3b";
+      ctx.font = "900 44px Impact, Arial Black, sans-serif";
+      ctx.fillText("DAN DARI TADI", 48, 594);
+      ctx.fillText("LU GAK PERNAH NOLEH.", 48, 654);
+
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "600 24px Arial, sans-serif";
+      ctx.fillText("16:51 • Baru saja", 262, 712);
+    });
+
+    // Volumetric God-Ray Gradient Texture
+    const godRayTex = createCanvasTex(256, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255, 198, 128, 0.45)");
+      g.addColorStop(0.5, "rgba(255, 175, 100, 0.16)");
+      g.addColorStop(1, "rgba(255, 160, 90, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = "destination-in";
+      const hg = ctx.createLinearGradient(0, 0, w, 0);
+      hg.addColorStop(0, "rgba(0,0,0,0)");
+      hg.addColorStop(0.25, "rgba(0,0,0,1)");
+      hg.addColorStop(0.75, "rgba(0,0,0,1)");
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = createCanvasTex(128, 128, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,255,255,0.95)");
+      g.addColorStop(0.4, "rgba(215,230,245,0.5)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // =========================================================================
+    // 4. 2.5D HORROR STICKMAN RIG (Protagonist + Pale Uncanny Ghosts!)
+    // =========================================================================
+    class HorrorStickman25D {
+      constructor(opts) {
+        this.isGhost = Boolean(opts.isGhost);
+        this.role = opts.role || "student"; // 'protagonist' | 'lecturer' | 'ghost_student'
+        this.shirtColor = opts.shirtColor || "#2563eb";
+        this.headColor = this.isGhost ? "#cfd8dc" : "#f8fafc";
+        this.planeW = 1.72;
+        this.planeH = 2.58;
+
+        this.canvas = document.createElement("canvas");
+        this.canvas.width = 512;
+        this.canvas.height = 768;
+        this.ctx = this.canvas.getContext("2d");
+
+        this.texture = new THREE.CanvasTexture(this.canvas);
+        this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.anisotropy = maxAniso;
+
+        const geo = new THREE.PlaneGeometry(this.planeW, this.planeH);
+        geo.translate(0, this.planeH / 2, 0);
+
+        this.material = new THREE.MeshStandardMaterial({
+          map: this.texture,
+          alphaTest: 0.5,
+          transparent: false,
+          roughness: 0.88,
+          metalness: 0.03,
+          side: THREE.DoubleSide,
+        });
+
+        this.root = new THREE.Group();
+        this.bodyGroup = new THREE.Group();
+        this.root.add(this.bodyGroup);
+
+        this.mesh = new THREE.Mesh(geo, this.material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+
+        // Crisp stickman silhouette shadow on 3D floor/walls!
+        this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: this.texture,
+          alphaTest: 0.5,
+        });
+
+        this.bodyGroup.add(this.mesh);
+
+        this.rightHandSocket = new THREE.Object3D();
+        this.leftHandSocket = new THREE.Object3D();
+        this.bodyGroup.add(this.rightHandSocket, this.leftHandSocket);
+
+        this._sig = "";
+        this.drawPose({
+          expr: this.isGhost ? "blank" : "neutral",
+          walkPhase: 0,
+          walkAmp: 0,
+          leftArm: [-72, 95],
+          rightArm: [72, 95],
+          seated: false,
+          headTilt: 0,
+          sweat: false,
+        });
+      }
+
+      canvasToLocal(px, py, zOffset = 0.05) {
+        return new THREE.Vector3(
+          (px / 512 - 0.5) * this.planeW,
+          (1 - py / 768) * this.planeH,
+          zOffset
+        );
+      }
+
+      drawPose(state) {
+        const sig = JSON.stringify(state);
+        if (sig === this._sig) return;
+        this._sig = sig;
+
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, 512, 768);
+
+        const cx = 256;
+        const seatedShift = state.seated ? 95 : 0;
+        const hipY = 492 + seatedShift;
+        const torsoTopY = 306 + seatedShift;
+        const headY = 204 + seatedShift;
+        const footY = 724;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 1. LEGS
+        ctx.strokeStyle = "#0e1016";
+        ctx.lineWidth = 17;
+        if (state.seated) {
+          // Seated bent stickman knees
+          ctx.beginPath();
+          ctx.moveTo(cx - 26, hipY - 8);
+          ctx.lineTo(cx - 48, hipY + 46);
+          ctx.lineTo(cx - 42, footY - 8);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx + 26, hipY - 8);
+          ctx.lineTo(cx + 48, hipY + 46);
+          ctx.lineTo(cx + 42, footY - 8);
+          ctx.stroke();
+        } else {
+          const stride = Math.sin(state.walkPhase || 0) * (state.walkAmp || 0);
+          const liftL = Math.max(0, -Math.cos(state.walkPhase || 0)) * (state.walkAmp || 0) * 0.45;
+          const liftR = Math.max(0, Math.cos(state.walkPhase || 0)) * (state.walkAmp || 0) * 0.45;
+
+          const lFootX = cx - 40 - stride * 62;
+          const lFootY = footY - liftL * 55;
+          const rFootX = cx + 40 + stride * 62;
+          const rFootY = footY - liftR * 55;
+
+          ctx.beginPath();
+          ctx.moveTo(cx - 24, hipY - 12);
+          ctx.quadraticCurveTo(cx - 48 - stride * 24, (hipY + lFootY) * 0.5, lFootX, lFootY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(cx + 24, hipY - 12);
+          ctx.quadraticCurveTo(cx + 48 + stride * 24, (hipY + rFootY) * 0.5, rFootX, rFootY);
+          ctx.stroke();
+        }
+
+        // 2. BACK ARM (Left)
+        const shY = torsoTopY + 34;
+        const lHandX = cx + state.leftArm[0];
+        const lHandY = shY + state.leftArm[1];
+        ctx.strokeStyle = "#0e1016";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx - 44, shY);
+        ctx.quadraticCurveTo(cx - 52 + state.leftArm[0] * 0.35, shY + state.leftArm[1] * 0.55 + 16, lHandX, lHandY);
+        ctx.stroke();
+        ctx.fillStyle = this.headColor;
+        ctx.beginPath(); ctx.arc(lHandX, lHandY, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        // 3. CAPSULE TORSO
+        const pillW = 104;
+        const pillH = hipY - torsoTopY;
+        ctx.fillStyle = this.shirtColor;
+        ctx.strokeStyle = "#0e1016";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.roundRect(cx - pillW / 2, torsoTopY, pillW, pillH, pillW / 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Clothing details
+        if (this.role === "protagonist") {
+          // Casual hoodie drawstrings + front pocket seam
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(cx - 14, torsoTopY + 12); ctx.lineTo(cx - 16, torsoTopY + 62); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 14, torsoTopY + 12); ctx.lineTo(cx + 16, torsoTopY + 62); ctx.stroke();
+          ctx.strokeStyle = "#172554";
+          ctx.lineWidth = 5;
+          ctx.strokeRect(cx - 30, torsoTopY + 115, 60, 38);
+        } else if (this.role === "lecturer") {
+          // Pale faded tie & collar
+          ctx.fillStyle = "#263238";
+          ctx.beginPath();
+          ctx.moveTo(cx, torsoTopY + 16);
+          ctx.lineTo(cx + 12, torsoTopY + 95);
+          ctx.lineTo(cx, torsoTopY + 114);
+          ctx.lineTo(cx - 12, torsoTopY + 95);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 4. HEAD (With optional uncanny head tilt for ghosts!)
+        ctx.save();
+        ctx.translate(cx, headY);
+        ctx.rotate(state.headTilt || 0);
+
+        const headR = 76;
+        ctx.fillStyle = this.headColor;
+        ctx.strokeStyle = "#0e1016";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(0, 0, headR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Uncanny shadowed eye-socket shading on pale ghosts
+        if (this.isGhost) {
+          ctx.fillStyle = "rgba(38, 50, 56, 0.24)";
+          ctx.beginPath(); ctx.ellipse(-26, -6, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(26, -6, 22, 18, 0, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 5. EXPRESSIONS
+        this.drawExpression(ctx, state.expr || (this.isGhost ? "blank" : "neutral"));
+
+        // 6. HAIR / GLASSES IDENTITY
+        if (this.role === "protagonist") {
+          // Messy student hair
+          ctx.fillStyle = "#11141c";
+          ctx.beginPath();
+          ctx.moveTo(-46, -58);
+          ctx.quadraticCurveTo(-58, -104, -14, -88);
+          ctx.quadraticCurveTo(8, -120, 30, -86);
+          ctx.quadraticCurveTo(64, -98, 48, -56);
+          ctx.closePath();
+          ctx.fill();
+        } else if (this.role === "lecturer") {
+          // Thin rectangular glasses (empty dark eyes behind them!)
+          ctx.strokeStyle = "#1c222a";
+          ctx.lineWidth = 6;
+          ctx.strokeRect(-48, -22, 40, 28);
+          ctx.strokeRect(8, -22, 40, 28);
+          ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(8, -8); ctx.stroke();
+        }
+
+        // Cold sweat drops for protagonist dread
+        if (state.sweat) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.strokeStyle = "#0e1016";
+          ctx.lineWidth = 4;
+          for (const [sx, sy] of [[-86, -24], [88, -10]]) {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 16);
+            ctx.quadraticCurveTo(sx + 12, sy + 6, sx, sy + 16);
+            ctx.quadraticCurveTo(sx - 12, sy + 6, sx, sy - 16);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // 7. FRONT ARM (Right)
+        const rHandX = cx + state.rightArm[0];
+        const rHandY = shY + state.rightArm[1];
+        ctx.strokeStyle = "#0e1016";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx + 44, shY);
+        ctx.quadraticCurveTo(cx + 52 + state.rightArm[0] * 0.35, shY + state.rightArm[1] * 0.55 + 16, rHandX, rHandY);
+        ctx.stroke();
+        ctx.fillStyle = this.headColor;
+        ctx.beginPath(); ctx.arc(rHandX, rHandY, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        this.leftHandSocket.position.copy(this.canvasToLocal(lHandX, lHandY, 0.05));
+        this.rightHandSocket.position.copy(this.canvasToLocal(rHandX, rHandY, 0.06));
+        this.texture.needsUpdate = true;
+      }
+
+      drawExpression(ctx, expr) {
+        ctx.fillStyle = "#0a0c10";
+        ctx.strokeStyle = "#0a0c10";
+
+        if (expr === "blank") {
+          // Hollow pure black pitch-dark eyes (NO highlight/pupil) + flat deadpan line
+          ctx.beginPath(); ctx.arc(-25, -6, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -6, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-22, 32); ctx.lineTo(22, 32); ctx.stroke();
+        } else if (expr === "creepy_stare") {
+          // Widened hollow jet-black eyes + unnaturally wide rigid uncanny grin!
+          ctx.beginPath(); ctx.ellipse(-26, -8, 16, 19, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(26, -8, 16, 19, 0, 0, Math.PI * 2); ctx.fill();
+          // Tiny eerie white pinpoint glint deep inside hollow eye
+          ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+          ctx.beginPath(); ctx.arc(-26, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(26, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+
+          // Unnatural wide rigid grin / open hollow mouth
+          ctx.fillStyle = "#090406";
+          ctx.strokeStyle = "#090406";
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(-46, 20);
+          ctx.quadraticCurveTo(0, 62, 46, 20);
+          ctx.quadraticCurveTo(0, 34, -46, 20);
+          ctx.fill();
+          ctx.stroke();
+        } else if (expr === "panic") {
+          // Extreme horror panic: wide white eyes + tiny shrunk dot pupils + trembling open mouth
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-25, -8, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(25, -8, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#0a0c10";
+          ctx.beginPath(); ctx.arc(-25, -8, 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(25, -8, 3.8, 0, Math.PI * 2); ctx.fill();
+          // Shaky grimace mouth
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(-24, 34);
+          ctx.quadraticCurveTo(-12, 24, 0, 34);
+          ctx.quadraticCurveTo(12, 42, 24, 30);
+          ctx.stroke();
+        } else if (expr === "shock") {
+          // Waking up late shock!
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(-24, -8, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(24, -8, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#0a0c10";
+          ctx.beginPath(); ctx.arc(-24, -8, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(24, -8, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#2b0d12";
+          ctx.beginPath(); ctx.ellipse(0, 32, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        } else if (expr === "confused") {
+          ctx.beginPath(); ctx.arc(-24, -6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(24, -6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-38, -24); ctx.lineTo(-12, -20); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12, -26); ctx.lineTo(38, -18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-14, 30); ctx.lineTo(14, 28); ctx.stroke();
+        } else {
+          // Neutral / rushed
+          ctx.beginPath(); ctx.arc(-24, -6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(24, -6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.moveTo(-15, 26); ctx.quadraticCurveTo(0, 31, 15, 26); ctx.stroke();
+        }
+      }
+
+      faceTarget(targetVec) {
+        const dx = targetVec.x - this.root.position.x;
+        const dz = targetVec.z - this.root.position.z;
+        this.root.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+
+    // =========================================================================
+    // 5. PERSISTENT LIGHTING RIG (Zero Runtime Shader Recompiles!)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffdfb0, 0x3a2d28, 0.85);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffb45c, 3.0);
+    dirLight.position.set(5, 8, 4);
+    dirLight.target.position.set(0, 1.2, 0);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -9;
+    dirLight.shadow.camera.right = 9;
+    dirLight.shadow.camera.top = 9;
+    dirLight.shadow.camera.bottom = -9;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 30;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.00015;
+    dirLight.shadow.radius = 2.2;
+    scene.add(dirLight, dirLight.target);
+
+    // Physical Candela PointLights (Neon ceiling, Smartphone blue glow, Horror crimson rim)
+    const neonLight = new THREE.PointLight(0xb8ffd8, 0, 18, 2);
+    neonLight.position.set(0, 4.3, 0);
+    scene.add(neonLight);
+
+    const phoneLight = new THREE.PointLight(0x38bdf8, 0, 8, 2);
+    phoneLight.position.set(0, 1.4, 2);
+    scene.add(phoneLight);
+
+    const rimHorrorLight = new THREE.PointLight(0xdc2626, 0, 16, 2);
+    rimHorrorLight.position.set(0, 2.8, -5.2);
+    scene.add(rimHorrorLight);
+
+    // =========================================================================
+    // 6. STAGE 1: KAMAR KOS SORE HARI (0.0s – 8.0s)
+    // =========================================================================
+    const dormGroup = new THREE.Group();
+    scene.add(dormGroup);
+
+    const dormWallMat = new THREE.MeshStandardMaterial({ map: dormWallTex, roughness: 0.88, metalness: 0.04 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.82, metalness: 0.06 });
+    const dormFloorMat = new THREE.MeshStandardMaterial({ map: tileFloorTex, color: 0x9c8c79, roughness: 0.85 });
+
+    const dFloor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), dormFloorMat);
+    dFloor.rotation.x = -Math.PI / 2;
+    dFloor.receiveShadow = true;
+    dormGroup.add(dFloor);
+
+    const dBackWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.35), dormWallMat);
+    dBackWall.position.set(0, 3, -3.2);
+    dBackWall.receiveShadow = true;
+    const dLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 6, 10), dormWallMat);
+    dLeftWall.position.set(-3.6, 3, 1.5);
+    dLeftWall.receiveShadow = true;
+    dormGroup.add(dBackWall, dLeftWall);
+
+    // Dorm Afternoon Window + Volumetric Sunset God Rays
+    const sunsetGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.9, 1.7),
+      new THREE.MeshBasicMaterial({ color: 0xffc670 })
+    );
+    sunsetGlass.position.set(-3.4, 2.7, -0.8);
+    sunsetGlass.rotation.y = Math.PI / 2;
+    dormGroup.add(sunsetGlass);
+
+    const godRayMat = new THREE.MeshBasicMaterial({
+      map: godRayTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const dormShaft = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 6.2), godRayMat);
+    dormShaft.position.set(-1.3, 1.85, -0.8);
+    dormShaft.rotation.z = 0.88;
+    dormGroup.add(dormShaft);
+
+    // 3D Bed
+    const bedGroup = new THREE.Group();
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.45, 3.2), woodMat);
+    bedFrame.position.y = 0.28;
+    bedFrame.castShadow = true;
+    bedFrame.receiveShadow = true;
+    const mattress = new THREE.Mesh(
+      new THREE.BoxGeometry(1.95, 0.32, 3.0),
+      new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.92 })
+    );
+    mattress.position.y = 0.62;
+    const blanket = new THREE.Mesh(
+      new THREE.BoxGeometry(2.0, 0.22, 1.9),
+      new THREE.MeshStandardMaterial({ map: blanketTex, roughness: 0.9 })
+    );
+    blanket.position.set(0, 0.74, 0.5);
+    const pillow = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 0.2, 0.58),
+      new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9 })
+    );
+    pillow.position.set(0, 0.84, -1.05);
+    bedGroup.add(bedFrame, mattress, blanket, pillow);
+    bedGroup.position.set(-1.75, 0, -1.4);
+    dormGroup.add(bedGroup);
+
+    // Study Desk + Ignored Smartphone lying on desk!
+    const dormDesk = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.95, 0.85), woodMat);
+    dormDesk.position.set(1.25, 0.48, -2.5);
+    dormDesk.castShadow = true;
+    dormDesk.receiveShadow = true;
+    dormGroup.add(dormDesk);
+
+    const deskPhone = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.03, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25, metalness: 0.6 })
+    );
+    deskPhone.position.set(1.05, 0.97, -2.35);
+    deskPhone.rotation.y = 0.35;
+    dormGroup.add(deskPhone);
+
+    // 3D Wall Clock showing 16:30!
+    const clockGroup = new THREE.Group();
+    const clockBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.46, 0.1, 28),
+      new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.5 })
+    );
+    clockBody.rotation.x = Math.PI / 2;
+    const clockFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.43, 28),
+      new THREE.MeshStandardMaterial({ map: clockFaceTex, roughness: 0.55 })
+    );
+    clockFace.position.z = 0.055;
+    clockGroup.add(clockBody, clockFace);
+    clockGroup.position.set(0.35, 2.75, -2.98);
+    dormGroup.add(clockGroup);
+
+    // Dorm Door on right
+    const dormDoor = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.9, 1.35), woodMat);
+    dormDoor.position.set(3.2, 1.45, 0.4);
+    dormGroup.add(dormDoor);
+
+    // Protagonist in Dorm
+    const dormHero = new HorrorStickman25D({ role: "protagonist", shirtColor: "#2563eb" });
+    dormGroup.add(dormHero.root);
+
+    // =========================================================================
+    // 7. STAGE 2: RUANG KELAS KAMPUS HOROR (8.0s – 55.0s)
+    // =========================================================================
+    const classGroup = new THREE.Group();
+    classGroup.visible = false;
+    scene.add(classGroup);
+
+    const classWallMat = new THREE.MeshStandardMaterial({ map: classWallTex, roughness: 0.88, metalness: 0.05 });
+    const classFloorMat = new THREE.MeshStandardMaterial({ map: tileFloorTex, roughness: 0.82, metalness: 0.08 });
+
+    const cFloor = new THREE.Mesh(new THREE.PlaneGeometry(14, 16), classFloorMat);
+    cFloor.rotation.x = -Math.PI / 2;
+    cFloor.receiveShadow = true;
+    classGroup.add(cFloor);
+
+    const cFrontWall = new THREE.Mesh(new THREE.BoxGeometry(14, 6.5, 0.4), classWallMat);
+    cFrontWall.position.set(0, 3.25, -5.8);
+    cFrontWall.receiveShadow = true;
+    const cLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.5, 16), classWallMat);
+    cLeftWall.position.set(-5.6, 3.25, 1.0);
+    cLeftWall.receiveShadow = true;
+    const cRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.5, 16), classWallMat);
+    cRightWall.position.set(5.6, 3.25, 1.0);
+    cRightWall.receiveShadow = true;
+    classGroup.add(cFrontWall, cLeftWall, cRightWall);
+
+    // Large Side Classroom Windows (Fading afternoon -> Pitch black dusk)
+    const classWinMat = new THREE.MeshBasicMaterial({ color: 0x627a96 });
+    for (const wz of [-3.0, 0.5, 3.8]) {
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.2), classWinMat);
+      pane.position.set(-5.38, 2.9, wz);
+      pane.rotation.y = Math.PI / 2;
+      classGroup.add(pane);
+    }
+
+    // Classroom Entry Door (Right back side)
+    const classDoor = new THREE.Mesh(new THREE.BoxGeometry(0.16, 3.0, 1.35), woodMat);
+    classDoor.position.set(5.35, 1.5, 3.4);
+    classGroup.add(classDoor);
+
+    // Green Chalkboard on Front Wall
+    const chalkboard = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 2.1, 0.1),
+      new THREE.MeshStandardMaterial({ map: chalkboardTex, roughness: 0.85 })
+    );
+    chalkboard.position.set(0, 2.45, -5.54);
+    chalkboard.receiveShadow = true;
+    classGroup.add(chalkboard);
+
+    // Overhead Fluorescent Neon Light Tubes (Emissive flicker!)
+    const neonTubeMat = new THREE.MeshStandardMaterial({
+      color: 0xd8fff0,
+      emissive: 0x99f6e4,
+      emissiveIntensity: 1.5,
+    });
+    for (const nz of [-2.8, 1.4]) {
+      const fixture = new THREE.Mesh(
+        new THREE.BoxGeometry(3.4, 0.12, 0.24),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+      );
+      fixture.position.set(0, 5.15, nz);
+      const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 10), neonTubeMat);
+      tube.rotation.z = Math.PI / 2;
+      tube.position.set(0, 5.05, nz);
+      classGroup.add(fixture, tube);
+    }
+
+    // Helper: Wooden Campus Desk & Chair
+    function createStudentDesk(x, z) {
+      const g = new THREE.Group();
+      const top = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.09, 0.72), woodMat);
+      top.position.y = 0.88;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      g.add(top);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.5, metalness: 0.5 });
+      for (const [lx, lz] of [[-0.58, -0.28], [0.58, -0.28], [-0.58, 0.28], [0.58, 0.28]]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.88, 0.06), legMat);
+        leg.position.set(lx, 0.44, lz);
+        leg.castShadow = true;
+        g.add(leg);
+      }
+      g.position.set(x, 0, z);
+      return g;
+    }
+
+    // Lecturer Podium Desk
+    const lectDesk = createStudentDesk(-1.55, -3.95);
+    classGroup.add(lectDesk);
+
+    // 3 Rows x 3 Columns of Student Desks
+    const deskCoords = [
+      // Row 1 (front)
+      [-2.4, -1.6], [0.0, -1.6], [2.4, -1.6],
+      // Row 2 (mid)
+      [-2.4, 0.6],  [0.0, 0.6],  [2.4, 0.6],
+      // Row 3 (back — Protagonist sits at [0.0, 2.8]!)
+      [-2.4, 2.8],  [0.0, 2.8],  [2.4, 2.8],
+    ];
+    for (const [dx, dz] of deskCoords) {
+      classGroup.add(createStudentDesk(dx, dz));
+    }
+
+    // Classroom Protagonist
+    const classHero = new HorrorStickman25D({ role: "protagonist", shirtColor: "#2563eb" });
+    classGroup.add(classHero.root);
+
+    // Pale Ghost Lecturer (Standing stiffly by chalkboard)
+    const ghostLecturer = new HorrorStickman25D({
+      isGhost: true,
+      role: "lecturer",
+      shirtColor: "#4b5563", // faded dark slate
+    });
+    ghostLecturer.root.position.set(0.15, 0, -4.55);
+    classGroup.add(ghostLecturer.root);
+
+    // 6 Pale Ghost Classmates (dull muted uniforms: grey, dark brown, faded olive)
+    const ghostStudentConfigs = [
+      { x: -2.4, z: -1.15, col: "#52525b", tilt: 0.26 },
+      { x:  0.0, z: -1.15, col: "#44403c", tilt: -0.24 },
+      { x:  2.4, z: -1.15, col: "#3f4f44", tilt: 0.28 },
+      { x: -2.4, z:  1.05, col: "#475569", tilt: -0.28 },
+      { x:  0.0, z:  1.05, col: "#4a3f35", tilt: 0.22 },
+      { x:  2.4, z:  1.05, col: "#3d4c41", tilt: -0.25 },
+    ];
+    const ghostStudents = ghostStudentConfigs.map((cfg) => {
+      const gs = new HorrorStickman25D({ isGhost: true, role: "ghost_student", shirtColor: cfg.col });
+      gs.root.position.set(cfg.x, 0, cfg.z);
+      gs._creepyTilt = cfg.tilt;
+      classGroup.add(gs.root);
+      return gs;
+    });
+
+    // 3D Emissive Smartphone Prop (fog:false & toneMapped:false so screen is ALWAYS crisp & bright!)
+    const phone3D = new THREE.Group();
+    const phoneCase = new THREE.Mesh(
+      new THREE.BoxGeometry(0.52, 0.92, 0.045),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.25, metalness: 0.75 })
+    );
+    const phoneScreenMat = new THREE.MeshBasicMaterial({
+      map: phoneScreenTex,
+      fog: false,
+      toneMapped: false,
+    });
+    const phoneScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.47, 0.84), phoneScreenMat);
+    phoneScreen.position.z = 0.026;
+    phone3D.add(phoneCase, phoneScreen);
+    phone3D.visible = false;
+    scene.add(phone3D); // Attached to root scene so it works seamlessly in Classroom AND Corridor!
+
+    // Eerie Floating Dust Motes in Classroom
+    const MOTE_COUNT = 260;
+    const motePos = new Float32Array(MOTE_COUNT * 3);
+    const moteSeeds = [];
+    {
+      const rng = mulberry32(991);
+      for (let i = 0; i < MOTE_COUNT; i++) {
+        moteSeeds.push({
+          x: lerp(-5, 5, rng()),
+          y: lerp(0.3, 4.8, rng()),
+          z: lerp(-5, 4.5, rng()),
+          ph: rng() * Math.PI * 2,
+        });
+      }
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+    const moteMat = new THREE.PointsMaterial({
+      map: softDotTex,
+      color: 0xcbd5e1,
+      size: 0.1,
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+    });
+    const classMotes = new THREE.Points(moteGeo, moteMat);
+    classGroup.add(classMotes);
+
+    // =========================================================================
+    // 7B. STAGE 3: KORIDOR GELAP & PANTULAN KACA JENDELA (52.0s – 72.0s)
+    // =========================================================================
+    const corridorGroup = new THREE.Group();
+    corridorGroup.visible = false;
+    scene.add(corridorGroup);
+
+    const corrFloor = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 22), classFloorMat);
+    corrFloor.rotation.x = -Math.PI / 2;
+    corrFloor.receiveShadow = true;
+    corridorGroup.add(corrFloor);
+
+    const corrCeiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(7.2, 22),
+      new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.92 })
+    );
+    corrCeiling.rotation.x = Math.PI / 2;
+    corrCeiling.position.y = 4.6;
+    corridorGroup.add(corrCeiling);
+
+    const corrLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.8, 22), classWallMat);
+    corrLeftWall.position.set(-2.3, 2.4, 0);
+    corrLeftWall.receiveShadow = true;
+    const corrBackWall = new THREE.Mesh(new THREE.BoxGeometry(6.0, 4.8, 0.35), classWallMat);
+    corrBackWall.position.set(0, 2.4, -9.5);
+    corridorGroup.add(corrLeftWall, corrBackWall);
+
+    // Locked Classroom Doors along Left Corridor Wall
+    for (const dz of [-6.0, -1.5, 3.0]) {
+      const door = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.8, 1.3), woodMat);
+      door.position.set(-2.08, 1.4, dz);
+      corridorGroup.add(door);
+    }
+
+    // Overhead Corridor Flickering Neon Tube
+    const corrNeonMat = new THREE.MeshStandardMaterial({
+      color: 0xd8fff0,
+      emissive: 0x99f6e4,
+      emissiveIntensity: 1.4,
+    });
+    const corrNeon = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 10), corrNeonMat);
+    corrNeon.rotation.x = Math.PI / 2;
+    corrNeon.position.set(0, 4.45, 0.5);
+    corridorGroup.add(corrNeon);
+
+    // RIGHT WALL: Large Dark Glass Corridor Window + Reflection Chamber!
+    // Lower concrete wall beneath window + upper lintel + window frame mullions
+    const rightWallLow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.95, 22), classWallMat);
+    rightWallLow.position.set(2.15, 0.475, 0);
+    const rightWallHigh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.1, 22), classWallMat);
+    rightWallHigh.position.set(2.15, 4.15, 0);
+    corridorGroup.add(rightWallLow, rightWallHigh);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.5, metalness: 0.5 });
+    for (const mz of [-2.4, 0.0, 2.4, 4.8]) {
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.8, 0.12), frameMat);
+      mullion.position.set(2.12, 2.3, mz);
+      corridorGroup.add(mullion);
+    }
+    const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 10), frameMat);
+    midBar.position.set(2.12, 2.45, 1.2);
+    corridorGroup.add(midBar);
+
+    // Dark Night Backdrop behind glass window so reflection pops clearly!
+    const windowNightBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 4.6),
+      new THREE.MeshBasicMaterial({ color: 0x050912 })
+    );
+    windowNightBackdrop.rotation.y = -Math.PI / 2;
+    windowNightBackdrop.position.set(4.1, 2.3, 1.0);
+    corridorGroup.add(windowNightBackdrop);
+
+    // Semi-transparent Glossy Glass Pane with Diagonal Specular Glare Streaks
+    const glassGlareTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(18, 32, 48, 0.32)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(180, 220, 255, 0.14)";
+      ctx.beginPath(); ctx.moveTo(60, 0); ctx.lineTo(145, 0); ctx.lineTo(0, 240); ctx.lineTo(0, 150); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(290, 0); ctx.lineTo(340, 0); ctx.lineTo(90, 512); ctx.lineTo(40, 512); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(148, 197, 255, 0.22)";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+    });
+    const corridorGlass = new THREE.Mesh(
+      new THREE.PlaneGeometry(9.6, 2.75),
+      new THREE.MeshBasicMaterial({
+        map: glassGlareTex,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      })
+    );
+    corridorGlass.rotation.y = -Math.PI / 2;
+    corridorGlass.position.set(2.05, 2.3, 1.2);
+    corridorGroup.add(corridorGlass);
+
+    // Corridor Protagonist + Window Reflection Stickman (Snappy Swap to Pale Hollow-Eyed Ghost!)
+    const corrHero = new HorrorStickman25D({ role: "protagonist", shirtColor: "#2563eb" });
+    corridorGroup.add(corrHero.root);
+
+    const reflectionHero = new HorrorStickman25D({ role: "protagonist", shirtColor: "#2563eb" });
+    reflectionHero.root.position.set(2.85, 0.08, 1.15); // Placed behind the glass pane as mirror reflection!
+    reflectionHero.root.rotation.y = -Math.PI / 2;
+    corridorGroup.add(reflectionHero.root);
+
+    // =========================================================================
+    // 8. SUBTITLES & SHOT METADATA (72 SECONDS, 7 ACTS, 18 SHOTS)
+    // =========================================================================
+    const SUBTITLES = [
+      { s: 0.0,  e: 2.8,  html: 'GAWAT! <span class="hl-y">TELAT BANGUN!</span>' },
+      { s: 2.8,  e: 5.4,  html: 'SUDAH JAM <span class="hl-r">16:30 SORE!</span>' },
+      { s: 5.4,  e: 8.0,  html: 'TANPA CEK HP, <span class="hl-y">LANGSUNG LARI!</span>' },
+
+      { s: 8.0,  e: 11.8, html: 'MASUK KELAS YANG <span class="hl-b">SUNYI...</span>' },
+      { s: 11.8, e: 16.0, html: 'IA BURU-BURU <span class="hl-y">DUDUK DI BELAKANG.</span>' },
+
+      { s: 16.0, e: 19.8, html: 'TAPI... <span class="hl-b">WAJAH MEREKA PUCAT.</span>' },
+      { s: 19.8, e: 24.0, html: 'MATA HITAM KOSONG... <span class="hl-r">TAK BERKEDIP.</span>' },
+
+      { s: 24.0, e: 27.2, html: 'TIBA-TIBA <span class="hl-b">HP BERGETAR!</span>' },
+      { s: 27.2, e: 30.6, html: 'CHAT TEMAN: <span class="hl-r">"KELAS HARI INI KOSONG!"</span>' },
+      { s: 30.6, e: 33.0, html: 'KERINGAT DINGIN <span class="hl-b">MENGUCUR...</span>' },
+
+      { s: 33.0, e: 37.6, html: 'AURA KELAS <span class="hl-r">MENDADAK MENCEKAM!</span>' },
+      { s: 37.6, e: 40.4, html: '"PAK, SAYA <span class="hl-y">IZIN KELUAR...</span>"' },
+      { s: 40.4, e: 43.0, html: '"SAYA <span class="hl-y">SUDAH MENGERTI.</span>"' },
+
+      { s: 43.0, e: 46.8, html: 'SATU RUANGAN <span class="hl-r">MENOLEH SERENTAK!</span>' },
+      { s: 46.8, e: 49.4, html: '"SUDAH MENGERTI..."', blood: true },
+      { s: 49.4, e: 52.0, html: '"ATAU SUDAH TAHU?"', blood: true },
+
+      { s: 52.0, e: 55.2, html: 'IA NEKAT <span class="hl-y">LARI KE KORIDOR!</span>' },
+      { s: 55.2, e: 57.4, html: '"GILA! GUA BARUSAN MASUK...' },
+      { s: 57.4, e: 60.2, html: '<span class="hl-r">KELAS HANTU!!"</span>' },
+      { s: 60.2, e: 62.6, html: 'BALASAN RAKA: <span class="hl-b">"LU NGOMONG APA SIH?"</span>' },
+      { s: 62.6, e: 65.4, html: '"TADI LU DUDUK <span class="hl-y">DI SEBELAH GUA..."</span>' },
+      { s: 65.4, e: 70.6, html: '"DARI TADI LU GAK PERNAH NOLEH."', blood: true },
+      { s: 70.6, e: 72.01, html: '' },
+    ];
+
+    const SHOTS = [
+      { id: 1,  s: 0.0,  e: 2.8,  chapter: "ADEGAN 1 • BANGUN TELAT",  dot: "#f59e0b" },
+      { id: 2,  s: 2.8,  e: 5.2,  chapter: "ADEGAN 1 • BANGUN TELAT",  dot: "#f59e0b" },
+      { id: 3,  s: 5.2,  e: 8.0,  chapter: "ADEGAN 1 • BANGUN TELAT",  dot: "#f59e0b" },
+      { id: 4,  s: 8.0,  e: 11.8, chapter: "ADEGAN 2 • MASUK KELAS",   dot: "#64748b" },
+      { id: 5,  s: 11.8, e: 16.0, chapter: "ADEGAN 2 • MASUK KELAS",   dot: "#64748b" },
+      { id: 6,  s: 16.0, e: 20.0, chapter: "ADEGAN 3 • KEJANGGALAN",   dot: "#94a3b8" },
+      { id: 7,  s: 20.0, e: 24.0, chapter: "ADEGAN 3 • KEJANGGALAN",   dot: "#94a3b8" },
+      { id: 8,  s: 24.0, e: 27.0, chapter: "ADEGAN 4 • CHAT HP",       dot: "#38bdf8" },
+      { id: 9,  s: 27.0, e: 30.5, chapter: "ADEGAN 4 • CHAT HP",       dot: "#38bdf8" },
+      { id: 10, s: 30.5, e: 33.0, chapter: "ADEGAN 4 • CHAT HP",       dot: "#38bdf8" },
+      { id: 11, s: 33.0, e: 37.8, chapter: "ADEGAN 5 • IZIN KELUAR",   dot: "#ef4444" },
+      { id: 12, s: 37.8, e: 43.0, chapter: "ADEGAN 5 • IZIN KELUAR",   dot: "#ef4444" },
+      { id: 13, s: 43.0, e: 47.0, chapter: "ADEGAN 6 • KLIMAKS HOROR", dot: "#dc2626" },
+      { id: 14, s: 47.0, e: 52.0, chapter: "ADEGAN 6 • SUDAH TAHU?",   dot: "#ff1e2d" },
+      { id: 15, s: 52.0, e: 56.8, chapter: "ADEGAN 7 • KORIDOR GELAP", dot: "#64748b" },
+      { id: 16, s: 56.8, e: 60.2, chapter: "ADEGAN 7 • BALAS CHAT",    dot: "#38bdf8" },
+      { id: 17, s: 60.2, e: 65.2, chapter: "TWIST • CHAT KEDUA!",      dot: "#ef4444" },
+      { id: 18, s: 65.2, e: 72.01, chapter: "TWIST • PANTULAN KACA",   dot: "#ff1e2d" },
+    ];
+
+    // =========================================================================
+    // 9. EDGE-TTS MP3 VOICEOVER PLAYER + PROCEDURAL HORROR SFX
+    // =========================================================================
+    const VOICEOVER_CUES = [
+      { id: "act1", t: 0.12, end: 7.9 },
+      { id: "act2", t: 8.15, end: 15.9 },
+      { id: "act3", t: 16.15, end: 23.9 },
+      { id: "act4", t: 24.15, end: 32.9 },
+      { id: "act5", t: 33.15, end: 42.9 },
+      { id: "act6", t: 43.15, end: 51.8 },
+      { id: "act7", t: 52.15, end: 60.1 },
+      { id: "act8", t: 60.3,  end: 71.2 },
+    ];
+
+    class VoiceoverNarrator {
+      constructor() {
+        this.mode = "off"; // 'off' | 'ardi' | 'gadis'
+        this.cache = { ardi: {}, gadis: {} };
+        this.activeAudio = null;
+        this.fired = new Set();
+
+        for (const v of ["ardi", "gadis"]) {
+          for (const cue of VOICEOVER_CUES) {
+            const a = new Audio(`audio/${v}/${cue.id}.mp3`);
+            a.preload = "auto";
+            this.cache[v][cue.id] = a;
+          }
+        }
+      }
+
+      get enabled() { return this.mode !== "off"; }
+      get label() {
+        if (this.mode === "ardi") return "Suara: Ardi";
+        if (this.mode === "gadis") return "Suara: Gadis";
+        return "Suara: Off";
+      }
+
+      setMode(nextMode, currentT = 0, isPlayingNow = true) {
+        this.stop();
+        this.mode = nextMode;
+        this.fired.clear();
+        if (this.enabled && isPlayingNow) this.syncToTime(currentT);
+        return this.mode;
+      }
+
+      cycleMode(currentT = 0, isPlayingNow = true) {
+        const order = ["off", "ardi", "gadis"];
+        return this.setMode(order[(order.indexOf(this.mode) + 1) % order.length], currentT, isPlayingNow);
+      }
+
+      stop() {
+        if (this.activeAudio) {
+          this.activeAudio.pause();
+          this.activeAudio.currentTime = 0;
+          this.activeAudio = null;
+        }
+      }
+
+      reset() {
+        this.stop();
+        this.fired.clear();
+      }
+
+      playCue(cue, offsetSec = 0) {
+        if (!this.enabled) return;
+        this.stop();
+        const audio = this.cache[this.mode]?.[cue.id];
+        if (!audio) return;
+        this.activeAudio = audio;
+        audio.volume = 1.0;
+        const safeOffset = Math.max(0, offsetSec);
+        if (audio.readyState >= 1) {
+          if (audio.duration && safeOffset >= audio.duration - 0.15) return;
+          audio.currentTime = safeOffset;
+        } else {
+          audio.currentTime = 0;
+        }
+        audio.play().catch(() => {});
+      }
+
+      syncToTime(currentT) {
+        if (!this.enabled) return;
+        const cue = VOICEOVER_CUES.find((c) => currentT >= c.t && currentT < c.end);
+        if (cue) {
+          this.fired.add(cue.id);
+          this.playCue(cue, currentT - cue.t);
+        }
+      }
+
+      checkTimeline(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.6) return;
+        for (const cue of VOICEOVER_CUES) {
+          if (prevT <= cue.t && currT >= cue.t && !this.fired.has(cue.id)) {
+            this.fired.add(cue.id);
+            this.playCue(cue, 0);
+          }
+        }
+      }
+    }
+    const narrator = new VoiceoverNarrator();
+
+    class HorrorSFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.fired = new Set();
+      }
+
+      setEnabled(flag) {
+        if (flag) {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        }
+        this.enabled = Boolean(flag);
+        return this.enabled;
+      }
+
+      toggle() { return this.setEnabled(!this.enabled); }
+      reset() { this.fired.clear(); }
+
+      tone(f0, f1, dur, type = "sine", vol = 0.14) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(18, f1), now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      noise(dur, vol = 0.2, lp = 1200) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.4));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.setValueAtTime(lp, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      }
+
+      checkTimeline(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.5) return;
+        const cues = [
+          [0.3,  () => { this.tone(920, 880, 0.14, "square", 0.08); }], // alarm startle
+          [8.0,  () => { this.tone(180, 75, 0.35, "triangle", 0.15); }], // heavy classroom door
+          [24.2, () => { this.tone(160, 145, 0.28, "sawtooth", 0.11); this.tone(162, 148, 0.28, "sine", 0.09); }], // phone buzz!
+          [27.2, () => { this.tone(880, 1175, 0.12, "sine", 0.09); }], // chat notif ding
+          [33.2, () => { this.tone(68, 42, 3.2, "sawtooth", 0.12); this.noise(0.14, 0.14, 3400); }], // horror sub drone + neon buzz
+          [37.8, () => { this.tone(58, 36, 3.5, "sawtooth", 0.13); }], // deep tension drone
+          [44.2, () => { this.noise(0.18, 0.28, 2200); this.tone(140, 32, 0.8, "sawtooth", 0.26); }], // UNCANNY HEAD SNAP STING!
+          [47.2, () => { this.tone(520, 780, 2.5, "sawtooth", 0.09); this.tone(55, 28, 3.2, "sawtooth", 0.22); }], // dissonant horror screech
+          [52.0, () => { this.noise(0.25, 0.22, 950); }], // door slam escape to corridor
+          [59.8, () => { this.tone(160, 142, 0.3, "sawtooth", 0.14); this.tone(920, 1220, 0.12, "sine", 0.1); }], // SECOND CHAT BUZZ!
+          [65.2, () => { this.noise(0.16, 0.24, 1800); }], // 180 whip-pan whoosh
+          [66.5, () => { this.noise(0.22, 0.34, 2400); this.tone(110, 26, 1.4, "sawtooth", 0.3); this.tone(640, 920, 1.6, "sawtooth", 0.1); }], // REFLECTION SWAP HORROR STING!
+          [70.6, () => { this.noise(0.5, 0.42, 420); this.tone(85, 20, 0.8, "triangle", 0.34); }], // FINAL CUT TO BLACK SLAM!
+        ];
+        for (const [ct, fn] of cues) {
+          if (prevT < ct && currT >= ct && !this.fired.has(ct)) {
+            this.fired.add(ct);
+            fn();
+          }
+        }
+      }
+    }
+    const sfx = new HorrorSFX();
+
+    // =========================================================================
+    // 10. DETERMINISTIC DIRECTOR: renderAtTime(t)
+    // =========================================================================
+    const subtitleBox = document.getElementById("subtitle-box");
+    const chapterLabel = document.getElementById("chapter-label");
+    const chapterDot = document.getElementById("chapter-dot");
+    const shotBadge = document.getElementById("shot-badge");
+    const blackoutOverlay = document.getElementById("blackout-overlay");
+    let lastSubKey = "";
+
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+      const steppedT = Math.floor(t * 12) / 12; // Crisp 12 FPS stepped animation (cartoonish -> uncanny!)
+
+      // 1. Update Subtitles (Blood-red jitter on ghost climax!)
+      const sub = SUBTITLES.find((b) => t >= b.s && t < b.e) || SUBTITLES[SUBTITLES.length - 1];
+      const subKey = `${sub.html}|${Boolean(sub.blood)}`;
+      if (subKey !== lastSubKey) {
+        lastSubKey = subKey;
+        subtitleBox.innerHTML = sub.html;
+        subtitleBox.classList.toggle("horror-blood", Boolean(sub.blood));
+        subtitleBox.classList.remove("pop");
+        if (!sub.blood && sub.html) {
+          void subtitleBox.offsetWidth;
+          subtitleBox.classList.add("pop");
+        }
+      }
+
+      const activeShot = SHOTS.find((sh) => t >= sh.s && t < sh.e) || SHOTS[SHOTS.length - 1];
+      chapterLabel.textContent = activeShot.chapter;
+      chapterDot.style.background = activeShot.dot;
+      chapterDot.style.boxShadow = `0 0 8px ${activeShot.dot}`;
+      shotBadge.textContent = `SHOT ${String(activeShot.id).padStart(2, "0")} / 18`;
+
+      const inDorm = t < 8.0;
+      const inClass = t >= 8.0 && t < 52.0;
+      const inCorridor = t >= 52.0;
+      dormGroup.visible = inDorm;
+      classGroup.visible = inClass;
+      corridorGroup.visible = inCorridor;
+      phone3D.visible = false;
+
+      let fov = 48;
+      let dutchDeg = 0; // Dutch angle Z-roll in degrees!
+      let shakeAmp = 0;
+      let blackoutAlpha = 0;
+
+      // =======================================================================
+      // STAGE 1: KAMAR KOS SORE HARI (0.0s – 8.0s)
+      // =======================================================================
+      if (inDorm) {
+        scene.background.setHex(0x2a1f19);
+        scene.fog.color.setHex(0x2d211a);
+        scene.fog.density = 0.022;
+
+        hemiLight.color.setHex(0xffd8a8);
+        hemiLight.groundColor.setHex(0x47342b);
+        hemiLight.intensity = 0.85;
+
+        dirLight.color.setHex(0xffa94d);
+        dirLight.intensity = 3.2;
+        dirLight.position.set(-5.5, 6.2, 1.2);
+        dirLight.target.position.set(0, 1.2, -1.2);
+
+        neonLight.intensity = 0;
+        phoneLight.intensity = 0;
+        rimHorrorLight.intensity = 0;
+
+        if (t < 2.8) {
+          // SHOT 1 (0.0 - 2.8s): Poster Frame 0 — Bolts upright on bed shocked at 16:30 wall clock!
+          const u = easeInOutCubic(invLerp(0.0, 2.8, t));
+          const jump = Math.exp(-t * 4.5) * 0.16;
+          dormHero.root.position.set(-1.15, 0.42 + jump, -1.35);
+          dormHero.bodyGroup.rotation.z = 0.08;
+          dormHero.drawPose({
+            expr: "shock",
+            walkPhase: 0,
+            walkAmp: 0,
+            leftArm: [-92, -62],
+            rightArm: [94, -68],
+            seated: true,
+            sweat: true,
+          });
+          fov = 48;
+          camPos.set(lerp(1.4, 0.85, u), lerp(2.15, 2.05, u), lerp(3.05, 2.15, u));
+          camLook.set(-0.35, 1.85, -2.1);
+        } else if (t < 5.2) {
+          // SHOT 2 (2.8 - 5.2s): Tight punch-in on 16:30 wall clock + ignored smartphone on desk
+          const u = easeInOutCubic(invLerp(2.8, 5.2, t));
+          dormHero.root.position.set(-0.2, 0, -0.9);
+          dormHero.drawPose({
+            expr: "shock",
+            walkPhase: steppedT * 14,
+            walkAmp: 1.0,
+            leftArm: [-80, 15],
+            rightArm: [80, -15],
+            sweat: true,
+          });
+          fov = lerp(42, 36, u);
+          camPos.set(lerp(0.65, 0.52, u), lerp(2.45, 2.65, u), lerp(-0.55, -1.15, u));
+          camLook.set(0.38, 2.65, -2.98);
+        } else {
+          // SHOT 3 (5.2 - 8.0s): Fast tracking shot sprinting out dorm door without checking desk phone!
+          const u = invLerp(5.2, 8.0, t);
+          const hx = lerp(-0.5, 3.15, u);
+          const hop = Math.abs(Math.sin(steppedT * 15)) * 0.16;
+          dormHero.root.position.set(hx, hop, 0.35);
+          dormHero.bodyGroup.rotation.z = -0.22; // leaning forward sprinting!
+          const sq = 1 + Math.sin(steppedT * 30) * 0.07;
+          dormHero.bodyGroup.scale.set(1 / sq, sq, 1);
+          dormHero.drawPose({
+            expr: "panic",
+            walkPhase: steppedT * 15,
+            walkAmp: 1.35,
+            leftArm: [-95, 10],
+            rightArm: [95, -22],
+            sweat: true,
+          });
+          fov = 52;
+          camPos.set(lerp(0.3, 2.2, u), 1.85, 3.35);
+          camLook.set(hx + 0.3, 1.35, 0.35);
+        }
+        dormHero.faceTarget(camPos);
+      }
+
+      // =======================================================================
+      // STAGE 2: RUANG KELAS KAMPUS HOROR (8.0s – 52.0s)
+      // =======================================================================
+      if (inClass) {
+        // Animate subtle floating dust motes
+        for (let i = 0; i < MOTE_COUNT; i++) {
+          const s = moteSeeds[i];
+          motePos[i * 3] = s.x + Math.sin(t * 0.3 + s.ph) * 0.14;
+          motePos[i * 3 + 1] = s.y + Math.cos(t * 0.25 + s.ph) * 0.1;
+          motePos[i * 3 + 2] = s.z;
+        }
+        moteGeo.attributes.position.needsUpdate = true;
+
+        // Lighting Evolution: Fading Cool Afternoon (8-24s) -> Dark Dusk + Phone Blue (24-33s) -> Flickering Neon Horror (33-55s)
+        const duskU = clamp(invLerp(8.0, 26.0, t), 0, 1);
+        const horrorU = clamp(invLerp(33.0, 44.0, t), 0, 1);
+
+        // Deterministic erratic fluorescent neon flicker starting at t = 33.0s!
+        let neonFactor = 1.0;
+        if (t >= 33.0 && t < 53.3) {
+          const fl = Math.sin(t * 47) * Math.sin(t * 19.3) * Math.cos(t * 73.1);
+          neonFactor = fl > 0.22 ? 0.14 : fl < -0.42 ? 0.03 : 0.82;
+          // Extra rapid strobe during climax (47.5 - 53.3s)
+          if (t >= 47.5) {
+            neonFactor = Math.sin(t * 62) > 0.05 ? 1.25 : 0.05;
+          }
+        } else if (t >= 53.3) {
+          neonFactor = 0.0;
+        }
+
+        const bgCol = new THREE.Color(0x1f2a38)
+          .lerp(new THREE.Color(0x0a101c), duskU)
+          .lerp(new THREE.Color(0x03050a), horrorU);
+        scene.background.copy(bgCol);
+        scene.fog.color.copy(bgCol);
+        scene.fog.density = lerp(0.025, 0.092, horrorU * 0.75 + duskU * 0.25);
+
+        hemiLight.color.setHex(0x64748b).lerp(new THREE.Color(0x1e293b), duskU);
+        hemiLight.groundColor.setHex(0x0c111b);
+        hemiLight.intensity = lerp(0.7, 0.22, horrorU);
+
+        dirLight.color.setHex(0x94a3b8).lerp(new THREE.Color(0x334155), duskU);
+        dirLight.intensity = lerp(1.6, 0.35, duskU) * (1 - horrorU * 0.7);
+        dirLight.position.set(-6.5, 5.5, 1.5);
+        dirLight.target.position.set(0.5, 1.0, 0.0);
+
+        classWinMat.color.setHex(0x607b94).lerp(new THREE.Color(0x090e1a), duskU);
+
+        neonTubeMat.emissiveIntensity = (t < 33.0 ? 0.65 : 2.1 * neonFactor);
+        neonLight.color.setHex(t < 33.0 ? 0xdbeafe : 0xa7f3d0);
+        neonLight.position.set(0, 4.7, 0.4);
+        neonLight.intensity = (t < 33.0 ? 85 : 155 * neonFactor);
+
+        // Eerie red/pale-green horror rim light from front/back of classroom in Acts 5-6!
+        rimHorrorLight.color.setHex(t >= 44.2 ? 0xdc2626 : 0x10b981);
+        rimHorrorLight.position.set(0, 2.5, -5.0);
+        rimHorrorLight.intensity = horrorU * (t >= 44.2 ? 240 * (0.7 + 0.5 * neonFactor) : 95);
+
+        phoneLight.intensity = 0;
+        phone3D.visible = false;
+
+        // Ghost Classmates & Lecturer States (Blank -> Uncanny Snap Turn + Creepy Grin at t = 44.2s!)
+        const snapped = t >= 44.2;
+        const snapAnim = snapped ? easeOutBack(clamp((t - 44.2) / 0.18, 0, 1)) : 0;
+
+        // Ghost Lecturer pose
+        ghostLecturer.drawPose({
+          expr: snapped ? "creepy_stare" : "blank",
+          leftArm: [-52, 92],
+          rightArm: snapped ? [62, 76] : [86, -42], // frozen writing on chalkboard -> arms drop dead!
+          seated: false,
+          headTilt: snapped ? -0.24 * snapAnim : 0,
+        });
+        // Lecturer faces chalkboard slightly until SNAP -> locks dead at camera/protagonist!
+        if (snapped) {
+          ghostLecturer.faceTarget(camPos);
+        } else {
+          ghostLecturer.root.rotation.y = 0.25;
+        }
+
+        // 6 Ghost Classmates poses (motionless rigid seated -> snap turn toward hero/camera!)
+        for (const gs of ghostStudents) {
+          gs.drawPose({
+            expr: snapped ? "creepy_stare" : "blank",
+            leftArm: [-46, 56],
+            rightArm: [46, 56],
+            seated: true,
+            headTilt: snapped ? gs._creepyTilt * snapAnim : 0,
+          });
+          if (snapped) {
+            gs.faceTarget(camPos);
+          } else {
+            // Facing front chalkboard (away from back row hero)
+            gs.root.rotation.y = Math.PI;
+          }
+        }
+
+        // --- PER-SHOT BLOCKING & HORROR CAMERA (8.0s – 55.0s) ---
+        if (t < 11.8) {
+          // SHOT 4 (8.0 - 11.8s): Bursting into silent classroom from doorway
+          const u = easeInOutCubic(invLerp(8.0, 11.8, t));
+          classHero.root.position.set(lerp(4.4, 2.7, u), Math.abs(Math.sin(steppedT * 10)) * 0.08, 3.25);
+          classHero.bodyGroup.rotation.z = 0;
+          classHero.bodyGroup.scale.set(1, 1, 1);
+          classHero.drawPose({
+            expr: "confused",
+            walkPhase: steppedT * 10,
+            walkAmp: u < 0.85 ? 0.85 : 0,
+            leftArm: [-68, 72],
+            rightArm: [68, 72],
+            seated: false,
+          });
+          fov = 52;
+          camPos.set(lerp(3.6, 2.2, u), 2.15, lerp(4.8, 4.3, u));
+          camLook.set(0.0, 1.55, -2.5);
+        } else if (t < 16.0) {
+          // SHOT 5 (11.8 - 16.0s): Quickly sitting down in back row desk (0.0, 3.15)
+          const walkU = clamp(invLerp(11.8, 14.3, t), 0, 1);
+          const seatedNow = t >= 14.3;
+          classHero.root.position.set(lerp(2.7, 0.0, walkU), seatedNow ? 0 : Math.abs(Math.sin(steppedT * 11)) * 0.07, 3.2);
+          classHero.drawPose({
+            expr: "neutral",
+            walkPhase: steppedT * 11,
+            walkAmp: seatedNow ? 0 : 0.8,
+            leftArm: [-52, 65],
+            rightArm: [52, 65],
+            seated: seatedNow,
+          });
+          fov = 50;
+          camPos.set(lerp(2.2, 1.55, walkU), 1.95, 4.9);
+          camLook.set(lerp(1.2, 0.0, walkU), 1.35, 1.6);
+        } else if (t < 20.0) {
+          // SHOT 6 (16.0 - 20.0s): Slow unsettling dolly past pale blank-eyed classmates!
+          const u = easeInOutCubic(invLerp(16.0, 20.0, t));
+          classHero.root.position.set(0.0, 0, 3.2);
+          classHero.drawPose({ expr: "confused", leftArm: [-46, 56], rightArm: [46, 56], seated: true });
+          // Turn classmates slightly side-profile/front so camera reveals their hollow black eyes!
+          for (const gs of ghostStudents) gs.root.rotation.y = 0.0;
+          fov = 42;
+          camPos.set(lerp(-2.5, 2.2, u), 1.48, -0.35);
+          camLook.set(lerp(-2.2, 2.0, u), 1.4, 1.05);
+        } else if (t < 24.0) {
+          // SHOT 7 (20.0 - 24.0s): Slow creep-in on Pale Blank Lecturer frozen at chalkboard
+          const u = easeInOutCubic(invLerp(20.0, 24.0, t));
+          classHero.root.position.set(0.0, 0, 3.2);
+          classHero.drawPose({ expr: "confused", leftArm: [-46, 56], rightArm: [46, 56], seated: true });
+          fov = lerp(42, 36, u);
+          camPos.set(0.25, 1.88, lerp(-1.85, -2.65, u));
+          camLook.set(0.15, 1.78, -4.55);
+        } else if (t < 27.0) {
+          // SHOT 8 (24.0 - 27.0s): Phone buzzes! Dutch Angle starts (5.5°), dusk deepens!
+          const u = easeInOutCubic(invLerp(24.0, 27.0, t));
+          dutchDeg = lerp(0, 5.5, u);
+          classHero.root.position.set(0.0, 0, 3.2);
+          classHero.drawPose({
+            expr: "confused",
+            leftArm: [-52, 62],
+            rightArm: [48, 8],
+            seated: true,
+            sweat: true,
+          });
+          phoneScreenMat.map = phoneScreenTex;
+          phoneScreenMat.needsUpdate = true;
+          phone3D.visible = true;
+          const buzzX = Math.sin(t * 75) * 0.014;
+          // Place phone IN FRONT of hero toward camera so hero never occludes it!
+          phone3D.position.set(0.36 + buzzX, 1.38, 2.72);
+          phone3D.rotation.set(-0.1, -0.35, 0);
+          phoneLight.position.set(0.25, 1.45, 2.85);
+          phoneLight.intensity = 95;
+
+          fov = 44;
+          camPos.set(0.62, 1.72, lerp(1.65, 1.85, u));
+          camLook.set(0.08, 1.48, 3.05);
+        } else if (t < 30.5) {
+          // SHOT 9 (27.0 - 30.5s): CRISP UNOCCLUDED EXTREME CLOSE-UP on 3D Emissive Smartphone Screen!
+          const u = easeInOutCubic(invLerp(27.0, 30.5, t));
+          dutchDeg = 5.0;
+          // Hide hero cutout during tight screen insert so nothing blocks camera -> phone line of sight!
+          classHero.root.visible = false;
+          phoneScreenMat.map = phoneScreenTex;
+          phoneScreenMat.needsUpdate = true;
+          phone3D.visible = true;
+          phone3D.position.set(0.0, 1.48, 2.62);
+          phone3D.rotation.set(-0.04, 0, 0); // screen faces +Z directly toward camera!
+          phoneLight.position.set(0.0, 1.48, 3.1);
+          phoneLight.intensity = 120;
+
+          fov = lerp(40, 35, u);
+          camPos.set(0.0, 1.48, lerp(3.92, 3.68, u));
+          camLook.set(0.0, 1.48, 2.62);
+        } else if (t < 33.0) {
+          // SHOT 10 (30.5 - 33.0s): Close-Up Reaction — Cold sweat panic bathed in blue phone light!
+          const u = easeInOutCubic(invLerp(30.5, 33.0, t));
+          dutchDeg = lerp(6.0, 8.0, u);
+          classHero.root.position.set(0.0, 0, 3.2);
+          classHero.drawPose({
+            expr: "panic",
+            leftArm: [-52, 48],
+            rightArm: [48, 26],
+            seated: true,
+            sweat: true,
+          });
+          phoneLight.position.set(0.0, 1.35, 2.72);
+          phoneLight.intensity = 125;
+
+          fov = 38;
+          camPos.set(0.0, 1.66, lerp(1.75, 2.02, u));
+          camLook.set(0.0, 1.58, 3.2);
+        } else if (t < 37.8) {
+          // SHOT 11 (33.0 - 37.8s): Neon Flickers! Protagonist stands up trembling in cold dark room
+          const standU = easeInOutCubic(invLerp(34.5, 36.6, t));
+          dutchDeg = 8.0;
+          const shiver = Math.sin(t * 42) * 0.025;
+          classHero.root.position.set(0.0 + shiver, 0, 3.25);
+          classHero.drawPose({
+            expr: "panic",
+            leftArm: [-62, 74],
+            rightArm: [64, 70],
+            seated: standU < 0.5,
+            sweat: true,
+          });
+          fov = 46;
+          camPos.set(lerp(-1.25, -0.95, standU), lerp(1.65, 1.95, standU), lerp(4.65, 4.35, standU));
+          camLook.set(0.0, lerp(1.45, 1.72, standU), 2.5);
+        } else if (t < 43.0) {
+          // SHOT 12 (37.8 - 43.0s): Slow Suffocating Dolly-In — Raising shaky hand: "Pak, saya izin keluar... saya sudah mengerti."
+          const u = easeInOutCubic(invLerp(37.8, 43.0, t));
+          dutchDeg = lerp(8.0, 9.5, u);
+          const shiver = Math.sin(t * 48) * 0.022;
+          classHero.root.position.set(0.0 + shiver, 0, 3.25);
+          classHero.drawPose({
+            expr: "panic",
+            leftArm: [-58, 78],
+            rightArm: [72, -88 + Math.sin(t * 36) * 8], // trembling raised hand!
+            seated: false,
+            sweat: true,
+          });
+          fov = lerp(44, 37, u);
+          camPos.set(lerp(0.28, 0.14, u), 1.88, lerp(1.55, 1.85, u));
+          camLook.set(0.0, 1.78, 3.25);
+        } else if (t < 47.0) {
+          // SHOT 13 (43.0 - 47.0s): FAST WHIP-PAN from Hero -> ALL GHOSTS SNAP TURN AT 44.2s!
+          const whipU = easeOutQuart(invLerp(43.0, 43.85, t));
+          dutchDeg = lerp(9.5, -7.5, whipU);
+          shakeAmp = t >= 44.2 && t < 45.2 ? 0.18 * Math.exp(-(t - 44.2) * 3.5) : 0.02;
+          classHero.root.position.set(0.0, 0, 3.4);
+          classHero.root.visible = false;
+
+          fov = lerp(48, 45, invLerp(44.2, 47.0, t));
+          camPos.set(0.0, 1.82, lerp(2.85, 2.45, invLerp(44.2, 47.0, t)));
+          const lookZ = lerp(3.4, -2.4, whipU);
+          camLook.set(0.0, 1.48, lookZ);
+        } else {
+          // SHOT 14 (47.0 - 52.0s): EXTREME ZOOM-IN onto grinning ghosts -> Quick black flash cut to Corridor Escape!
+          classHero.root.visible = false;
+          const u = easeInOutCubic(invLerp(47.0, 51.8, t));
+          dutchDeg = -8.5 + Math.sin(t * 14) * 2.5;
+          shakeAmp = lerp(0.06, 0.22, u);
+          fov = lerp(44, 26, u);
+          camPos.set(0.0, lerp(1.62, 1.54, u), lerp(2.45, 1.75, u));
+          camLook.set(0.0, 1.42, 0.35);
+
+          if (t >= 51.75) {
+            blackoutAlpha = invLerp(51.75, 52.0, t);
+          }
+        }
+
+        if (t < 43.0 && (t < 27.0 || t >= 30.5)) {
+          classHero.root.visible = true;
+          classHero.faceTarget(camPos);
+        }
+      }
+
+      // =======================================================================
+      // STAGE 3: KORIDOR GELAP & TWIST NOTIFIKASI CHAT KEDUA (52.0s – 72.0s)
+      // =======================================================================
+      if (inCorridor) {
+        const twistSnap = t >= 66.5; // INSTANT SNAPPY SWAP ON WINDOW REFLECTION!
+        const corrFlicker = Math.sin(t * 41) * Math.cos(t * 17.5) > 0.3 ? 0.15 : 0.85;
+
+        scene.background.setHex(0x04070e);
+        scene.fog.color.setHex(0x04070e);
+        scene.fog.density = 0.068;
+
+        hemiLight.color.setHex(0x283a55);
+        hemiLight.groundColor.setHex(0x05070c);
+        hemiLight.intensity = 0.34;
+
+        dirLight.color.setHex(0x475569);
+        dirLight.intensity = 0.45;
+        dirLight.position.set(-2, 5, 4);
+        dirLight.target.position.set(0, 1.2, 1.0);
+
+        corrNeonMat.emissiveIntensity = 1.6 * corrFlicker;
+        neonLight.color.setHex(0x99f6e4);
+        neonLight.position.set(0, 4.1, 0.8);
+        neonLight.intensity = 105 * corrFlicker;
+
+        phoneLight.intensity = 0;
+        rimHorrorLight.color.setHex(0xdc2626);
+        rimHorrorLight.position.set(2.5, 2.2, 1.15);
+        rimHorrorLight.intensity = twistSnap ? 280 : 0;
+
+        // Window Reflection Character: switches INSTANTLY to pale grey-blue hollow-eyed ghost at 66.5s!
+        if (twistSnap) {
+          reflectionHero.headColor = "#cfd8dc";
+          reflectionHero.isGhost = true;
+          const snapU = easeOutBack(clamp((t - 66.5) / 0.16, 0, 1));
+          reflectionHero.drawPose({
+            expr: t >= 67.6 ? "creepy_stare" : "blank",
+            leftArm: [-56, 98],
+            rightArm: [56, 98],
+            seated: false,
+            headTilt: -0.22 * snapU,
+          });
+        } else {
+          reflectionHero.headColor = "#f8fafc";
+          reflectionHero.isGhost = false;
+          reflectionHero.drawPose({
+            expr: "panic",
+            leftArm: [-68, 72],
+            rightArm: [68, 45],
+            seated: false,
+            sweat: true,
+          });
+        }
+
+        if (t < 56.8) {
+          // SHOT 15 (52.0 - 56.8s): Sprints into dark corridor, stops panting, pulls out phone!
+          const runU = clamp(invLerp(52.0, 54.4, t), 0, 1);
+          const hz = lerp(-4.2, 1.15, easeOutQuart(runU));
+          const running = t < 54.4;
+          const pant = !running ? Math.sin(steppedT * 10) * 0.04 : 0;
+          corrHero.root.visible = true;
+          corrHero.root.position.set(-0.2, running ? Math.abs(Math.sin(steppedT * 16)) * 0.14 : 0, hz);
+          corrHero.bodyGroup.rotation.z = running ? -0.18 : 0;
+          corrHero.bodyGroup.scale.set(1 / (1 + pant), 1 + pant, 1);
+          corrHero.drawPose({
+            expr: running ? "panic" : "confused",
+            walkPhase: steppedT * 16,
+            walkAmp: running ? 1.3 : 0,
+            leftArm: running ? [-90, 10] : [-55, 68],
+            rightArm: running ? [90, -20] : [58, 12],
+            sweat: true,
+          });
+
+          fov = 50;
+          dutchDeg = 4.0;
+          camPos.set(-0.55, 1.75, hz + 3.15);
+          camLook.set(-0.1, 1.48, hz);
+          corrHero.faceTarget(camPos);
+        } else if (t < 60.2) {
+          // SHOT 16 (56.8 - 60.2s): Crisp Close-Up Emissive Phone — Typing "Gila! Gua barusan masuk kelas hantu!" -> Buzz at 59.8s!
+          const u = easeInOutCubic(invLerp(56.8, 60.2, t));
+          corrHero.root.visible = false;
+          phoneScreenMat.map = phoneReplyTex;
+          phoneScreenMat.needsUpdate = true;
+          phone3D.visible = true;
+          const buzz = t >= 59.8 ? Math.sin(t * 90) * 0.02 : 0;
+          phone3D.position.set(0.0 + buzz, 1.5, 1.15);
+          phone3D.rotation.set(-0.04, 0, 0);
+          phoneLight.color.setHex(0x34d399);
+          phoneLight.position.set(0.0, 1.5, 1.65);
+          phoneLight.intensity = 120;
+
+          dutchDeg = 5.0;
+          fov = lerp(40, 36, u);
+          camPos.set(0.0, 1.5, lerp(2.42, 2.22, u));
+          camLook.set(0.0, 1.5, 1.15);
+        } else if (t < 65.2) {
+          // SHOT 17 (60.2 - 65.2s): PLOT TWIST — Second Notification Reply on Bright Emissive Screen!
+          const u = easeInOutCubic(invLerp(60.2, 65.2, t));
+          corrHero.root.visible = false;
+          phoneScreenMat.map = phoneTwistTex;
+          phoneScreenMat.needsUpdate = true;
+          phone3D.visible = true;
+          const tremble = Math.sin(t * 44) * 0.006 * u;
+          phone3D.position.set(0.0 + tremble, 1.5, 1.15);
+          phone3D.rotation.set(-0.03, 0, 0);
+          phoneLight.color.setHex(0x38bdf8);
+          phoneLight.position.set(0.0, 1.5, 1.65);
+          phoneLight.intensity = 145;
+
+          dutchDeg = lerp(5.0, -7.5, u);
+          fov = lerp(38, 33, u);
+          camPos.set(0.0, 1.5, lerp(2.38, 2.18, u));
+          camLook.set(0.0, 1.5, 1.15);
+        } else {
+          // SHOT 18 (65.2 - 72.0s): FAST 180° WHIP-PAN TO CORRIDOR GLASS WINDOW -> SNAPPY SWAP TO PALE HOLLOW-EYED REFLECTION!
+          corrHero.root.visible = false;
+          phone3D.visible = false;
+          const whipU = easeOutQuart(invLerp(65.2, 66.0, t));
+          const zoomU = easeInOutCubic(invLerp(66.5, 70.6, t));
+
+          dutchDeg = lerp(-7.5, 9.0, whipU) + (twistSnap ? Math.sin(t * 18) * 2.4 : 0);
+          shakeAmp = twistSnap ? lerp(0.05, 0.26, zoomU) : 0.02;
+
+          // Camera whips around to stare straight into the right-hand glass window (+X)
+          fov = lerp(46, 25, zoomU);
+          camPos.set(lerp(0.25, 0.92, zoomU), lerp(1.75, 1.88, zoomU), 1.15);
+          const lookAngle = lerp(Math.PI, 0, whipU); // 180-degree whip turn!
+          camLook.set(
+            camPos.x + Math.cos(lookAngle) * 2.2,
+            lerp(1.72, 1.84, zoomU),
+            1.15 + Math.sin(lookAngle) * 2.2
+          );
+
+          if (t >= 70.6) {
+            blackoutAlpha = 1.0; // FINAL HARD CUT TO BLACK!
+          }
+        }
+      }
+
+      // Apply Handheld Bobbing + Camera Trauma Shake + Dutch Angle Roll
+      const bobX = Math.sin(t * 1.6) * 0.014 + Math.sin(t * 47.0) * shakeAmp;
+      const bobY = Math.cos(t * 2.1) * 0.012 + Math.cos(t * 41.0) * shakeAmp;
+
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+
+      // Apply Dutch Angle roll around camera's local Z viewing axis
+      if (Math.abs(dutchDeg) > 0.01) {
+        camera.rotateZ(THREE.MathUtils.degToRad(dutchDeg));
+      }
+
+      if (Math.abs(camera.fov - fov) > 0.001) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      blackoutOverlay.style.opacity = blackoutAlpha.toFixed(3);
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 11. TIMELINE CONTROLLER, HUD & window.__director HOOK
+    // =========================================================================
+    const scrubber = document.getElementById("scrubber");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnVo = document.getElementById("btn-vo");
+    const btnSfx = document.getElementById("btn-sfx");
+    const audioUnlockBtn = document.getElementById("audio-unlock-btn");
+    const timeReadout = document.getElementById("time-readout");
+
+    let currentTime = 0.0;
+    let isPlaying = true;
+    let isScrubbing = false;
+
+    function formatTC(sec) {
+      const s = clamp(sec, 0, DURATION);
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${(s % 60).toFixed(1).padStart(4, "0")}`;
+    }
+
+    function syncHUD() {
+      if (!isScrubbing) scrubber.value = currentTime.toFixed(2);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+      btnVo.textContent = narrator.label;
+      btnSfx.textContent = sfx.enabled ? "SFX: On" : "SFX: Off";
+      if (narrator.enabled || sfx.enabled) audioUnlockBtn.classList.add("hidden");
+    }
+
+    function seekTo(sec) {
+      currentTime = clamp(Number(sec) || 0, 0, DURATION);
+      sfx.reset();
+      narrator.reset();
+      renderAtTime(currentTime);
+      if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+      syncHUD();
+    }
+
+    audioUnlockBtn.addEventListener("click", () => {
+      sfx.setEnabled(true);
+      isPlaying = true;
+      if (currentTime > 1.5 && currentTime < 7.0) {
+        currentTime = 0;
+        sfx.reset();
+        narrator.setMode("ardi", 0, true);
+      } else {
+        narrator.setMode("ardi", currentTime, true);
+      }
+      audioUnlockBtn.classList.add("hidden");
+      syncHUD();
+    });
+
+    btnPlay.addEventListener("click", () => {
+      if (currentTime >= DURATION - 0.02) {
+        currentTime = 0;
+        sfx.reset();
+        narrator.reset();
+      }
+      isPlaying = !isPlaying;
+      if (!isPlaying) narrator.stop();
+      else if (narrator.enabled) narrator.syncToTime(currentTime);
+      syncHUD();
+    });
+
+    host.addEventListener("click", () => btnPlay.click());
+
+    btnReplay.addEventListener("click", () => {
+      currentTime = 0;
+      sfx.reset();
+      narrator.reset();
+      isPlaying = true;
+      renderAtTime(0);
+      syncHUD();
+    });
+
+    btnVo.addEventListener("click", () => {
+      narrator.cycleMode(currentTime, isPlaying);
+      syncHUD();
+    });
+
+    btnSfx.addEventListener("click", () => {
+      sfx.toggle();
+      syncHUD();
+    });
+
+    scrubber.addEventListener("pointerdown", () => {
+      isScrubbing = true;
+      narrator.stop();
+    });
+    scrubber.addEventListener("input", () => {
+      currentTime = parseFloat(scrubber.value);
+      renderAtTime(currentTime);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+    });
+    window.addEventListener("pointerup", () => {
+      if (isScrubbing) {
+        isScrubbing = false;
+        sfx.reset();
+        narrator.reset();
+        if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+        syncHUD();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (!w || !h) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderAtTime(currentTime);
+    });
+
+    window.addEventListener("beforeunload", () => narrator.stop());
+
+    window.__director = {
+      seek: (t) => { isPlaying = false; seekTo(t); },
+      play: () => { isPlaying = true; syncHUD(); },
+      pause: () => { isPlaying = false; narrator.stop(); syncHUD(); },
+      getTime: () => currentTime,
+      getDuration: () => DURATION,
+      getActiveShot: () => SHOTS.find((sh) => currentTime >= sh.s && currentTime < sh.e) || SHOTS[SHOTS.length - 1],
+    };
+
+    // Frame 0 Poster Rendered Immediately!
+    renderAtTime(0);
+    syncHUD();
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    function animate() {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (isPlaying && !isScrubbing) {
+        const prev = currentTime;
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          sfx.reset();
+          narrator.reset();
+        } else {
+          sfx.checkTimeline(prev, currentTime);
+          narrator.checkTimeline(prev, currentTime);
+        }
+        renderAtTime(currentTime);
+        syncHUD();
+      }
+    }
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>

@@ -7,6 +7,7 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Judul | Folder | Cara Menjalankan |
 |---|---|---|
 | Kenapa di Pabrik Tepung Satu Percikan Kecil Bisa Meledakkan Gedung | [`pabrik-tepung-meledak/`](./pabrik-tepung-meledak/) | Buka `http://127.0.0.1:8123/pabrik-tepung-meledak/` |
+| Sudah Mengerti... atau Sudah TAHU? (Horor Psikologis) | [`kelas-kosong-horor/`](./kelas-kosong-horor/) | Buka `http://127.0.0.1:8123/kelas-kosong-horor/` |
 
 ## Menjalankan Secara Lokal
 
