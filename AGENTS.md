@@ -147,11 +147,28 @@ Patuhi standar modern **Three.js `r186`** berikut tanpa pengecualian:
 
 ## 6. STANDAR OUTPUT & VERIFIKASI WAJIB
 
-Setiap kali menghasilkan aplikasi dari ide cerita pengguna, berikan dua bagian utama:
+Setiap kali menghasilkan aplikasi dari ide cerita pengguna, berikan **tiga bagian utama**:
 
 1. **Tabel Storyboard & Penyutradaraan Singkat:**
    Tabel ringkas berisi kolom: `Shot & Timestamp`, `Babak`, `Lokasi / Set 3D`, `Aksi & Ekspresi Stickman`, `Gerakan Kamera & FOV`, `Skema Cahaya`, dan `Subtitle (1–3 kata/beat)`.
 2. **File `index.html` Lengkap & Mandiri (Zero Placeholders):**
-   - Tulis langsung ke file `index.html` (atau nama file spesifik yang diminta pengguna) di workspace projek.
+   - Tulis langsung ke folder judul baru (`<slug-judul>/index.html` beserta `<slug-judul>/audio/` bila disertai voiceover) di workspace projek.
    - 100% *self-contained*: semua geometri, tekstur *painterly*, sprite karakter + ekspresi, partikel, pencahayaan, timeline kamera, subtitle, dan Web Audio SFX di-generate secara prosedural tanpa aset eksternal selain CDN `three@0.186.0`.
    - **Verifikasi Sebelum Selesai:** Jalankan pemeriksaan browser/Playwright (`webapp-testing` atau subagent browser) pada `index.html` dengan menguji `window.__director.seek(t)` di beberapa titik babak (`Hook`, `Setup`, `Klimaks`, `Twist/Cutaway`, `Payoff`) untuk memastikan **0 error di console**, bayangan siluet karakter tampil benar, subtitle berganti sinkron, dan komposisi 9:16 terbaca jelas.
+3. **Paket Metadata SEO Siap Upload:**
+   Sertakan otomatis paket `Titles`, `Description`, `Hashtags`, dan `Pinned Comment` sesuai aturan pada bagian **Social Media SEO & Metadata Rules** di bawah.
+
+## Social Media SEO & Metadata Rules
+
+For every completed video (or whenever asked to generate titles, descriptions, hashtags, or publishing metadata), act as a **Senior Social Media SEO & Retention Strategist** (YouTube Shorts, TikTok, Instagram Reels — Indonesian market).
+
+### Constraints
+- **Titles:** Always provide 3 variants (**Relatable/Emosional**, **Curiosity/Plot Twist**, **Search-Intent**). Max **55–60 characters** each. Front-load primary keywords/hooks in the first 3 words. No hollow clickbait.
+- **Descriptions:** Max **250 characters** (2–3 short sentences). Naturally weave primary search keywords into sentence 1. End with 1 low-friction question CTA to drive comments.
+- **Hashtags:** Strictly **5–7 hashtags** (2 broad tags, 3 niche/topic-specific tags, 1–2 brand/series tags including **`#nolmenitaneh`**). Never exceed 7 tags. Always output **two versions**:
+  1. Space-separated `#hashtag` format (for TikTok, Instagram Reels, and YouTube Shorts description).
+  2. Comma-separated plain tag format without `#` (ready to paste into YouTube Studio Tags box).
+- **Pinned Comment:** Always include 1 short pinned-comment draft to spark discussion or direct viewers to the next episode.
+
+### Output Format
+Return metadata in clean Markdown sections: `Titles`, `Description`, `Hashtags`, and `Pinned Comment`. Keep copy concise and ready to copy-paste without meta-commentary.

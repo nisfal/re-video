@@ -2,6 +2,10 @@
 .env
 .env.*
 
+# Rendered video exports
+*.mp4
+*.webm
+
 # Python & OS artifacts
 __pycache__/
 *.pyc

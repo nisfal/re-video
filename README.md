@@ -18,3 +18,13 @@ python -m http.server 8123 --bind 127.0.0.1
 
 Lalu buka salah satu folder judul di browser, misalnya:
 `http://127.0.0.1:8123/pabrik-tepung-meledak/`
+
+## Export ke Video MP4 (Full HD 1080×1920)
+
+```bash
+python export_mp4.py pabrik-tepung-meledak --voice ardi --fps 30
+python export_mp4.py kelas-kosong-horor --voice ardi --fps 30
+python export_mp4.py tanpa-buku-panduan/ep01-warkop-sore --voice gadis --fps 30
+```
+
+Opsi tambahan: `--voice ardi|gadis|none`, `--fps 30|60`, `--width 1080 --height 1920`, `--keep-top-bar`, `-o hasil.mp4`.
