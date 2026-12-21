@@ -1,0 +1,2903 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kenapa Satu Percikan Kecil Bisa Meledakkan Pabrik Tepung — 2.5D Short</title>
+  <style>
+    :root {
+      --bg-void: #07090d;
+      --hud-bg: rgba(10, 13, 20, 0.84);
+      --hud-border: rgba(255, 255, 255, 0.13);
+      --text-main: #f4f6fb;
+      --text-dim: #9aa4b8;
+      --accent-amber: #ff9f1c;
+      --accent-red: #ff4d4f;
+      --accent-cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 42%, #131926 0%, var(--bg-void) 75%);
+      color: var(--text-main);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      background: #0a0e17;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 28px 80px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(255, 255, 255, 0.1);
+    }
+
+    @media (max-aspect-ratio: 10/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #canvas-host {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Cinematic subtle vignette overlay */
+    #vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 48%,
+        rgba(0, 0, 0, 0) 56%,
+        rgba(3, 5, 10, 0.52) 100%
+      );
+      z-index: 2;
+    }
+
+    /* Flash overlay for explosion impact */
+    #flash-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #fff4d6;
+      opacity: 0;
+      z-index: 3;
+    }
+
+    /* Top badge: discreet chapter & shot indicator */
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .chapter-pill {
+      background: rgba(8, 11, 18, 0.72);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--hud-border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .chapter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      box-shadow: 0 0 8px var(--accent-amber);
+    }
+
+    /* One-tap Audio + Voiceover Unlock Banner (respects browser autoplay policy) */
+    #audio-unlock-btn {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9;
+      background: rgba(255, 159, 28, 0.94);
+      color: #090c12;
+      border: 2px solid #fff7e6;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      transition: transform 0.15s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    #audio-unlock-btn:hover {
+      transform: translateX(-50%) scale(1.04);
+    }
+
+    #audio-unlock-btn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Dynamic Narration Subtitles in 9:16 Safe Zone (14% - 19% from bottom) */
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14.5%;
+      z-index: 6;
+      pointer-events: none;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      min-height: 76px;
+    }
+
+    #subtitle-box {
+      font-family: "Impact", "Arial Black", "Segoe UI Black", sans-serif;
+      font-size: clamp(21px, 3.3vh, 31px);
+      font-weight: 900;
+      line-height: 1.13;
+      letter-spacing: 0.025em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2px #05070b;
+      paint-order: stroke fill;
+      text-shadow:
+        0 3px 0 #05070b,
+        0 -2px 0 #05070b,
+        2px 2px 0 #05070b,
+        -2px 2px 0 #05070b,
+        0 8px 20px rgba(0, 0, 0, 0.9);
+      transform-origin: center bottom;
+      transition: transform 0.09s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-box.pop {
+      transform: scale(1.08);
+    }
+
+    .hl-y {
+      color: #ffd60a;
+    }
+    .hl-r {
+      color: #ff5436;
+    }
+    .hl-b {
+      color: #38bdf8;
+    }
+
+    /* Minimalist Director Timeline HUD at bottom */
+    #hud-controls {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      z-index: 8;
+      background: var(--hud-bg);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--hud-border);
+      border-radius: 12px;
+      padding: 8px 11px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #scrubber-wrap {
+      position: relative;
+      width: 100%;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    #scrubber {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px rgba(255, 159, 28, 0.8);
+      cursor: pointer;
+    }
+
+    #hud-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button.hud-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button.hud-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    button.hud-btn:focus-visible {
+      outline: 2px solid var(--accent-amber);
+      outline-offset: 2px;
+    }
+
+    #time-readout {
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-dim);
+      font-weight: 600;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <div id="canvas-host" title="Klik untuk Play / Pause"></div>
+    <div id="vignette"></div>
+    <div id="flash-overlay"></div>
+
+    <div id="top-bar">
+      <div class="chapter-pill">
+        <span class="chapter-dot" id="chapter-dot"></span>
+        <span id="chapter-label">BABAK 1 • HOOK</span>
+      </div>
+      <div class="chapter-pill" id="shot-badge">SHOT 01 / 14</div>
+    </div>
+
+    <button id="audio-unlock-btn" type="button">🔊 Aktifkan Narasi &amp; SFX</button>
+
+    <div id="subtitle-zone">
+      <div id="subtitle-box">PEKERJA BARU INI</div>
+    </div>
+
+    <div id="hud-controls">
+      <div id="scrubber-wrap">
+        <input id="scrubber" type="range" min="0" max="45" step="0.01" value="0" aria-label="Timeline video" />
+      </div>
+      <div id="hud-row">
+        <div class="btn-group">
+          <button class="hud-btn" id="btn-play" type="button">Pause</button>
+          <button class="hud-btn" id="btn-replay" type="button">Ulang</button>
+          <button class="hud-btn" id="btn-vo" type="button" title="Ganti suara narator: Ardi / Gadis / Off">Suara: Off</button>
+          <button class="hud-btn" id="btn-sfx" type="button">SFX: Off</button>
+        </div>
+        <div id="time-readout">00:00.0 / 00:45.0</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. CONSTANTS, MATH & EASING HELPERS
+    // =========================================================================
+    const DURATION = 45.0;
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, u) => a + (b - a) * u;
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(0.0001, b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+    };
+
+    // Deterministic pseudo-random PRNG for painterly textures & particle layouts
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 2. RENDERER, SCENE & CAMERA (Three.js r186 compliant)
+    // =========================================================================
+    const host = document.getElementById("canvas-host");
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(host.clientWidth, host.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // r186 soft-filtered shadow map
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    host.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2434);
+    scene.fog = new THREE.FogExp2(0x1b2434, 0.025);
+
+    const camera = new THREE.PerspectiveCamera(48, host.clientWidth / host.clientHeight, 0.08, 160);
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    // =========================================================================
+    // 3. PROCEDURAL PAINTERLY TEXTURE GENERATORS (SRGBColorSpace)
+    // =========================================================================
+    function createCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      return tex;
+    }
+
+    function paintBrushNoise(ctx, w, h, seed, count, colors, minR, maxR, alpha = 0.14) {
+      const rng = mulberry32(seed);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rng() * colors.length)];
+        const x = rng() * w;
+        const y = rng() * h;
+        const rx = lerp(minR, maxR, rng());
+        const ry = rx * lerp(0.4, 1.3, rng());
+        const rot = rng() * Math.PI;
+        ctx.beginPath();
+        ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Painterly Industrial Brick Wall
+    const brickTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#332926";
+      ctx.fillRect(0, 0, w, h);
+      const rows = 8;
+      const cols = 4;
+      const bh = h / rows;
+      const bw = w / cols;
+      const rng = mulberry32(101);
+      const palette = ["#7c4435", "#8c4f3e", "#6d3b2e", "#945744", "#5f3429"];
+      for (let r = 0; r < rows; r++) {
+        const offset = (r % 2) * (bw * 0.5);
+        for (let c = -1; c <= cols; c++) {
+          const x = c * bw + offset;
+          const y = r * bh;
+          ctx.fillStyle = palette[Math.floor(rng() * palette.length)];
+          ctx.fillRect(x + 4, y + 4, bw - 8, bh - 8);
+          // Stylized inner highlight stroke
+          ctx.fillStyle = "rgba(255,215,180,0.08)";
+          ctx.fillRect(x + 6, y + 6, bw - 14, 6);
+          ctx.strokeStyle = "#221a18";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(x + 4, y + 4, bw - 8, bh - 8);
+        }
+      }
+      paintBrushNoise(ctx, w, h, 202, 260, ["#42261e", "#a86b56", "#231917"], 6, 24, 0.16);
+    }, 3, 2);
+
+    // Painterly Checkered Concrete Factory Floor
+    const floorTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      const cells = 4;
+      const s = w / cells;
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          const even = (x + y) % 2 === 0;
+          ctx.fillStyle = even ? "#596273" : "#464e5e";
+          ctx.fillRect(x * s, y * s, s, s);
+          ctx.strokeStyle = "#292f3a";
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x * s + 1, y * s + 1, s - 2, s - 2);
+        }
+      }
+      paintBrushNoise(ctx, w, h, 303, 350, ["#727d91", "#333946", "#8c96a8"], 8, 28, 0.15);
+    }, 4, 4);
+
+    // Painterly Wood Texture (Pallets, Crates, Table)
+    const woodTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#8d633e";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 404, 240, ["#a6784e", "#6f4b2c", "#b5875c"], 12, 48, 0.22);
+      const planks = 4;
+      const ph = h / planks;
+      for (let i = 0; i < planks; i++) {
+        ctx.strokeStyle = "#3c2614";
+        ctx.lineWidth = 5;
+        ctx.strokeRect(2, i * ph + 2, w - 4, ph - 4);
+      }
+    });
+
+    // Painterly Corrugated Steel / Metal Panel Texture
+    const metalTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#4d596b";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 16; i++) {
+        const x = (i / 16) * w;
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.16)";
+        ctx.fillRect(x, 0, w / 32, h);
+      }
+      paintBrushNoise(ctx, w, h, 505, 180, ["#6e7d94", "#313844", "#7c4e3c"], 10, 30, 0.16);
+      ctx.strokeStyle = "#202630";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+    }, 2, 2);
+
+    // Burlap Flour Sack Texture ("TEPUNG 50 KG")
+    const sackTex = createCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#d9c39e";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 606, 400, ["#c4ab82", "#ead8b7", "#a68d65"], 5, 18, 0.25);
+      // Woven crosshatch hint
+      ctx.strokeStyle = "rgba(92,70,40,0.13)";
+      ctx.lineWidth = 2;
+      for (let i = 0; i < w; i += 16) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(w, i); ctx.stroke();
+      }
+      // Red stencil industrial label
+      ctx.fillStyle = "#b6342a";
+      ctx.fillRect(56, 150, w - 112, 16);
+      ctx.fillRect(56, 338, w - 112, 16);
+      ctx.font = "900 66px Impact, Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TEPUNG", w / 2, 245);
+      ctx.fillStyle = "#2e241b";
+      ctx.font = "900 46px Impact, Arial Black, sans-serif";
+      ctx.fillText("ROTI • 50 KG", w / 2, 312);
+      ctx.strokeStyle = "#5b462e";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+    });
+
+    // Bold Warning Sign Texture ("DILARANG API!")
+    const warningSignTex = createCanvasTex(512, 640, (ctx, w, h) => {
+      ctx.fillStyle = "#f4efe4";
+      ctx.fillRect(0, 0, w, h);
+      paintBrushNoise(ctx, w, h, 707, 120, ["#dfd6c5", "#ffffff", "#c8bea9"], 10, 32, 0.22);
+
+      // Red header banner
+      ctx.fillStyle = "#d62828";
+      ctx.fillRect(22, 22, w - 44, 112);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 66px Impact, Arial Black, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("BAHAYA!", w / 2, 102);
+
+      // Prohibition circle + flame/match icon
+      const cx = w / 2;
+      const cy = 296;
+      // Matchstick & flame
+      ctx.strokeStyle = "#5c3a21";
+      ctx.lineWidth = 18;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(cx - 46, cy + 72);
+      ctx.lineTo(cx + 22, cy - 10);
+      ctx.stroke();
+
+      // Flame shape
+      ctx.fillStyle = "#f77f00";
+      ctx.beginPath();
+      ctx.moveTo(cx + 28, cy - 92);
+      ctx.quadraticCurveTo(cx + 82, cy - 30, cx + 46, cy + 12);
+      ctx.quadraticCurveTo(cx + 20, cy + 36, cx - 2, cy + 6);
+      ctx.quadraticCurveTo(cx - 18, cy - 34, cx + 28, cy - 92);
+      ctx.fill();
+      ctx.fillStyle = "#fcbf49";
+      ctx.beginPath();
+      ctx.ellipse(cx + 25, cy - 22, 17, 28, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Red prohibition ring & slash
+      ctx.strokeStyle = "#d62828";
+      ctx.lineWidth = 28;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 120, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - 86, cy - 86);
+      ctx.lineTo(cx + 86, cy + 86);
+      ctx.stroke();
+
+      // Footer warning text
+      ctx.fillStyle = "#141820";
+      ctx.font = "900 54px Impact, Arial Black, sans-serif";
+      ctx.fillText("DILARANG API", w / 2, 498);
+      ctx.fillStyle = "#b51d1d";
+      ctx.font = "800 33px Arial Black, sans-serif";
+      ctx.fillText("DEBU MUDAH MELEDAK", w / 2, 556);
+
+      // Steel border + corner rivets
+      ctx.strokeStyle = "#1a1e26";
+      ctx.lineWidth = 16;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      for (const [rx, ry] of [[36, 36], [w - 36, 36], [36, h - 36], [w - 36, h - 36]]) {
+        ctx.fillStyle = "#555e6e";
+        ctx.beginPath(); ctx.arc(rx, ry, 10, 0, Math.PI * 2); ctx.fill();
+      }
+    });
+
+    // Soft radial particle / dust mote texture
+    const softDotTex = createCanvasTex(128, 128, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.38, "rgba(248,246,240,0.75)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // Volumetric God-Ray Gradient Texture
+    const godRayTex = createCanvasTex(256, 512, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255, 236, 185, 0.42)");
+      g.addColorStop(0.45, "rgba(255, 230, 175, 0.16)");
+      g.addColorStop(1, "rgba(255, 225, 165, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      // Soft horizontal edge fade
+      ctx.globalCompositeOperation = "destination-in";
+      const hg = ctx.createLinearGradient(0, 0, w, 0);
+      hg.addColorStop(0, "rgba(0,0,0,0)");
+      hg.addColorStop(0.25, "rgba(0,0,0,1)");
+      hg.addColorStop(0.75, "rgba(0,0,0,1)");
+      hg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, w, h);
+    });
+
+    // =========================================================================
+    // 4. 2.5D HYBRID STICKMAN RIG (CanvasTexture + Silhouette Shadow Depth)
+    // =========================================================================
+    class Stickman25D {
+      constructor(opts) {
+        this.shirtColor = opts.shirtColor || "#2f80ed";
+        this.role = opts.role || "worker"; // 'mandor' | 'worker'
+        this.planeW = 1.75;
+        this.planeH = 2.625; // 512 x 768 ratio (2:3)
+
+        this.canvas = document.createElement("canvas");
+        this.canvas.width = 512;
+        this.canvas.height = 768;
+        this.ctx = this.canvas.getContext("2d");
+
+        this.texture = new THREE.CanvasTexture(this.canvas);
+        this.texture.colorSpace = THREE.SRGBColorSpace;
+        this.texture.anisotropy = maxAniso;
+
+        // Pivot exactly at feet (y = 0) so squash-and-stretch anchors to floor
+        const geo = new THREE.PlaneGeometry(this.planeW, this.planeH);
+        geo.translate(0, this.planeH / 2, 0);
+
+        this.material = new THREE.MeshStandardMaterial({
+          map: this.texture,
+          alphaTest: 0.5,
+          transparent: false, // opaque pass for clean depth & zero sorting artifacts
+          roughness: 0.86,
+          metalness: 0.04,
+          side: THREE.DoubleSide,
+        });
+
+        this.root = new THREE.Group();
+        this.bodyGroup = new THREE.Group();
+        this.root.add(this.bodyGroup);
+
+        this.mesh = new THREE.Mesh(geo, this.material);
+        this.mesh.castShadow = true;
+        this.mesh.receiveShadow = true;
+
+        // Critical: customDepthMaterial so shadow on 3D floor/walls is a crisp stickman silhouette!
+        this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({
+          depthPacking: THREE.RGBADepthPacking,
+          map: this.texture,
+          alphaTest: 0.5,
+        });
+
+        this.bodyGroup.add(this.mesh);
+
+        // 3D Hand Sockets mapped dynamically from 2D canvas endpoints
+        this.rightHandSocket = new THREE.Object3D();
+        this.leftHandSocket = new THREE.Object3D();
+        this.rightHandSocket.position.set(0.35, 1.2, 0.04);
+        this.leftHandSocket.position.set(-0.35, 1.2, 0.04);
+        this.bodyGroup.add(this.rightHandSocket, this.leftHandSocket);
+
+        this._lastSignature = "";
+        this.drawPose({
+          expr: "neutral",
+          walkPhase: 0,
+          walkAmp: 0,
+          leftArm: [-78, 95],
+          rightArm: [78, 95],
+          crouch: 0,
+          soot: false,
+          sweat: false,
+        });
+      }
+
+      canvasToLocal(px, py, zOffset = 0.05) {
+        const lx = (px / 512 - 0.5) * this.planeW;
+        const ly = (1 - py / 768) * this.planeH;
+        return new THREE.Vector3(lx, ly, zOffset);
+      }
+
+      drawPose(state) {
+        const sig = JSON.stringify(state);
+        if (sig === this._lastSignature) return;
+        this._lastSignature = sig;
+
+        const ctx = this.ctx;
+        ctx.clearRect(0, 0, 512, 768);
+
+        const cx = 256;
+        const crouchPx = (state.crouch || 0) * 85;
+        const hipY = 492 + crouchPx * 0.65;
+        const torsoTopY = 304 + crouchPx;
+        const headY = 204 + crouchPx;
+        const footY = 724;
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // 1. LEGS (Curved thick ink stickman lines)
+        const stride = Math.sin(state.walkPhase || 0) * (state.walkAmp || 0);
+        const liftL = Math.max(0, -Math.cos(state.walkPhase || 0)) * (state.walkAmp || 0) * 0.45;
+        const liftR = Math.max(0, Math.cos(state.walkPhase || 0)) * (state.walkAmp || 0) * 0.45;
+
+        const lFootX = cx - 40 - stride * 55;
+        const lFootY = footY - liftL * 52;
+        const rFootX = cx + 40 + stride * 55;
+        const rFootY = footY - liftR * 52;
+
+        ctx.strokeStyle = "#10131a";
+        ctx.lineWidth = 17;
+        // Left Leg
+        ctx.beginPath();
+        ctx.moveTo(cx - 24, hipY - 12);
+        ctx.quadraticCurveTo(cx - 46 - stride * 24, (hipY + lFootY) * 0.5 + crouchPx * 0.3, lFootX, lFootY);
+        ctx.stroke();
+
+        // Right Leg
+        ctx.beginPath();
+        ctx.moveTo(cx + 24, hipY - 12);
+        ctx.quadraticCurveTo(cx + 46 + stride * 24, (hipY + rFootY) * 0.5 + crouchPx * 0.3, rFootX, rFootY);
+        ctx.stroke();
+
+        // 2. BACK ARM (Left Arm)
+        const shY = torsoTopY + 36;
+        const lHandX = cx + state.leftArm[0];
+        const lHandY = shY + state.leftArm[1];
+        const lElbowX = cx - 54 + state.leftArm[0] * 0.38;
+        const lElbowY = shY + state.leftArm[1] * 0.55 + 18;
+
+        ctx.strokeStyle = "#10131a";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx - 44, shY);
+        ctx.quadraticCurveTo(lElbowX, lElbowY, lHandX, lHandY);
+        ctx.stroke();
+        // Round stickman fist nub
+        ctx.fillStyle = "#f8f9fa";
+        ctx.beginPath(); ctx.arc(lHandX, lHandY, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        // 3. CAPSULE / PILL TORSO
+        const pillW = 104;
+        const pillH = hipY - torsoTopY;
+        const pillR = pillW / 2;
+        ctx.fillStyle = this.shirtColor;
+        ctx.strokeStyle = "#10131a";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.roundRect(cx - pillW / 2, torsoTopY, pillW, pillH, pillR);
+        ctx.fill();
+        ctx.stroke();
+
+        // Role uniform details
+        if (this.role === "mandor") {
+          // Reflective safety vest stripes & dark tie
+          ctx.fillStyle = "#ffd60a";
+          ctx.fillRect(cx - pillW / 2 + 8, torsoTopY + pillH * 0.52, pillW - 16, 15);
+          ctx.fillRect(cx - pillW / 2 + 10, torsoTopY + pillH * 0.7, pillW - 20, 12);
+          ctx.fillStyle = "#1e2430";
+          ctx.beginPath();
+          ctx.moveTo(cx, torsoTopY + 18);
+          ctx.lineTo(cx + 12, torsoTopY + 76);
+          ctx.lineTo(cx, torsoTopY + 92);
+          ctx.lineTo(cx - 12, torsoTopY + 76);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          // Worker name tag & collar V
+          ctx.fillStyle = "#ffffff";
+          ctx.strokeStyle = "#10131a";
+          ctx.lineWidth = 4;
+          ctx.fillRect(cx + 10, torsoTopY + 46, 30, 20);
+          ctx.strokeRect(cx + 10, torsoTopY + 46, 30, 20);
+          ctx.fillStyle = "#e63946";
+          ctx.fillRect(cx + 14, torsoTopY + 51, 22, 5);
+        }
+
+        // 4. HEAD (Pure White Hand-Inked Circle)
+        const headR = 76;
+        ctx.fillStyle = state.soot ? "#cfd3dc" : "#f8f9fa";
+        ctx.strokeStyle = "#10131a";
+        ctx.lineWidth = 14;
+        ctx.beginPath();
+        ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Soot smudges on payoff explosion shot!
+        if (state.soot) {
+          ctx.fillStyle = "rgba(25, 26, 32, 0.55)";
+          ctx.beginPath(); ctx.ellipse(cx - 32, headY + 18, 24, 16, 0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 28, headY - 22, 20, 13, -0.4, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx + 10, torsoTopY + 75, 32, 22, 0.2, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 5. FACIAL EXPRESSIONS (Snappy State Swap)
+        this.drawExpression(ctx, cx, headY, state.expr || "neutral");
+
+        // Sweat drops for panic
+        if (state.sweat || state.expr === "panic") {
+          ctx.fillStyle = "#4cc9f0";
+          ctx.strokeStyle = "#10131a";
+          ctx.lineWidth = 4;
+          for (const [sx, sy] of [[cx - 88, headY - 34], [cx + 90, headY - 16]]) {
+            ctx.beginPath();
+            ctx.moveTo(sx, sy - 16);
+            ctx.quadraticCurveTo(sx + 13, sy + 6, sx, sy + 16);
+            ctx.quadraticCurveTo(sx - 13, sy + 6, sx, sy - 16);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // 6. 2D IDENTITY ACCESSORIES (Hardhat vs Spiky Jambul Hair)
+        if (this.role === "mandor") {
+          // Yellow Safety Hardhat
+          ctx.fillStyle = "#ffb703";
+          ctx.strokeStyle = "#10131a";
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          ctx.arc(cx, headY - 18, 78, Math.PI * 1.03, Math.PI * 1.97);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Brim
+          ctx.beginPath();
+          ctx.roundRect(cx - 94, headY - 30, 188, 22, 11);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Expressive Spiky Jambul Hair (frizzy if soot!)
+          ctx.fillStyle = "#141821";
+          ctx.beginPath();
+          if (state.soot) {
+            ctx.moveTo(cx - 50, headY - 62);
+            ctx.lineTo(cx - 66, headY - 115);
+            ctx.lineTo(cx - 24, headY - 82);
+            ctx.lineTo(cx - 6, headY - 128);
+            ctx.lineTo(cx + 18, headY - 82);
+            ctx.lineTo(cx + 56, headY - 116);
+            ctx.lineTo(cx + 46, headY - 62);
+          } else {
+            ctx.moveTo(cx - 34, headY - 68);
+            ctx.quadraticCurveTo(cx - 48, headY - 116, cx - 10, headY - 96);
+            ctx.quadraticCurveTo(cx + 8, headY - 132, cx + 26, headY - 92);
+            ctx.quadraticCurveTo(cx + 62, headY - 112, cx + 42, headY - 64);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // 7. FRONT ARM (Right Arm)
+        const rHandX = cx + state.rightArm[0];
+        const rHandY = shY + state.rightArm[1];
+        const rElbowX = cx + 52 + state.rightArm[0] * 0.35;
+        const rElbowY = shY + state.rightArm[1] * 0.55 + 16;
+
+        ctx.strokeStyle = "#10131a";
+        ctx.lineWidth = 16;
+        ctx.beginPath();
+        ctx.moveTo(cx + 44, shY);
+        ctx.quadraticCurveTo(rElbowX, rElbowY, rHandX, rHandY);
+        ctx.stroke();
+        ctx.fillStyle = "#f8f9fa";
+        ctx.beginPath(); ctx.arc(rHandX, rHandY, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 7; ctx.stroke();
+
+        // Sync 3D sockets to drawn hands!
+        this.leftHandSocket.position.copy(this.canvasToLocal(lHandX, lHandY, 0.05));
+        this.rightHandSocket.position.copy(this.canvasToLocal(rHandX, rHandY, 0.06));
+
+        this.texture.needsUpdate = true;
+      }
+
+      drawExpression(ctx, cx, hy, expr) {
+        ctx.fillStyle = "#10131a";
+        ctx.strokeStyle = "#10131a";
+
+        if (expr === "smirk") {
+          // Cocky half-lidded eyes + diagonal smirk
+          ctx.beginPath(); ctx.arc(cx - 24, hy - 6, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 26, hy - 6, 9, 0, Math.PI * 2); ctx.fill();
+          // Cocky eyebrows
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(cx - 40, hy - 22); ctx.lineTo(cx - 10, hy - 18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 10, hy - 20); ctx.lineTo(cx + 42, hy - 32); ctx.stroke();
+          // Smirk mouth
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(cx - 18, hy + 28);
+          ctx.quadraticCurveTo(cx + 16, hy + 34, cx + 34, hy + 14);
+          ctx.stroke();
+        } else if (expr === "angry") {
+          // Sharp V eyebrows + stern mouth
+          ctx.beginPath(); ctx.arc(cx - 24, hy - 2, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 24, hy - 2, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(cx - 44, hy - 28); ctx.lineTo(cx - 8, hy - 12); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 44, hy - 28); ctx.lineTo(cx + 8, hy - 12); ctx.stroke();
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(cx - 22, hy + 32);
+          ctx.quadraticCurveTo(cx, hy + 18, cx + 22, hy + 32);
+          ctx.stroke();
+        } else if (expr === "panic") {
+          // Asymmetric wide terrified eyes + open gasp mouth
+          ctx.fillStyle = "#ffffff";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(cx - 25, hy - 8, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 26, hy - 8, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#10131a";
+          ctx.beginPath(); ctx.arc(cx - 23, hy - 8, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 24, hy - 8, 4.5, 0, Math.PI * 2); ctx.fill();
+          // Gasp mouth
+          ctx.fillStyle = "#2b0d12";
+          ctx.beginPath();
+          ctx.ellipse(cx + 2, hy + 32, 20, 24, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (expr === "shock" || expr === "deadpan") {
+          // Comedic blank dot eyes + flat horizontal line mouth
+          ctx.beginPath(); ctx.arc(cx - 24, hy - 6, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 24, hy - 6, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(cx - 24, hy + 28); ctx.lineTo(cx + 24, hy + 28); ctx.stroke();
+        } else {
+          // Neutral focused
+          ctx.beginPath(); ctx.arc(cx - 24, hy - 6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx + 24, hy - 6, 8.5, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, hy + 26);
+          ctx.quadraticCurveTo(cx, hy + 32, cx + 16, hy + 26);
+          ctx.stroke();
+        }
+      }
+
+      faceCamera(camPos) {
+        const dx = camPos.x - this.root.position.x;
+        const dz = camPos.z - this.root.position.z;
+        this.root.rotation.y = Math.atan2(dx, dz);
+      }
+    }
+
+    // =========================================================================
+    // 5. LIGHTING RIG (Persistent Lights — Zero Runtime Shader Recompiles!)
+    // =========================================================================
+    const hemiLight = new THREE.HemisphereLight(0xffe6b8, 0x2f3e63, 0.7);
+    scene.add(hemiLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffe0a3, 2.8);
+    dirLight.position.set(6, 11, 5);
+    dirLight.target.position.set(0, 1.2, 0);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -9;
+    dirLight.shadow.camera.right = 9;
+    dirLight.shadow.camera.top = 9;
+    dirLight.shadow.camera.bottom = -9;
+    dirLight.shadow.camera.near = 1;
+    dirLight.shadow.camera.far = 32;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.00015;
+    dirLight.shadow.radius = 2.2;
+    scene.add(dirLight, dirLight.target);
+
+    // Physical Candela PointLights (modulated per shot)
+    const accentLightA = new THREE.PointLight(0xffb86b, 110, 18, 2); // Warehouse lamp / Macro core / Explosion flash
+    accentLightA.position.set(0, 4.8, 0);
+    scene.add(accentLightA);
+
+    const accentLightB = new THREE.PointLight(0xff771c, 0, 14, 2); // Lighter flame / Chain reaction / Secondary blast
+    accentLightB.position.set(0, 1.3, 1);
+    scene.add(accentLightB);
+
+    // =========================================================================
+    // 6. STAGE 1: GUDANG TEPUNG (WAREHOUSE SET + PROPS + CHARACTERS)
+    // =========================================================================
+    const warehouseGroup = new THREE.Group();
+    scene.add(warehouseGroup);
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88, metalness: 0.05 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.84, metalness: 0.08 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.85, metalness: 0.05 });
+    const steelMat = new THREE.MeshStandardMaterial({ map: metalTex, roughness: 0.48, metalness: 0.58 });
+    const sackMat = new THREE.MeshStandardMaterial({ map: sackTex, roughness: 0.9, metalness: 0.02 });
+
+    // Floor & Walls
+    const whFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), floorMat);
+    whFloor.rotation.x = -Math.PI / 2;
+    whFloor.receiveShadow = true;
+    warehouseGroup.add(whFloor);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(18, 9, 0.5), wallMat);
+    backWall.position.set(0, 4.5, -4.5);
+    backWall.receiveShadow = true;
+    warehouseGroup.add(backWall);
+
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 9, 16), wallMat);
+    leftWall.position.set(-7.5, 4.5, 1);
+    leftWall.receiveShadow = true;
+    warehouseGroup.add(leftWall);
+
+    // Steel I-Beam Columns
+    for (const x of [-4.2, 0.0, 4.2]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.42, 9, 0.42), steelMat);
+      col.position.set(x, 4.5, -4.15);
+      col.castShadow = true;
+      col.receiveShadow = true;
+      warehouseGroup.add(col);
+    }
+
+    // High Clerestory Factory Windows (Emissive Day/Night Sky Panes)
+    const windowGlassMat = new THREE.MeshBasicMaterial({ color: 0xfff0c4 });
+    for (const wx of [-2.1, 2.1]) {
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 0.56), steelMat);
+      frame.position.set(wx, 6.7, -4.48);
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.2), windowGlassMat);
+      pane.position.set(wx, 6.7, -4.18);
+      warehouseGroup.add(frame, pane);
+    }
+
+    // Volumetric God-Ray Shafts from Clerestory Windows
+    const godRayMat = new THREE.MeshBasicMaterial({
+      map: godRayTex,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const godRaysGroup = new THREE.Group();
+    for (const wx of [-2.1, 2.1]) {
+      const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 7.6), godRayMat);
+      shaft.position.set(wx - 0.85, 3.5, -1.8);
+      shaft.rotation.x = 0.36;
+      shaft.rotation.z = -0.22;
+      const shaftCross = shaft.clone();
+      shaftCross.rotation.y = Math.PI * 0.32;
+      godRaysGroup.add(shaft, shaftCross);
+    }
+    warehouseGroup.add(godRaysGroup);
+
+    // Overhead Industrial Pendant Lamp
+    const lampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8), steelMat);
+    lampCord.position.set(0.2, 6.4, 0.2);
+    const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.42, 16, 1, true), steelMat);
+    lampShade.position.set(0.2, 5.15, 0.2);
+    const lampBulbMat = new THREE.MeshStandardMaterial({
+      color: 0xffe4a0,
+      emissive: 0xffb347,
+      emissiveIntensity: 2.0,
+    });
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), lampBulbMat);
+    lampBulb.position.set(0.2, 4.98, 0.2);
+    warehouseGroup.add(lampCord, lampShade, lampBulb);
+
+    // Bold Warning Sign ("DILARANG API") mounted on center steel column
+    const signMat = new THREE.MeshStandardMaterial({
+      map: warningSignTex,
+      roughness: 0.55,
+      metalness: 0.15,
+    });
+    const warningSignBoard = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.52, 0.07), signMat);
+    warningSignBoard.position.set(0.0, 2.35, -3.88);
+    warningSignBoard.castShadow = true;
+    warningSignBoard.receiveShadow = true;
+    warehouseGroup.add(warningSignBoard);
+
+    // Helper to build stacked pallets of 50KG flour sacks
+    function createFlourSackMesh() {
+      const geo = new THREE.BoxGeometry(0.86, 0.34, 0.58, 3, 2, 3);
+      // Slight pillow bulge so sacks feel stuffed and organic
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const bulge = 1 + 0.14 * (1 - (vy * vy) / (0.17 * 0.17));
+        pos.setXYZ(i, vx * bulge, vy, vz * bulge);
+      }
+      geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, sackMat);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    function createPalletStack(x, z, layers = 4) {
+      const g = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.16, 1.4), woodMat);
+      base.position.y = 0.08;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      g.add(base);
+      for (let l = 0; l < layers; l++) {
+        for (const ox of [-0.46, 0.46]) {
+          const s = createFlourSackMesh();
+          s.position.set(ox, 0.33 + l * 0.32, (l % 2 === 0 ? -0.05 : 0.05));
+          s.rotation.y = (l % 2) * 0.08 - 0.04;
+          g.add(s);
+        }
+      }
+      g.position.set(x, 0, z);
+      return g;
+    }
+
+    warehouseGroup.add(createPalletStack(-2.8, -2.6, 5));
+    warehouseGroup.add(createPalletStack(2.9, -2.5, 4));
+    warehouseGroup.add(createPalletStack(-4.8, 0.4, 3));
+
+    // Small wooden table with harmless white flour mound (for Hook Shot 3 contrast)
+    const demoTable = new THREE.Group();
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.1, 0.8), woodMat);
+    tableTop.position.y = 1.0;
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    demoTable.add(tableTop);
+    for (const [lx, lz] of [[-0.52, -0.3], [0.52, -0.3], [-0.52, 0.3], [0.52, 0.3]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.0, 0.1), woodMat);
+      leg.position.set(lx, 0.5, lz);
+      leg.castShadow = true;
+      demoTable.add(leg);
+    }
+    const flourPileMat = new THREE.MeshStandardMaterial({ color: 0xf7f5ef, roughness: 0.95 });
+    const tableFlourMound = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.24, 18), flourPileMat);
+    tableFlourMound.position.set(0, 1.16, 0);
+    demoTable.add(tableFlourMound);
+    demoTable.position.set(1.95, 0, -1.35);
+    warehouseGroup.add(demoTable);
+
+    // Stray Steel Pipe on floor (hazard that trips Pekerja Baru in Shot 5!)
+    const hazardPipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.075, 1.5, 14),
+      new THREE.MeshStandardMaterial({ color: 0x7d8597, roughness: 0.4, metalness: 0.7 })
+    );
+    hazardPipe.rotation.z = Math.PI / 2;
+    hazardPipe.rotation.y = 0.35;
+    hazardPipe.position.set(0.25, 0.075, 0.55);
+    hazardPipe.castShadow = true;
+    warehouseGroup.add(hazardPipe);
+
+    // Characters (Mandor & Pekerja Baru)
+    const mandor = new Stickman25D({ role: "mandor", shirtColor: "#d97706" });
+    const worker = new Stickman25D({ role: "worker", shirtColor: "#2563eb" });
+    warehouseGroup.add(mandor.root, worker.root);
+
+    // Dynamic 3D Props: Carried/Dropped Flour Sack, Brass Key, Pocket Lighter + Flame!
+    const carriedSack = createFlourSackMesh();
+    warehouseGroup.add(carriedSack);
+
+    // Burst flour spill mound on floor after crash
+    const spillMound = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.28, 20), flourPileMat);
+    spillMound.position.set(0.55, 0.12, 0.85);
+    spillMound.receiveShadow = true;
+    warehouseGroup.add(spillMound);
+
+    // Dropped Brass Key
+    const keyGroup = new THREE.Group();
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      roughness: 0.28,
+      metalness: 0.85,
+      emissive: 0x6b4e00,
+      emissiveIntensity: 0.35,
+    });
+    const keyBow = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.024, 10, 18), brassMat);
+    const keyStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.2, 8), brassMat);
+    keyStem.rotation.z = Math.PI / 2;
+    keyStem.position.x = 0.16;
+    const keyTooth = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.06, 0.02), brassMat);
+    keyTooth.position.set(0.22, -0.03, 0);
+    keyGroup.add(keyBow, keyStem, keyTooth);
+    warehouseGroup.add(keyGroup);
+
+    // Metallic Pocket Lighter + 3D Ignited Flame + Flint Sparks
+    const lighterGroup = new THREE.Group();
+    const lighterBody = new THREE.Mesh(
+      new THREE.BoxGeometry(0.11, 0.2, 0.06),
+      new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.35, metalness: 0.3 })
+    );
+    const lighterGuard = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.07, 0.056),
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 })
+    );
+    lighterGuard.position.y = 0.13;
+    lighterGroup.add(lighterBody, lighterGuard);
+
+    // 3D Layered Teardrop Flame
+    const flameGroup = new THREE.Group();
+    flameGroup.position.set(0, 0.25, 0);
+    const outerFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.065, 0.24, 14),
+      new THREE.MeshBasicMaterial({
+        color: 0xff6b00,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    const innerFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.036, 0.15, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xfff3b0,
+        transparent: true,
+        opacity: 0.98,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    innerFlame.position.y = -0.03;
+    flameGroup.add(outerFlame, innerFlame);
+    lighterGroup.add(flameGroup);
+    warehouseGroup.add(lighterGroup);
+
+    // Flint sparks mesh pool (6 tiny glowing spheres)
+    const flintSparks = [];
+    const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffe066 });
+    for (let i = 0; i < 8; i++) {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.016, 6, 6), sparkMat);
+      sp.visible = false;
+      warehouseGroup.add(sp);
+      flintSparks.push(sp);
+    }
+
+    // =========================================================================
+    // 7. WAREHOUSE FLOUR DUST CLOUD & AMBIENT MOTES (Deterministic Particles)
+    // =========================================================================
+    const DUST_COUNT = 650;
+    const dustSeeds = [];
+    {
+      const rng = mulberry32(808);
+      for (let i = 0; i < DUST_COUNT; i++) {
+        dustSeeds.push({
+          angle: rng() * Math.PI * 2,
+          rad: Math.pow(rng(), 0.55) * 4.8,
+          height: rng() * 4.5,
+          speed: lerp(0.4, 1.5, rng()),
+          phase: rng() * Math.PI * 2,
+          ax: lerp(-4.5, 4.5, rng()),
+          ay: lerp(0.2, 5.8, rng()),
+          az: lerp(-3.5, 3.5, rng()),
+        });
+      }
+    }
+    const dustPositions = new Float32Array(DUST_COUNT * 3);
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPositions, 3));
+    const dustMat = new THREE.PointsMaterial({
+      map: softDotTex,
+      color: 0xf8f6f0,
+      size: 0.22,
+      sizeAttenuation: true,
+      transparent: true,
+      opacity: 0.6,
+      depthWrite: false,
+      blending: THREE.NormalBlending,
+    });
+    const dustPoints = new THREE.Points(dustGeo, dustMat);
+    dustPoints.frustumCulled = false;
+    warehouseGroup.add(dustPoints);
+
+    // Volumetric Puff Billows on Sack Impact
+    const puffMeshes = [];
+    const puffMat = new THREE.MeshStandardMaterial({
+      color: 0xf4f1ea,
+      roughness: 0.95,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    for (let i = 0; i < 14; i++) {
+      const pm = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), puffMat);
+      warehouseGroup.add(pm);
+      puffMeshes.push(pm);
+    }
+
+    // =========================================================================
+    // 8. STAGE 2: RUANG MAKRO & 3D CUTAWAY SAINS (24s – 36s)
+    // =========================================================================
+    const macroGroup = new THREE.Group();
+    macroGroup.visible = false;
+    scene.add(macroGroup);
+
+    // Cutaway Comparison Pedestal (Left: "MENUMPUK" vs Right: "MELAYANG") for Shot 10 (24.0 - 27.2s)
+    const cutawayBox = new THREE.Group();
+    macroGroup.add(cutawayBox);
+
+    function makeLabelTex(title, sub, borderCol) {
+      return createCanvasTex(512, 160, (ctx, w, h) => {
+        ctx.fillStyle = "#0e1525";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 10;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 50px Impact, Arial Black, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(title, w / 2, 74);
+        ctx.fillStyle = borderCol;
+        ctx.font = "800 30px Arial, sans-serif";
+        ctx.fillText(sub, w / 2, 124);
+      });
+    }
+
+    // Left Chamber: Dense Flour Mound Cross-Section (Oxygen blocked outside!)
+    const leftChamber = new THREE.Group();
+    leftChamber.position.set(-2.2, 0, 0);
+    const trayMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(2.6, 0.25, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0x263248, roughness: 0.7 })
+    );
+    trayMesh.position.y = -0.8;
+    // Sliced cross-section mound (half-cone look using cylinder/lathe or squashed dome)
+    const denseMound = new THREE.Mesh(
+      new THREE.SphereGeometry(1.05, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      new THREE.MeshStandardMaterial({ color: 0xede7d9, roughness: 0.94 })
+    );
+    denseMound.position.y = -0.68;
+    // Flat front cross-section interior showing packed core without O2
+    const moundCrossPlate = new THREE.Mesh(
+      new THREE.CircleGeometry(1.04, 24, 0, Math.PI),
+      new THREE.MeshStandardMaterial({ color: 0xd8ceb8, roughness: 0.95 })
+    );
+    moundCrossPlate.position.set(0, -0.68, 0.02);
+    const lblPile = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.3, 0.72),
+      new THREE.MeshBasicMaterial({ map: makeLabelTex("MENUMPUK", "O₂ HANYA DI LUAR", "#94a3b8") })
+    );
+    lblPile.position.set(0, 1.35, 0);
+    // Tiny dying ember on top of dense pile
+    const fizzleEmberMat = new THREE.MeshBasicMaterial({ color: 0xff6b00 });
+    const fizzleEmber = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), fizzleEmberMat);
+    fizzleEmber.position.set(0, 0.42, 0.15);
+    leftChamber.add(trayMesh, denseMound, moundCrossPlate, lblPile, fizzleEmber);
+
+    // Outer O2 molecules bouncing off dense pile exterior only
+    const pileO2List = [];
+    const o2Mat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      emissive: 0x0284c7,
+      emissiveIntensity: 1.1,
+      roughness: 0.25,
+    });
+    function createO2Molecule(scale = 1) {
+      const g = new THREE.Group();
+      const a = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 12, 10), o2Mat);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.085 * scale, 12, 10), o2Mat);
+      a.position.x = -0.065 * scale;
+      b.position.x = 0.065 * scale;
+      g.add(a, b);
+      return g;
+    }
+    for (let i = 0; i < 8; i++) {
+      const m = createO2Molecule(0.9);
+      leftChamber.add(m);
+      pileO2List.push(m);
+    }
+    cutawayBox.add(leftChamber);
+
+    // Divider wall between chambers
+    const cutawayDivider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.08, 3.2, 1.8),
+      new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x1e293b })
+    );
+    cutawayDivider.position.set(0, 0.3, 0);
+    cutawayBox.add(cutawayDivider);
+
+    // Right Chamber Label ("MELAYANG — DIKELILINGI O₂!")
+    const lblAirborne = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.4, 0.75),
+      new THREE.MeshBasicMaterial({ map: makeLabelTex("MELAYANG", "PENUH OKSIGEN (O₂)!", "#38bdf8") })
+    );
+    lblAirborne.position.set(2.3, 1.35, 0);
+    cutawayBox.add(lblAirborne);
+
+    // Macro Airborne Flour Granules Field (Hero Grain at (2.3, 0.0, 0) + 54 Surrounding Grains for Chain Reaction!)
+    const grainGeo = new THREE.IcosahedronGeometry(0.28, 1);
+    {
+      // Displace vertices slightly so each flour granule looks like an organic starch crystal
+      const p = grainGeo.attributes.position;
+      const rng = mulberry32(909);
+      for (let i = 0; i < p.count; i++) {
+        const v = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
+        v.multiplyScalar(lerp(0.88, 1.14, rng()));
+        p.setXYZ(i, v.x, v.y, v.z);
+      }
+      grainGeo.computeVertexNormals();
+    }
+
+    const macroGrains = [];
+    const HERO_POS = new THREE.Vector3(2.3, 0.0, 0.0);
+    {
+      const rng = mulberry32(1212);
+      for (let i = 0; i < 55; i++) {
+        const isHero = i === 0;
+        let basePos;
+        if (isHero) {
+          basePos = HERO_POS.clone();
+        } else {
+          // Concentric 3D shells around HERO_POS so chain reaction radiates outward cleanly!
+          const shellRadius = 0.75 + Math.pow(i / 54, 0.75) * 3.9;
+          const theta = rng() * Math.PI * 2;
+          const phi = Math.acos(lerp(-0.85, 0.85, rng()));
+          basePos = new THREE.Vector3(
+            HERO_POS.x + shellRadius * Math.sin(phi) * Math.cos(theta),
+            HERO_POS.y + shellRadius * Math.cos(phi) * 0.85,
+            HERO_POS.z + shellRadius * Math.sin(phi) * Math.sin(theta)
+          );
+        }
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xf6efe0,
+          roughness: 0.72,
+          metalness: 0.05,
+          emissive: new THREE.Color(0x000000),
+          emissiveIntensity: 0,
+        });
+        const mesh = new THREE.Mesh(grainGeo, mat);
+        const scale = isHero ? 1.38 : lerp(0.55, 0.95, rng());
+        mesh.scale.setScalar(scale);
+
+        // Orbiting O2 halo molecules around hero & near grains
+        const o2Orbiters = [];
+        const o2Count = isHero ? 10 : (i < 16 ? 3 : 0);
+        for (let k = 0; k < o2Count; k++) {
+          const mol = createO2Molecule(isHero ? 1.05 : 0.72);
+          macroGroup.add(mol);
+          o2Orbiters.push({
+            mesh: mol,
+            orbitR: isHero ? lerp(0.56, 0.78, (k % 3) / 2) : 0.36,
+            angle0: (k / Math.max(1, o2Count)) * Math.PI * 2,
+            tilt: (k % 2 === 0 ? 1 : -1) * (0.35 + (k % 3) * 0.28),
+            speed: lerp(1.1, 1.9, (k % 4) / 3),
+          });
+        }
+
+        // Orbit ring indicator on Hero Grain
+        if (isHero) {
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.35,
+            side: THREE.DoubleSide,
+          });
+          const r1 = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.65, 40), ringMat);
+          r1.rotation.x = 0.6;
+          const r2 = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.75, 40), ringMat);
+          r2.rotation.y = 0.8;
+          r2.rotation.x = -0.5;
+          mesh.add(r1, r2);
+        }
+
+        macroGroup.add(mesh);
+        const distFromHero = basePos.distanceTo(HERO_POS);
+        macroGrains.push({
+          mesh,
+          mat,
+          basePos,
+          baseScale: scale,
+          distFromHero,
+          // Ignition delay proportional to distance from Hero Grain (starts at t = 31.3s!)
+          igniteTime: 31.3 + distFromHero * 0.88,
+          o2Orbiters,
+        });
+      }
+    }
+
+    // Chain-reaction plasma bridge beams connecting nearby grains!
+    const chainBeams = [];
+    const beamMatBase = new THREE.MeshBasicMaterial({
+      color: 0xffae00,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    for (let i = 1; i < macroGrains.length; i++) {
+      // Connect each grain to its nearest closer-to-hero neighbor
+      let bestParent = 0;
+      let bestD = Infinity;
+      for (let j = 0; j < i; j++) {
+        if (macroGrains[j].distFromHero < macroGrains[i].distFromHero) {
+          const d = macroGrains[i].basePos.distanceTo(macroGrains[j].basePos);
+          if (d < bestD) {
+            bestD = d;
+            bestParent = j;
+          }
+        }
+      }
+      const pA = macroGrains[bestParent].basePos;
+      const pB = macroGrains[i].basePos;
+      const dir = new THREE.Vector3().subVectors(pB, pA);
+      const len = dir.length();
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, len, 6), beamMatBase.clone());
+      cyl.position.copy(pA).addScaledVector(dir, 0.5);
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      macroGroup.add(cyl);
+      chainBeams.push({
+        mesh: cyl,
+        startT: macroGrains[bestParent].igniteTime,
+        endT: macroGrains[i].igniteTime,
+      });
+    }
+
+    // Macro Shockwave Sphere
+    const macroShockMat = new THREE.MeshBasicMaterial({
+      color: 0xff9e2c,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const macroShockSphere = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), macroShockMat);
+    macroShockSphere.position.copy(HERO_POS);
+    macroGroup.add(macroShockSphere);
+
+    // =========================================================================
+    // 9. STAGE 3: EKSTERIOR PABRIK MALAM & LEDAKAN ATAP (36s – 45s)
+    // =========================================================================
+    const exteriorGroup = new THREE.Group();
+    exteriorGroup.visible = false;
+    scene.add(exteriorGroup);
+
+    // Exterior Night Ground
+    const extGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(50, 40),
+      new THREE.MeshStandardMaterial({ map: floorTex, color: 0x5c667a, roughness: 0.9 })
+    );
+    extGround.rotation.x = -Math.PI / 2;
+    extGround.receiveShadow = true;
+    exteriorGroup.add(extGround);
+
+    // Main Brick Factory Building Shell (open top so roof panels blow off cleanly!)
+    const factoryShell = new THREE.Group();
+    factoryShell.position.set(0, 0, -4.5);
+    exteriorGroup.add(factoryShell);
+
+    const fFront = new THREE.Mesh(new THREE.BoxGeometry(7.6, 4.4, 0.45), wallMat);
+    fFront.position.set(0, 2.2, 2.2);
+    fFront.castShadow = true;
+    fFront.receiveShadow = true;
+    const fBack = fFront.clone();
+    fBack.position.z = -2.2;
+    const fLeft = new THREE.Mesh(new THREE.BoxGeometry(0.45, 4.4, 4.4), wallMat);
+    fLeft.position.set(-3.6, 2.2, 0);
+    fLeft.castShadow = true;
+    const fRight = fLeft.clone();
+    fRight.position.x = 3.6;
+    factoryShell.add(fFront, fBack, fLeft, fRight);
+
+    // Factory Rolling Steel Door & Glowing Windows (flash blinding orange on blast!)
+    const extDoor = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.3, 0.52), steelMat);
+    extDoor.position.set(0, 1.15, 2.2);
+    factoryShell.add(extDoor);
+
+    const extWinMat = new THREE.MeshBasicMaterial({ color: 0x2c4268 });
+    for (const wx of [-2.3, -0.8, 0.8, 2.3]) {
+      const wMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.85, 0.54), extWinMat);
+      wMesh.position.set(wx, 3.25, 2.2);
+      factoryShell.add(wMesh);
+    }
+
+    // Tall Industrial Flour Silo beside Factory
+    const siloMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 6.2, 20), steelMat);
+    siloMesh.position.set(-5.1, 3.1, -4.8);
+    siloMesh.castShadow = true;
+    siloMesh.receiveShadow = true;
+    const siloDome = new THREE.Mesh(
+      new THREE.SphereGeometry(1.35, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2),
+      steelMat
+    );
+    siloDome.position.set(-5.1, 6.2, -4.8);
+    exteriorGroup.add(siloMesh, siloDome);
+
+    // Detachable Corrugated Roof Panels & Steel Trusses (Rocket into the sky at t = 36.4s!)
+    const roofPieces = [];
+    {
+      const rng = mulberry32(3434);
+      for (let i = 0; i < 8; i++) {
+        const col = i % 4;
+        const row = Math.floor(i / 4);
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.16, 2.5), steelMat);
+        const homePos = new THREE.Vector3(
+          -2.85 + col * 1.9,
+          4.55 + (row === 0 ? 0.15 : 0.15),
+          -4.5 + (row === 0 ? 1.15 : -1.15)
+        );
+        const homeRot = new THREE.Euler(row === 0 ? 0.24 : -0.24, 0, 0);
+        roofPieces.push({
+          mesh: panel,
+          homePos,
+          homeRot,
+          vel: new THREE.Vector3(
+            (col - 1.5) * 2.6 + lerp(-0.8, 0.8, rng()),
+            lerp(11.5, 16.5, rng()),
+            (row === 0 ? 2.1 : -2.1) + lerp(-1.0, 1.0, rng())
+          ),
+          spin: new THREE.Vector3(
+            lerp(-4.5, 4.5, rng()),
+            lerp(-3.0, 3.0, rng()),
+            lerp(-5.0, 5.0, rng())
+          ),
+        });
+        panel.castShadow = true;
+        exteriorGroup.add(panel);
+      }
+    }
+
+    // Volumetric Fireball Plume + White Flour Blast Cloud + Shockwave Ring
+    const fireballGroup = new THREE.Group();
+    fireballGroup.position.set(0, 4.2, -4.5);
+    exteriorGroup.add(fireballGroup);
+
+    const fireSpheres = [];
+    {
+      const rng = mulberry32(5656);
+      const cols = [0xfff3b0, 0xff9f1c, 0xff5400, 0xd9480f, 0xf8f9fa];
+      for (let i = 0; i < 18; i++) {
+        const isSmoke = i >= 11;
+        const mat = new THREE.MeshBasicMaterial({
+          color: cols[i % cols.length],
+          transparent: true,
+          opacity: 0,
+          blending: isSmoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+          depthWrite: false,
+        });
+        const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(lerp(0.75, 1.55, rng()), 2), mat);
+        fireballGroup.add(sp);
+        fireSpheres.push({
+          mesh: sp,
+          mat,
+          isSmoke,
+          dir: new THREE.Vector3(lerp(-1, 1, rng()), lerp(0.35, 1.45, rng()), lerp(-0.9, 0.9, rng())),
+          scaleSpeed: lerp(1.4, 2.8, rng()),
+        });
+      }
+    }
+
+    const blastRingMat = new THREE.MeshBasicMaterial({
+      color: 0xffb703,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    const blastRing = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.45, 40), blastRingMat);
+    blastRing.rotation.x = -Math.PI / 2;
+    blastRing.position.set(0, 4.5, -4.5);
+    exteriorGroup.add(blastRing);
+
+    // Payoff Foreground Props (Shot 14: 40.5s - 45.0s): Landed Charred Sign + Soot-covered Worker & Mandor!
+    const landedSign = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.32, 0.07), signMat);
+    landedSign.castShadow = true;
+    exteriorGroup.add(landedSign);
+
+    const extWorker = new Stickman25D({ role: "worker", shirtColor: "#1d4ed8" });
+    const extMandor = new Stickman25D({ role: "mandor", shirtColor: "#d97706" });
+    exteriorGroup.add(extWorker.root, extMandor.root);
+
+    // =========================================================================
+    // 10. SUBTITLE TIMELINE & CHAPTER METADATA (1–3 Kata / Beat)
+    // =========================================================================
+    const SUBTITLES = [
+      { s: 0.0, e: 1.8, html: 'PEKERJA BARU INI' },
+      { s: 1.8, e: 3.6, html: '<span class="hl-y">MENERTAWAKAN</span> ATURAN' },
+      { s: 3.6, e: 5.3, html: 'LARANGAN <span class="hl-r">KOREK API</span>' },
+      { s: 5.3, e: 7.0, html: 'DI PABRIK TEPUNG.' },
+
+      { s: 7.0, e: 9.2, html: 'MALAMNYA, IA MEMBAWA' },
+      { s: 9.2, e: 11.1, html: '<span class="hl-y">SEKARUNG TEPUNG...</span>' },
+      { s: 11.1, e: 13.4, html: 'TERSANDUNG & <span class="hl-r">JATUH!</span>' },
+      { s: 13.4, e: 16.0, html: 'DEBUNYA <span class="hl-y">MEMENUHI RUANGAN.</span>' },
+
+      { s: 16.0, e: 18.6, html: 'MENCARI <span class="hl-y">KUNCI JATUH</span>' },
+      { s: 18.6, e: 21.3, html: 'DI TENGAH KEGELAPAN...' },
+      { s: 21.3, e: 24.0, html: 'IA MENYALAKAN <span class="hl-r">PEMANTIK API!</span>' },
+
+      { s: 24.0, e: 26.8, html: 'TEPUNG MENUMPUK? <span class="hl-y">AMAN.</span>' },
+      { s: 26.8, e: 29.4, html: 'TAPI SAAT <span class="hl-y">MELAYANG...</span>' },
+      { s: 29.4, e: 32.0, html: 'DIKELILINGI <span class="hl-b">OKSIGEN (O₂)</span>' },
+      { s: 32.0, e: 36.0, html: 'MEMICU <span class="hl-r">REAKSI BERANTAI!</span>' },
+
+      { s: 36.0, e: 39.0, html: 'SATU <span class="hl-y">PERCIKAN KECIL...</span>' },
+      { s: 39.0, e: 42.0, html: 'LANGSUNG <span class="hl-r">MELEDAKKAN</span>' },
+      { s: 42.0, e: 45.01, html: 'SELURUH <span class="hl-r">ATAP PABRIK!</span>' },
+    ];
+
+    const SHOTS = [
+      { id: 1, s: 0.0, e: 2.5, chapter: "BABAK 1 • HOOK", dot: "#ff9f1c" },
+      { id: 2, s: 2.5, e: 4.8, chapter: "BABAK 1 • HOOK", dot: "#ff9f1c" },
+      { id: 3, s: 4.8, e: 7.0, chapter: "BABAK 1 • HOOK", dot: "#ff9f1c" },
+      { id: 4, s: 7.0, e: 10.2, chapter: "BABAK 2 • ESKALASI", dot: "#60a5fa" },
+      { id: 5, s: 10.2, e: 12.8, chapter: "BABAK 2 • ESKALASI", dot: "#60a5fa" },
+      { id: 6, s: 12.8, e: 16.0, chapter: "BABAK 2 • ESKALASI", dot: "#60a5fa" },
+      { id: 7, s: 16.0, e: 18.8, chapter: "BABAK 3 • KRISIS", dot: "#f97316" },
+      { id: 8, s: 18.8, e: 21.3, chapter: "BABAK 3 • KRISIS", dot: "#f97316" },
+      { id: 9, s: 21.3, e: 24.0, chapter: "BABAK 3 • KRISIS", dot: "#ef4444" },
+      { id: 10, s: 24.0, e: 27.2, chapter: "BABAK 4 • MEKANISME", dot: "#38bdf8" },
+      { id: 11, s: 27.2, e: 31.2, chapter: "BABAK 4 • MEKANISME", dot: "#38bdf8" },
+      { id: 12, s: 31.2, e: 36.0, chapter: "BABAK 4 • REAKSI BERANTAI", dot: "#ff5436" },
+      { id: 13, s: 36.0, e: 40.5, chapter: "BABAK 5 • PAYOFF", dot: "#ff4d4f" },
+      { id: 14, s: 40.5, e: 45.01, chapter: "BABAK 5 • PAYOFF", dot: "#ffd60a" },
+    ];
+
+    // =========================================================================
+    // 11. PROCEDURAL WEB AUDIO SFX & EDGE-TTS MP3 VOICEOVER PLAYER
+    // =========================================================================
+    const VOICEOVER_CUES = [
+      { id: "act1", t: 0.12, end: 6.95 },
+      { id: "act2", t: 7.15, end: 15.95 },
+      { id: "act3", t: 16.15, end: 23.95 },
+      { id: "act4", t: 24.15, end: 35.95 },
+      { id: "act5", t: 36.15, end: 44.95 },
+    ];
+
+    class VoiceoverNarrator {
+      constructor() {
+        // Modes: 'off' -> 'ardi' (id-ID-ArdiNeural) -> 'gadis' (id-ID-GadisNeural)
+        this.mode = "off";
+        this.cache = { ardi: {}, gadis: {} };
+        this.activeAudio = null;
+        this.fired = new Set();
+
+        for (const voiceKey of ["ardi", "gadis"]) {
+          for (const cue of VOICEOVER_CUES) {
+            const a = new Audio(`audio/${voiceKey}/${cue.id}.mp3`);
+            a.preload = "auto";
+            this.cache[voiceKey][cue.id] = a;
+          }
+        }
+      }
+
+      get enabled() {
+        return this.mode !== "off";
+      }
+
+      get label() {
+        if (this.mode === "ardi") return "Suara: Ardi";
+        if (this.mode === "gadis") return "Suara: Gadis";
+        return "Suara: Off";
+      }
+
+      setMode(nextMode, currentT = 0, isPlayingNow = true) {
+        this.stop();
+        this.mode = nextMode;
+        this.fired.clear();
+        if (this.enabled && isPlayingNow) {
+          this.syncToTime(currentT);
+        }
+        return this.mode;
+      }
+
+      cycleMode(currentT = 0, isPlayingNow = true) {
+        const order = ["off", "ardi", "gadis"];
+        const next = order[(order.indexOf(this.mode) + 1) % order.length];
+        return this.setMode(next, currentT, isPlayingNow);
+      }
+
+      stop() {
+        if (this.activeAudio) {
+          this.activeAudio.pause();
+          this.activeAudio.currentTime = 0;
+          this.activeAudio = null;
+        }
+      }
+
+      reset() {
+        this.stop();
+        this.fired.clear();
+      }
+
+      playCue(cue, offsetSec = 0) {
+        if (!this.enabled) return;
+        this.stop();
+        const audio = this.cache[this.mode]?.[cue.id];
+        if (!audio) return;
+        this.activeAudio = audio;
+        audio.volume = 1.0;
+        const safeOffset = Math.max(0, offsetSec);
+        // Only jump offset if metadata is loaded or wait gracefully
+        if (audio.readyState >= 1) {
+          if (audio.duration && safeOffset >= audio.duration - 0.15) return;
+          audio.currentTime = safeOffset;
+        } else {
+          audio.currentTime = 0;
+        }
+        audio.play().catch(() => {});
+      }
+
+      syncToTime(currentT) {
+        if (!this.enabled) return;
+        const cue = VOICEOVER_CUES.find((c) => currentT >= c.t && currentT < c.end);
+        if (cue) {
+          this.fired.add(cue.id);
+          this.playCue(cue, currentT - cue.t);
+        }
+      }
+
+      checkTimeline(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.6) return;
+        for (const cue of VOICEOVER_CUES) {
+          if (prevT <= cue.t && currT >= cue.t && !this.fired.has(cue.id)) {
+            this.fired.add(cue.id);
+            this.playCue(cue, 0);
+          }
+        }
+      }
+    }
+    const narrator = new VoiceoverNarrator();
+
+    class ProceduralSFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.firedCues = new Set();
+      }
+
+      setEnabled(flag) {
+        if (flag) {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+        }
+        this.enabled = Boolean(flag);
+        return this.enabled;
+      }
+
+      toggle() {
+        return this.setEnabled(!this.enabled);
+      }
+
+      resetCues() {
+        this.firedCues.clear();
+      }
+
+      tone(freqStart, freqEnd, dur, type = "sine", gainVal = 0.14) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      noiseBurst(dur, gainVal = 0.22, lpFreq = 900) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const len = Math.floor(this.ctx.sampleRate * dur);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.38));
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = "lowpass";
+        filt.frequency.setValueAtTime(lpFreq, now);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filt).connect(g).connect(this.ctx.destination);
+        src.start(now);
+      }
+
+      checkTimelineCues(prevT, currT) {
+        if (!this.enabled || currT < prevT || currT - prevT > 0.5) return;
+        const cues = [
+          [2.5, () => this.tone(320, 180, 0.09, "triangle", 0.1)], // sign tap
+          [7.0, () => this.tone(190, 95, 0.22, "sine", 0.12)], // night cut
+          [11.1, () => { this.noiseBurst(0.55, 0.28, 480); this.tone(110, 38, 0.35, "triangle", 0.22); }], // sack crash
+          [14.6, () => this.tone(2400, 1800, 0.12, "sine", 0.08)], // key clink
+          [16.45, () => this.noiseBurst(0.12, 0.14, 2400)], // lamp fizzle out
+          [21.8, () => this.noiseBurst(0.08, 0.16, 4200)], // flint flick
+          [22.2, () => this.tone(260, 520, 0.24, "sine", 0.11)], // flame ignite
+          [24.0, () => this.noiseBurst(0.18, 0.15, 1600)], // macro whoosh
+          [31.3, () => this.tone(420, 1180, 0.45, "sawtooth", 0.11)], // chain reaction zap
+          [33.2, () => this.tone(580, 1640, 0.55, "sawtooth", 0.12)], // chain reaction surge
+          [36.4, () => { this.noiseBurst(1.4, 0.45, 360); this.tone(95, 24, 1.1, "sawtooth", 0.3); }], // massive factory explosion!
+          [41.1, () => this.tone(260, 120, 0.14, "triangle", 0.16)], // charred sign thud
+        ];
+        for (const [ct, fn] of cues) {
+          if (prevT < ct && currT >= ct && !this.firedCues.has(ct)) {
+            this.firedCues.add(ct);
+            fn();
+          }
+        }
+      }
+    }
+    const sfx = new ProceduralSFX();
+
+    // =========================================================================
+    // 12. DETERMINISTIC MASTER DIRECTOR: renderAtTime(t)
+    // =========================================================================
+    const subtitleBox = document.getElementById("subtitle-box");
+    const chapterLabel = document.getElementById("chapter-label");
+    const chapterDot = document.getElementById("chapter-dot");
+    const shotBadge = document.getElementById("shot-badge");
+    const flashOverlay = document.getElementById("flash-overlay");
+    let lastSubtitleHtml = "";
+
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function getTraumaShake(t) {
+      let amp = 0;
+      // Sack crash shake at t = 11.1s
+      if (t >= 11.1 && t < 12.3) {
+        amp += 0.22 * Math.exp(-(t - 11.1) * 3.8);
+      }
+      // Macro chain reaction rumble (32.5 - 36.0s)
+      if (t >= 32.5 && t < 36.0) {
+        amp += 0.08 * invLerp(32.5, 35.8, t);
+      }
+      // Massive factory roof explosion shake at t = 36.4s
+      if (t >= 36.4 && t < 39.8) {
+        amp += 0.52 * Math.exp(-(t - 36.4) * 1.45);
+      }
+      // Sign thud shake at t = 41.1s
+      if (t >= 41.1 && t < 41.7) {
+        amp += 0.11 * Math.exp(-(t - 41.1) * 7.0);
+      }
+      return amp;
+    }
+
+    function renderAtTime(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14; // Snappy 14 FPS animation quantization!
+
+      // 1. Update HUD Subtitle & Shot Metadata
+      const sub = SUBTITLES.find((b) => t >= b.s && t < b.e) || SUBTITLES[SUBTITLES.length - 1];
+      if (sub.html !== lastSubtitleHtml) {
+        lastSubtitleHtml = sub.html;
+        subtitleBox.innerHTML = sub.html;
+        subtitleBox.classList.remove("pop");
+        void subtitleBox.offsetWidth;
+        subtitleBox.classList.add("pop");
+      }
+
+      const activeShot = SHOTS.find((sh) => t >= sh.s && t < sh.e) || SHOTS[SHOTS.length - 1];
+      chapterLabel.textContent = activeShot.chapter;
+      chapterDot.style.background = activeShot.dot;
+      chapterDot.style.boxShadow = `0 0 8px ${activeShot.dot}`;
+      shotBadge.textContent = `SHOT ${String(activeShot.id).padStart(2, "0")} / 14`;
+
+      // Reset stage visibility
+      const inWarehouse = t < 24.0;
+      const inMacro = t >= 24.0 && t < 36.0;
+      const inExterior = t >= 36.0;
+      warehouseGroup.visible = inWarehouse;
+      macroGroup.visible = inMacro;
+      exteriorGroup.visible = inExterior;
+
+      let fov = 48;
+      let flashAlpha = 0;
+
+      // =======================================================================
+      // STAGE A: WAREHOUSE SCENES (0.0s – 24.0s)
+      // =======================================================================
+      if (inWarehouse) {
+        const isDay = t < 7.0;
+
+        // Reset transient props before per-shot overrides
+        mandor.root.visible = isDay;
+        worker.root.visible = true;
+        demoTable.visible = isDay;
+        hazardPipe.visible = !isDay;
+        carriedSack.visible = false;
+        spillMound.visible = false;
+        keyGroup.visible = false;
+        lighterGroup.visible = false;
+        flameGroup.visible = false;
+        for (const sp of flintSparks) sp.visible = false;
+        for (const pm of puffMeshes) pm.visible = false;
+
+        if (isDay) {
+          // Warm Golden Daylight + Volumetric God Rays
+          scene.background.setHex(0x242c3d);
+          scene.fog.color.setHex(0x293244);
+          scene.fog.density = 0.022;
+
+          hemiLight.color.setHex(0xfff1cc);
+          hemiLight.groundColor.setHex(0x3a4a6b);
+          hemiLight.intensity = 0.85;
+
+          dirLight.color.setHex(0xffe0a3);
+          dirLight.intensity = 3.1;
+          dirLight.position.set(-4.5, 10.5, 3.5);
+          dirLight.target.position.set(0, 1.4, -2.0);
+
+          windowGlassMat.color.setHex(0xfff3c4);
+          godRaysGroup.visible = true;
+          godRayMat.opacity = 0.72;
+          lampBulbMat.emissiveIntensity = 0.15;
+          accentLightA.intensity = 35;
+          accentLightA.color.setHex(0xffe2a8);
+          accentLightA.position.set(0, 4.5, -1.5);
+          accentLightB.intensity = 0;
+
+          // Ambient daytime dust motes drifting lazily in sunbeams
+          dustMat.opacity = 0.34;
+          dustMat.size = 0.11;
+          dustMat.color.setHex(0xfff4d4);
+          for (let i = 0; i < DUST_COUNT; i++) {
+            const s = dustSeeds[i];
+            dustPositions[i * 3] = s.ax + Math.sin(t * 0.4 + s.phase) * 0.25;
+            dustPositions[i * 3 + 1] = ((s.ay + t * 0.08) % 5.6) + 0.2;
+            dustPositions[i * 3 + 2] = s.az + Math.cos(t * 0.35 + s.phase) * 0.2;
+          }
+          dustGeo.attributes.position.needsUpdate = true;
+
+          // Character Blocking for Hook (0 - 7s)
+          mandor.root.position.set(-1.15, 0, -2.65);
+          worker.root.position.set(1.05, 0, -2.15);
+
+          const tapCycle = Math.sin(steppedT * 9.0);
+          mandor.drawPose({
+            expr: "angry",
+            walkPhase: 0,
+            walkAmp: 0,
+            leftArm: [-62, 85],
+            rightArm: [118 + tapCycle * 14, -75 - tapCycle * 10], // pointing sharply up at warning sign!
+            crouch: 0,
+          });
+          const mSquash = 1 + Math.sin(steppedT * 7) * 0.025;
+          mandor.bodyGroup.scale.set(1 / mSquash, mSquash, 1);
+
+          const shrug = Math.sin(steppedT * 6.0) * 12;
+          worker.drawPose({
+            expr: "smirk",
+            walkPhase: 0,
+            walkAmp: 0,
+            leftArm: [-84, 38 - shrug],
+            rightArm: [88, 30 - shrug], // dismissive shrug
+            crouch: 0,
+          });
+          const wSquash = 1 + Math.cos(steppedT * 6) * 0.03;
+          worker.bodyGroup.scale.set(1 / wSquash, wSquash, 1);
+          worker.bodyGroup.rotation.z = -0.04;
+
+          if (t < 2.5) {
+            // SHOT 1 (0.0 - 2.5s): Poster Establishing Dolly-In
+            const u = easeInOutCubic(invLerp(0.0, 2.5, t));
+            fov = 48;
+            camPos.set(lerp(0.0, 0.08, u), lerp(2.15, 2.1, u), lerp(2.9, 1.85, u));
+            camLook.set(0.0, 1.95, -3.1);
+          } else if (t < 4.8) {
+            // SHOT 2 (2.5 - 4.8s): Low-Angle Medium Close-Up on "DILARANG API" Sign + Mandor Pointing
+            const u = easeInOutCubic(invLerp(2.5, 4.8, t));
+            fov = 44;
+            camPos.set(lerp(-0.55, -0.38, u), lerp(1.82, 1.95, u), lerp(-0.95, -1.35, u));
+            camLook.set(-0.22, 2.25, -3.85);
+          } else {
+            // SHOT 3 (4.8 - 7.0s): Close-Up Reaction on Smirking Worker beside harmless flour pile
+            const u = easeInOutCubic(invLerp(4.8, 7.0, t));
+            fov = 40;
+            worker.root.position.set(1.15, 0, -1.55);
+            camPos.set(lerp(1.52, 1.38, u), lerp(1.92, 1.98, u), lerp(0.85, 0.35, u));
+            camLook.set(1.22, 1.82, -1.55);
+          }
+        } else {
+          // NIGHT WAREHOUSE (7.0s – 24.0s): Cool Indigo Moonlight + Dim Lamp -> Blackout -> Lighter Flame!
+          const dustDensityProgress = clamp(invLerp(11.1, 15.2, t), 0, 1);
+          const lampOut = t >= 16.45;
+          const lampFlicker =
+            t > 15.8 && t < 16.45 ? (Math.sin(t * 55) > 0 ? 1.0 : 0.12) : lampOut ? 0.04 : 1.0;
+
+          scene.background.setHex(0x0b1222);
+          // As white flour fills room, fog shifts slightly powdery blue-grey and thickens!
+          const fogCol = new THREE.Color(0x0d1629).lerp(new THREE.Color(0x28334a), dustDensityProgress * 0.65);
+          scene.fog.color.copy(fogCol);
+          scene.fog.density = lerp(0.035, 0.095, dustDensityProgress);
+
+          hemiLight.color.setHex(0x4361ee);
+          hemiLight.groundColor.setHex(0x0b101d);
+          hemiLight.intensity = lampOut ? 0.32 : 0.46;
+
+          dirLight.color.setHex(0x6c8cff);
+          dirLight.intensity = lampOut ? 0.65 : 0.95;
+          dirLight.position.set(-3.5, 9.5, 2.5);
+          dirLight.target.position.set(0.3, 1.0, 0.5);
+
+          windowGlassMat.color.setHex(0x1f325c);
+          godRaysGroup.visible = true;
+          godRayMat.opacity = 0.14;
+
+          lampBulbMat.emissiveIntensity = 1.9 * lampFlicker;
+          accentLightA.color.setHex(0xffbe76);
+          accentLightA.position.set(0.2, 4.7, 0.2);
+          accentLightA.intensity = 135 * lampFlicker;
+          accentLightB.intensity = 0;
+
+          // Flour Dust Cloud & Impact Billows
+          if (t < 11.1) {
+            dustMat.opacity = 0.16;
+            dustMat.size = 0.09;
+            dustMat.color.setHex(0x9fb3d9);
+            for (let i = 0; i < DUST_COUNT; i++) {
+              const s = dustSeeds[i];
+              dustPositions[i * 3] = s.ax;
+              dustPositions[i * 3 + 1] = s.ay;
+              dustPositions[i * 3 + 2] = s.az;
+            }
+          } else {
+            // Sack bursts at t = 11.1s: dense white flour cloud billows outward from (0.55, 0.2, 0.85)!
+            const dtBurst = t - 11.1;
+            const spread = easeOutQuart(clamp(dtBurst / 3.8, 0, 1));
+            dustMat.opacity = lerp(0.88, 0.68, clamp(dtBurst / 8, 0, 1));
+            dustMat.size = lerp(0.32, 0.23, clamp(dtBurst / 5, 0, 1));
+            // Tint dust warm amber near lighter flame after 22.2s!
+            const flameGlow = t >= 22.2 ? invLerp(22.2, 23.6, t) : 0;
+            dustMat.color.setHex(0xeef2f8).lerp(new THREE.Color(0xffcfa0), flameGlow * 0.55);
+
+            for (let i = 0; i < DUST_COUNT; i++) {
+              const s = dustSeeds[i];
+              const r = s.rad * (0.12 + spread * 1.15);
+              const swirl = s.angle + dtBurst * 0.22 * s.speed;
+              dustPositions[i * 3] = 0.55 + Math.cos(swirl) * r;
+              dustPositions[i * 3 + 1] =
+                0.15 + s.height * spread + Math.sin(t * 1.3 + s.phase) * 0.18;
+              dustPositions[i * 3 + 2] = 0.85 + Math.sin(swirl) * r * 0.85;
+            }
+
+            // Volumetric 3D puff spheres during initial impact (11.1 - 14.5s)
+            if (dtBurst < 3.5) {
+              const pu = dtBurst / 3.5;
+              puffMat.opacity = (1 - pu) * 0.65;
+              for (let i = 0; i < puffMeshes.length; i++) {
+                const pm = puffMeshes[i];
+                pm.visible = true;
+                const ang = (i / puffMeshes.length) * Math.PI * 2;
+                const dist = easeOutQuart(pu) * (1.8 + (i % 3) * 0.55);
+                pm.position.set(
+                  0.55 + Math.cos(ang) * dist,
+                  0.35 + easeOutQuart(pu) * (0.6 + (i % 4) * 0.45),
+                  0.85 + Math.sin(ang) * dist
+                );
+                pm.scale.setScalar(0.6 + easeOutQuart(pu) * 1.9);
+              }
+            }
+          }
+          dustGeo.attributes.position.needsUpdate = true;
+
+          // --- PER-SHOT BLOCKING & CAMERA (7.0s – 24.0s) ---
+          if (t < 10.2) {
+            // SHOT 4 (7.0 - 10.2s): Night Tracking Shot — Worker waddles carrying heavy 50KG sack
+            const u = invLerp(7.0, 10.2, t);
+            const wx = lerp(-2.3, 0.05, u);
+            const wz = lerp(-0.3, 0.45, u);
+            const hop = Math.abs(Math.sin(steppedT * 9.5)) * 0.11;
+            worker.root.position.set(wx, hop, wz);
+            worker.bodyGroup.rotation.z = Math.sin(steppedT * 9.5) * 0.08 - 0.08;
+            const sq = 1 + Math.sin(steppedT * 19) * 0.05;
+            worker.bodyGroup.scale.set(1 / sq, sq, 1);
+
+            worker.drawPose({
+              expr: "neutral",
+              walkPhase: steppedT * 9.5,
+              walkAmp: 0.95,
+              leftArm: [32, -46],
+              rightArm: [68, -32], // holding heavy sack up on front/shoulder!
+              crouch: 0.15,
+            });
+
+            carriedSack.visible = true;
+            carriedSack.position.set(wx + 0.34, 1.56 + hop, wz + 0.22);
+            carriedSack.rotation.set(0.2, 0.3, -0.25);
+
+            fov = 52;
+            camPos.set(lerp(-1.5, 0.55, u), 2.35, lerp(3.4, 3.65, u));
+            camLook.set(wx + 0.15, 1.35, wz);
+          } else if (t < 12.8) {
+            // SHOT 5 (10.2 - 12.8s): Trips over steel pipe -> 50KG Sack Crashes & Bursts at 11.1s!
+            const preImpact = t < 11.1;
+            if (preImpact) {
+              const u = invLerp(10.2, 11.1, t);
+              worker.root.position.set(lerp(0.05, 0.32, u), Math.sin(u * Math.PI) * 0.22, lerp(0.45, 0.62, u));
+              worker.bodyGroup.rotation.z = lerp(-0.1, -0.58, u * u); // pitching forward!
+              worker.bodyGroup.scale.set(1, 1, 1);
+              worker.drawPose({
+                expr: "panic",
+                walkPhase: 1.2,
+                walkAmp: 1.2,
+                leftArm: [-88, -70],
+                rightArm: [98, -60],
+                crouch: 0.1,
+                sweat: true,
+              });
+              carriedSack.visible = true;
+              carriedSack.position.set(
+                lerp(0.38, 0.55, u),
+                lerp(1.55, 0.25, u * u),
+                lerp(0.65, 0.85, u)
+              );
+              carriedSack.rotation.set(u * 1.4, 0.3, -u * 1.1);
+            } else {
+              const u = clamp(invLerp(11.1, 12.0, t), 0, 1);
+              worker.root.position.set(0.18, 0, 0.55);
+              worker.bodyGroup.rotation.z = lerp(-0.45, 0.0, easeOutBack(u));
+              const sq = 1 - Math.exp(-(t - 11.1) * 7) * 0.22;
+              worker.bodyGroup.scale.set(1 / sq, sq, 1);
+              worker.drawPose({
+                expr: "panic",
+                walkPhase: 0,
+                walkAmp: 0,
+                leftArm: [-92, -45],
+                rightArm: [92, -45],
+                crouch: 0.32,
+                sweat: true,
+              });
+              carriedSack.visible = true;
+              carriedSack.position.set(0.55, 0.16, 0.85);
+              carriedSack.scale.set(1.18, 0.62, 1.12); // flattened ruptured sack!
+              carriedSack.rotation.set(0.05, 0.5, 0.08);
+              spillMound.visible = true;
+              spillMound.scale.setScalar(easeOutQuart(clamp((t - 11.1) / 0.6, 0, 1)));
+            }
+
+            fov = 54;
+            camPos.set(1.65, 1.25, 3.15);
+            camLook.set(0.4, 0.95, 0.72);
+          } else if (t < 16.0) {
+            // SHOT 6 (12.8 - 16.0s): Coughing in thick white flour cloud; brass key drops at 14.6s!
+            carriedSack.visible = true;
+            carriedSack.position.set(0.55, 0.16, 0.85);
+            carriedSack.scale.set(1.18, 0.62, 1.12);
+            spillMound.visible = true;
+            spillMound.scale.setScalar(1);
+
+            worker.root.position.set(0.05, 0, 0.55);
+            worker.bodyGroup.rotation.z = 0;
+            worker.bodyGroup.scale.set(1, 1, 1);
+            const wave = Math.sin(steppedT * 11) * 32;
+            worker.drawPose({
+              expr: t > 14.6 ? "panic" : "deadpan",
+              walkPhase: 0,
+              walkAmp: 0,
+              leftArm: [-68, 45],
+              rightArm: [72 + wave, -28], // waving away flour dust!
+              crouch: 0.12,
+              sweat: t > 14.6,
+            });
+
+            if (t >= 13.8) {
+              keyGroup.visible = true;
+              const dropU = clamp(invLerp(13.8, 14.6, t), 0, 1);
+              const ky = lerp(1.15, 0.05, dropU * dropU);
+              keyGroup.position.set(lerp(-0.15, -0.45, dropU), ky, lerp(0.75, 1.18, dropU));
+              keyGroup.rotation.set(Math.PI / 2 * dropU, dropU * 4.2, 0.3);
+            }
+
+            const u = easeInOutCubic(invLerp(12.8, 16.0, t));
+            fov = 48;
+            camPos.set(lerp(-0.6, -0.35, u), lerp(1.95, 1.65, u), lerp(3.45, 2.75, u));
+            camLook.set(0.0, lerp(1.5, 0.95, u), 0.75);
+          } else if (t < 18.8) {
+            // SHOT 7 (16.0 - 18.8s): Lamp flickers out! Worker crouches patting dark floor for fallen key
+            spillMound.visible = true;
+            keyGroup.visible = true;
+            keyGroup.position.set(-0.55, 0.05, 1.25);
+            keyGroup.rotation.set(Math.PI / 2, 0.8, 0);
+
+            worker.root.position.set(0.05, 0, 0.85);
+            worker.bodyGroup.rotation.z = -0.12;
+            const pat = Math.sin(steppedT * 12) * 26;
+            worker.drawPose({
+              expr: "panic",
+              walkPhase: 0,
+              walkAmp: 0,
+              leftArm: [-88 + pat, 118], // patting floor blindly
+              rightArm: [66 - pat * 0.5, 110],
+              crouch: 0.72,
+              sweat: true,
+            });
+
+            const u = easeInOutCubic(invLerp(16.0, 18.8, t));
+            fov = 48;
+            camPos.set(-0.85, lerp(2.1, 1.45, u), lerp(3.1, 2.45, u));
+            camLook.set(-0.15, lerp(1.2, 0.65, u), 0.95);
+          } else if (t < 21.3) {
+            // SHOT 8 (18.8 - 21.3s): Close-Up Reaction — Worker pulls out red pocket lighter with naive smirk!
+            const u = easeInOutCubic(invLerp(18.8, 21.3, t));
+            worker.root.position.set(0.0, 0, 0.85);
+            worker.bodyGroup.rotation.z = 0;
+            const liftU = easeOutBack(clamp(invLerp(19.3, 20.4, t), 0, 1));
+            worker.drawPose({
+              expr: t < 19.5 ? "panic" : "smirk",
+              walkPhase: 0,
+              walkAmp: 0,
+              leftArm: [-68, 72],
+              rightArm: [lerp(45, 76, liftU), lerp(85, -34, liftU)], // raises lighter into frame!
+              crouch: 0.25,
+            });
+            worker.faceCamera(camPos);
+
+            // Attach lighter directly to worker's 3D rightHandSocket world position!
+            lighterGroup.visible = t >= 19.2;
+            worker.root.updateMatrixWorld(true);
+            worker.rightHandSocket.getWorldPosition(lighterGroup.position);
+            lighterGroup.position.z += 0.08;
+            lighterGroup.rotation.set(0, 0.2, -0.1);
+
+            fov = 40;
+            camPos.set(0.18, 1.72, lerp(2.55, 2.15, u));
+            camLook.set(0.06, 1.58, 0.85);
+          } else {
+            // SHOT 9 (21.3 - 24.0s): Extreme Tension Dolly-In to Flint Spark (21.8s) & Orange Lighter Flame (22.2s)!
+            const u = easeInOutCubic(invLerp(21.3, 24.0, t));
+            worker.root.position.set(-0.18, 0, 0.75);
+            worker.bodyGroup.rotation.z = 0;
+            worker.drawPose({
+              expr: t < 23.15 ? "smirk" : "panic", // sudden realization right before cut!
+              walkPhase: 0,
+              walkAmp: 0,
+              leftArm: [-68, 72],
+              rightArm: [82, -36],
+              crouch: 0.22,
+              sweat: t >= 23.15,
+            });
+
+            fov = lerp(41, 36, u);
+            camPos.set(lerp(0.22, 0.14, u), lerp(1.62, 1.56, u), lerp(2.05, 1.48, u));
+            camLook.set(0.08, 1.53, 0.88);
+            worker.faceCamera(camPos);
+
+            lighterGroup.visible = true;
+            worker.root.updateMatrixWorld(true);
+            worker.rightHandSocket.getWorldPosition(lighterGroup.position);
+            lighterGroup.position.z += 0.12;
+            lighterGroup.rotation.set(0, 0.1, -0.05);
+
+            // Flint strike sparks (21.8 - 22.25s)
+            if (t >= 21.8 && t < 22.35) {
+              const su = (t - 21.8) / 0.55;
+              for (let i = 0; i < flintSparks.length; i++) {
+                const sp = flintSparks[i];
+                sp.visible = true;
+                const ang = (i / flintSparks.length) * Math.PI * 1.4 - 0.3;
+                sp.position.set(
+                  lighterGroup.position.x + Math.cos(ang) * su * 0.35,
+                  lighterGroup.position.y + 0.18 + Math.sin(ang) * su * 0.25 - su * su * 0.28,
+                  lighterGroup.position.z + ((i % 3) - 1) * su * 0.15
+                );
+              }
+              accentLightB.color.setHex(0xffe066);
+              accentLightB.position.copy(lighterGroup.position).add(new THREE.Vector3(0, 0.2, 0.1));
+              accentLightB.intensity = 90 * (1 - su);
+            }
+
+            // Flame ignites at 22.2s! Contrasts starkly against deep blue warehouse & white flour motes!
+            if (t >= 22.2) {
+              flameGroup.visible = true;
+              const ignitePop = easeOutBack(clamp((t - 22.2) / 0.25, 0, 1));
+              const flicker = 1 + Math.sin(t * 34) * 0.11 + Math.cos(t * 21) * 0.07;
+              flameGroup.scale.set(ignitePop * flicker, ignitePop * (0.95 + flicker * 0.12), ignitePop);
+
+              accentLightB.color.setHex(0xff7b1c);
+              accentLightB.position.copy(lighterGroup.position).add(new THREE.Vector3(0, 0.24, 0.12));
+              accentLightB.intensity = 230 * clamp((t - 22.2) / 0.2, 0, 1) * flicker;
+            }
+          }
+        }
+
+        // Face active warehouse characters toward camera (Y-axis cylindrical billboarding)
+        if (mandor.root.visible) mandor.faceCamera(camPos);
+        if (worker.root.visible) worker.faceCamera(camPos);
+        carriedSack.scale.set(
+          t >= 11.1 && !isDay ? 1.18 : 1,
+          t >= 11.1 && !isDay ? 0.62 : 1,
+          t >= 11.1 && !isDay ? 1.12 : 1
+        );
+      }
+
+      // =======================================================================
+      // STAGE B: MACRO SCIENCE & 3D CUTAWAY (24.0s – 36.0s)
+      // =======================================================================
+      if (inMacro) {
+        scene.background.setHex(0x060a14);
+        scene.fog.color.setHex(0x060a14);
+        scene.fog.density = 0.045;
+
+        hemiLight.color.setHex(0x38bdf8);
+        hemiLight.groundColor.setHex(0x090d1a);
+        hemiLight.intensity = 0.55;
+
+        dirLight.color.setHex(0xdbeafe);
+        dirLight.intensity = 1.65;
+        dirLight.position.set(3, 6, 5);
+        dirLight.target.position.copy(HERO_POS);
+
+        cutawayBox.visible = t < 27.2;
+
+        // Animate Left Cutaway Dense Pile O2 molecules bouncing outside crust
+        if (cutawayBox.visible) {
+          const emberFade = Math.max(0.08, 1 - invLerp(24.2, 25.6, t));
+          fizzleEmber.scale.setScalar(emberFade);
+          fizzleEmberMat.color.setHex(emberFade > 0.4 ? 0xff6b00 : 0x475569);
+          for (let i = 0; i < pileO2List.length; i++) {
+            const ang = (i / 8) * Math.PI * 0.9 + 0.12;
+            const bounce = 1.22 + Math.abs(Math.sin(t * 3.5 + i)) * 0.25;
+            pileO2List[i].position.set(
+              Math.cos(ang) * bounce,
+              -0.65 + Math.sin(ang) * bounce,
+              0.15 + Math.sin(i * 1.7) * 0.3
+            );
+            pileO2List[i].rotation.z = t * 2 + i;
+          }
+        }
+
+        // Animate Airborne Flour Granules, Orbiting O2 Molecules & Chain Reaction Ignition!
+        let ignitedCount = 0;
+        for (let i = 0; i < macroGrains.length; i++) {
+          const g = macroGrains[i];
+          const floatY = Math.sin(t * 1.4 + i * 0.7) * 0.07;
+          const floatX = Math.cos(t * 1.1 + i * 1.1) * 0.05;
+          g.mesh.position.set(g.basePos.x + floatX, g.basePos.y + floatY, g.basePos.z);
+          g.mesh.rotation.set(t * 0.35 + i, t * 0.5 + i, 0);
+
+          const dtIgnite = t - g.igniteTime;
+          if (dtIgnite >= 0) {
+            ignitedCount++;
+            const flare = clamp(dtIgnite / 0.28, 0, 1);
+            g.mat.color.setHex(0xfff3b0);
+            g.mat.emissive.setHex(dtIgnite < 0.35 ? 0xffffff : 0xff6a00);
+            g.mat.emissiveIntensity = lerp(4.2, 2.2, clamp(dtIgnite / 1.4, 0, 1));
+            g.mesh.scale.setScalar(g.baseScale * (1 + Math.sin(flare * Math.PI) * 0.42));
+          } else {
+            g.mat.color.setHex(0xf4ebd9);
+            g.mat.emissive.setHex(0x000000);
+            g.mat.emissiveIntensity = 0;
+            g.mesh.scale.setScalar(g.baseScale);
+          }
+
+          // Update O2 Orbiters around grain
+          for (const orb of g.o2Orbiters) {
+            if (dtIgnite > 0.15) {
+              orb.mesh.visible = false; // consumed in combustion flash!
+            } else {
+              orb.mesh.visible = true;
+              const a = orb.angle0 + t * orb.speed;
+              orb.mesh.position.set(
+                g.mesh.position.x + Math.cos(a) * orb.orbitR,
+                g.mesh.position.y + Math.sin(a) * Math.sin(orb.tilt) * orb.orbitR,
+                g.mesh.position.z + Math.sin(a) * Math.cos(orb.tilt) * orb.orbitR
+              );
+              orb.mesh.rotation.set(a, a * 0.7, 0);
+            }
+          }
+        }
+
+        // Update Chain-Reaction Plasma Bridges
+        for (const bm of chainBeams) {
+          if (t >= bm.startT && t <= bm.endT + 1.4) {
+            bm.mesh.visible = true;
+            const grow = clamp(invLerp(bm.startT, bm.endT, t), 0, 1);
+            const fade = 1 - clamp(invLerp(bm.endT + 0.2, bm.endT + 1.4, t), 0, 1);
+            bm.mesh.material.opacity = grow * fade * 0.92;
+          } else {
+            bm.mesh.visible = false;
+          }
+        }
+
+        // Macro Shockwave Sphere & Dynamic Orange Chain Light
+        if (t >= 31.3) {
+          const su = invLerp(31.3, 36.0, t);
+          macroShockSphere.visible = true;
+          macroShockSphere.scale.setScalar(0.25 + su * 5.6);
+          macroShockMat.opacity = Math.sin(su * Math.PI) * 0.36;
+
+          accentLightA.color.setHex(0xff7b00);
+          accentLightA.position.copy(HERO_POS);
+          accentLightA.intensity = 120 + ignitedCount * 22;
+          accentLightB.color.setHex(0xffe066);
+          accentLightB.position.set(HERO_POS.x, HERO_POS.y + 1.2, HERO_POS.z + 1.5);
+          accentLightB.intensity = ignitedCount * 14;
+
+          if (t > 35.35) {
+            flashAlpha = invLerp(35.35, 36.0, t) * 0.85;
+          }
+        } else {
+          macroShockSphere.visible = false;
+          accentLightA.color.setHex(0x38bdf8);
+          accentLightA.position.set(HERO_POS.x, HERO_POS.y + 1.5, HERO_POS.z + 2.0);
+          accentLightA.intensity = 95;
+          accentLightB.intensity = 0;
+        }
+
+        // --- MACRO CAMERA SHOTS (24.0s – 36.0s) ---
+        if (t < 27.2) {
+          // SHOT 10 (24.0 - 27.2s): 3D Cutaway Comparison — Hold on "MENUMPUK", then Whip-Pan right to "MELAYANG"!
+          const panU = easeInOutCubic(invLerp(25.3, 26.5, t));
+          fov = 46;
+          camPos.set(lerp(-2.15, 2.25, panU), 0.35, 5.15);
+          camLook.set(lerp(-2.15, 2.25, panU), 0.15, 0);
+        } else if (t < 31.2) {
+          // SHOT 11 (27.2 - 31.2s): Extreme Macro Orbit around Hero Flour Granule + 360° Oxygen Halo
+          const u = invLerp(27.2, 31.2, t);
+          const orbAng = lerp(-0.45, 0.65, u);
+          const dist = lerp(2.45, 1.82, easeInOutCubic(u));
+          fov = 42;
+          camPos.set(
+            HERO_POS.x + Math.sin(orbAng) * dist,
+            HERO_POS.y + lerp(0.32, 0.14, u),
+            HERO_POS.z + Math.cos(orbAng) * dist
+          );
+          camLook.copy(HERO_POS);
+        } else {
+          // SHOT 12 (31.2 - 36.0s): Dramatic Pull-Back as Chain Reaction Ignites Entire Dust Cloud!
+          const u = easeOutQuart(invLerp(31.2, 36.0, t));
+          fov = lerp(46, 58, u);
+          camPos.set(
+            HERO_POS.x + lerp(0.4, -0.35, u),
+            HERO_POS.y + lerp(0.25, 0.85, u),
+            HERO_POS.z + lerp(2.0, 6.8, u)
+          );
+          camLook.copy(HERO_POS);
+        }
+      }
+
+      // =======================================================================
+      // STAGE C: EXTERIOR FACTORY EXPLOSION & PAYOFF (36.0s – 45.0s)
+      // =======================================================================
+      if (inExterior) {
+        const blastDt = t - 36.4;
+        const blasted = blastDt >= 0;
+
+        // Sky & Fog illuminate fiery amber during peak blast, then settle to smoky night indigo
+        const skyGlow = blasted ? Math.exp(-blastDt * 0.65) : 0;
+        scene.background.setHex(0x080e1c).lerp(new THREE.Color(0x4a1d0a), skyGlow * 0.7);
+        scene.fog.color.copy(scene.background);
+        scene.fog.density = 0.022;
+
+        hemiLight.color.setHex(0x4c6ef5);
+        hemiLight.groundColor.setHex(0x141824);
+        hemiLight.intensity = 0.5 + skyGlow * 0.8;
+
+        dirLight.color.setHex(0x8da9fc);
+        dirLight.intensity = 1.1;
+        dirLight.position.set(-7, 12, 8);
+        dirLight.target.position.set(0, 1.5, -2);
+
+        // Blinding Giant Orange PointLight from inside factory!
+        if (blasted) {
+          const pulse = 1 + Math.sin(t * 22) * 0.14;
+          accentLightA.color.setHex(0xff7b00);
+          accentLightA.position.set(0, 5.2, -3.5);
+          accentLightA.distance = 45;
+          accentLightA.intensity = lerp(240, 2200, Math.exp(-blastDt * 0.55)) * pulse;
+
+          accentLightB.color.setHex(0xffb703);
+          accentLightB.position.set(0, 2.5, 2.2);
+          accentLightB.distance = 22;
+          accentLightB.intensity = lerp(110, 520, Math.exp(-blastDt * 0.5)) * pulse;
+
+          extWinMat.color.setHex(0xffe066).lerp(new THREE.Color(0xff5400), clamp(blastDt / 3, 0, 1));
+          if (blastDt < 0.35) {
+            flashAlpha = (1 - blastDt / 0.35) * 0.92;
+          }
+        } else {
+          accentLightA.intensity = 40;
+          accentLightA.color.setHex(0x3b5bdb);
+          accentLightB.intensity = 0;
+          extWinMat.color.setHex(0x23385c);
+        }
+
+        // Roof Panels Ballistics (Rocket into night sky with gravity & spin!)
+        for (const rp of roofPieces) {
+          if (!blasted) {
+            rp.mesh.position.copy(rp.homePos);
+            rp.mesh.rotation.copy(rp.homeRot);
+          } else {
+            const g = 9.4;
+            const py = rp.homePos.y + rp.vel.y * blastDt - 0.5 * g * blastDt * blastDt;
+            rp.mesh.position.set(
+              rp.homePos.x + rp.vel.x * blastDt,
+              Math.max(0.12, py),
+              rp.homePos.z + rp.vel.z * blastDt
+            );
+            const airT = py > 0.12 ? blastDt : 3.2;
+            rp.mesh.rotation.set(
+              rp.homeRot.x + rp.spin.x * airT,
+              rp.homeRot.y + rp.spin.y * airT,
+              rp.homeRot.z + rp.spin.z * airT
+            );
+          }
+        }
+
+        // Volumetric Fireball & Flour Blast Plume
+        for (const fs of fireSpheres) {
+          if (!blasted) {
+            fs.mesh.visible = false;
+          } else {
+            fs.mesh.visible = true;
+            const u = clamp(blastDt / 5.5, 0, 1);
+            const rise = easeOutQuart(u);
+            fs.mesh.position.set(
+              fs.dir.x * rise * 4.4,
+              fs.dir.y * rise * 6.8,
+              fs.dir.z * rise * 3.6
+            );
+            fs.mesh.scale.setScalar(0.4 + rise * fs.scaleSpeed);
+            fs.mat.opacity = fs.isSmoke
+              ? clamp(Math.sin(u * Math.PI) * 0.72, 0, 0.72)
+              : Math.max(0, (1 - clamp(blastDt / 3.8, 0, 1)) * 0.92);
+          }
+        }
+
+        // Shockwave Ring
+        if (blasted && blastDt < 2.2) {
+          blastRing.visible = true;
+          const ru = blastDt / 2.2;
+          blastRing.scale.setScalar(1 + easeOutQuart(ru) * 14);
+          blastRingMat.opacity = (1 - ru) * 0.85;
+        } else {
+          blastRing.visible = false;
+        }
+
+        if (t < 40.5) {
+          // SHOT 13 (36.0 - 40.5s): Wide Exterior Low-Angle Dramatic Pull-Back as Roof Explodes!
+          extWorker.root.visible = false;
+          extMandor.root.visible = false;
+          landedSign.visible = false;
+
+          const u = easeOutQuart(invLerp(36.0, 40.5, t));
+          fov = lerp(52, 60, u);
+          camPos.set(lerp(0.6, 1.4, u), lerp(2.1, 2.85, u), lerp(5.8, 9.6, u));
+          camLook.set(-0.2, lerp(2.6, 4.3, u), -4.5);
+        } else {
+          // SHOT 14 (40.5 - 45.0s): Sharp Comedic Payoff Reveal — Soot-covered Worker + Angry Mandor + Landed "DILARANG API" Sign!
+          extWorker.root.visible = true;
+          extMandor.root.visible = true;
+          extWorker.root.position.set(0.75, 0, 2.2);
+          extMandor.root.position.set(-1.05, 0, 2.05);
+
+          extWorker.drawPose({
+            expr: "shock",
+            walkPhase: 0,
+            walkAmp: 0,
+            leftArm: [-72, 102],
+            rightArm: [72, 102],
+            crouch: 0.06,
+            soot: true,
+          });
+          extMandor.drawPose({
+            expr: "angry",
+            walkPhase: 0,
+            walkAmp: 0,
+            leftArm: [34, 42], // crossed arms glaring!
+            rightArm: [-34, 42],
+            crouch: 0,
+            soot: true,
+          });
+
+          // Charred "DILARANG API" sign drops from sky and plants upright in dirt at t = 41.1s!
+          landedSign.visible = t >= 40.75;
+          if (landedSign.visible) {
+            const su = clamp(invLerp(40.75, 41.1, t), 0, 1);
+            landedSign.position.set(-0.12, lerp(5.5, 0.72, su * su), 2.55);
+            const wobble = t >= 41.1 ? Math.sin((t - 41.1) * 24) * Math.exp(-(t - 41.1) * 5) * 0.16 : 0.25;
+            landedSign.rotation.set(-0.08 + wobble, 0.12, -0.14);
+          }
+
+          const u = easeInOutCubic(invLerp(40.5, 45.0, t));
+          fov = 45;
+          camPos.set(lerp(0.0, 0.08, u), 1.78, lerp(6.2, 5.55, u));
+          camLook.set(-0.08, 1.52, 1.6);
+
+          extWorker.faceCamera(camPos);
+          extMandor.faceCamera(camPos);
+        }
+      }
+
+      // =======================================================================
+      // APPLY CAMERA MICRO-BOBBING, TRAUMA SHAKE & PROJECTION
+      // =======================================================================
+      const shake = getTraumaShake(t);
+      const bobX = Math.sin(t * 1.7) * 0.018 + Math.sin(t * 43.0) * shake;
+      const bobY = Math.cos(t * 2.3) * 0.016 + Math.cos(t * 37.0) * shake;
+      const bobZ = Math.sin(t * 31.0) * shake * 0.5;
+
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z + bobZ);
+      camera.lookAt(camLook.x + bobX * 0.35, camLook.y + bobY * 0.35, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.001) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      flashOverlay.style.opacity = flashAlpha.toFixed(3);
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 13. PLAYER TIMELINE CONTROLLER, HUD EVENTS & window.__director HOOK
+    // =========================================================================
+    const scrubber = document.getElementById("scrubber");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnVo = document.getElementById("btn-vo");
+    const btnSfx = document.getElementById("btn-sfx");
+    const audioUnlockBtn = document.getElementById("audio-unlock-btn");
+    const timeReadout = document.getElementById("time-readout");
+
+    let currentTime = 0.0;
+    let isPlaying = true;
+    let isScrubbing = false;
+
+    function formatTC(sec) {
+      const s = clamp(sec, 0, DURATION);
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = (s % 60).toFixed(1).padStart(4, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function syncHUD() {
+      if (!isScrubbing) scrubber.value = currentTime.toFixed(2);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+      btnVo.textContent = narrator.label;
+      btnSfx.textContent = sfx.enabled ? "SFX: On" : "SFX: Off";
+      if (narrator.enabled || sfx.enabled) {
+        audioUnlockBtn.classList.add("hidden");
+      }
+    }
+
+    function seekTo(targetSec) {
+      currentTime = clamp(Number(targetSec) || 0, 0, DURATION);
+      sfx.resetCues();
+      narrator.reset();
+      renderAtTime(currentTime);
+      if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+      syncHUD();
+    }
+
+    audioUnlockBtn.addEventListener("click", () => {
+      sfx.setEnabled(true);
+      isPlaying = true;
+      if (currentTime > 1.5 && currentTime < 6.5) {
+        currentTime = 0;
+        sfx.resetCues();
+        narrator.setMode("ardi", 0, true);
+      } else {
+        narrator.setMode("ardi", currentTime, true);
+      }
+      audioUnlockBtn.classList.add("hidden");
+      syncHUD();
+    });
+
+    btnPlay.addEventListener("click", () => {
+      if (currentTime >= DURATION - 0.02) {
+        currentTime = 0;
+        sfx.resetCues();
+        narrator.reset();
+      }
+      isPlaying = !isPlaying;
+      if (!isPlaying) {
+        narrator.stop();
+      } else if (narrator.enabled) {
+        narrator.syncToTime(currentTime);
+      }
+      syncHUD();
+    });
+
+    host.addEventListener("click", () => btnPlay.click());
+
+    btnReplay.addEventListener("click", () => {
+      currentTime = 0;
+      sfx.resetCues();
+      narrator.reset();
+      isPlaying = true;
+      renderAtTime(0);
+      syncHUD();
+    });
+
+    btnVo.addEventListener("click", () => {
+      narrator.cycleMode(currentTime, isPlaying);
+      syncHUD();
+    });
+
+    btnSfx.addEventListener("click", () => {
+      sfx.toggle();
+      syncHUD();
+    });
+
+    scrubber.addEventListener("pointerdown", () => {
+      isScrubbing = true;
+      narrator.stop();
+    });
+    scrubber.addEventListener("input", () => {
+      currentTime = parseFloat(scrubber.value);
+      renderAtTime(currentTime);
+      timeReadout.textContent = `${formatTC(currentTime)} / ${formatTC(DURATION)}`;
+    });
+    window.addEventListener("pointerup", () => {
+      if (isScrubbing) {
+        isScrubbing = false;
+        sfx.resetCues();
+        narrator.reset();
+        if (isPlaying && narrator.enabled) narrator.syncToTime(currentTime);
+        syncHUD();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => narrator.stop());
+
+    function onResize() {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (w === 0 || h === 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderAtTime(currentTime);
+    }
+    window.addEventListener("resize", onResize);
+
+    // Expose deterministic automation & testing hook (AGENTS.md Section 5 & 6)
+    window.__director = {
+      seek: (t) => {
+        isPlaying = false;
+        seekTo(t);
+      },
+      play: () => {
+        isPlaying = true;
+        syncHUD();
+      },
+      pause: () => {
+        isPlaying = false;
+        syncHUD();
+      },
+      getTime: () => currentTime,
+      getDuration: () => DURATION,
+      getActiveShot: () => SHOTS.find((sh) => currentTime >= sh.s && currentTime < sh.e) || SHOTS[SHOTS.length - 1],
+    };
+
+    // Modern Three.js r186 Timer + setAnimationLoop (Frame 0 rendered immediately as Poster!)
+    renderAtTime(0);
+    syncHUD();
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    function animate() {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (isPlaying && !isScrubbing) {
+        const prev = currentTime;
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0; // seamless short-form loop
+          sfx.resetCues();
+          narrator.reset();
+        } else {
+          sfx.checkTimelineCues(prev, currentTime);
+          narrator.checkTimeline(prev, currentTime);
+        }
+        renderAtTime(currentTime);
+        syncHUD();
+      }
+    }
+    renderer.setAnimationLoop(animate);
+  </script>
+</body>
+</html>

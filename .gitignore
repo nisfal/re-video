@@ -1,0 +1,10 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Python & OS artifacts
+__pycache__/
+*.pyc
+.venv/
+.DS_Store
+Thumbs.db
