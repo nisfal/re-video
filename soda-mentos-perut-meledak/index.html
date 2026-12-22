@@ -1,0 +1,2469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Benarkah Soda &amp; Mentos Bikin Perut Meledak? — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: rgba(14, 17, 24, 0.86);
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --text: #f8f9fa;
+      --muted: #aeb6c4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1a2130 0%, #090b10 76%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-wrap {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(94vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #12161f;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-wrap {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(5, 7, 12, 0.54) 100%);
+      z-index: 2;
+    }
+
+    #top-bar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .badge {
+      background: rgba(10, 12, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f0f3f9;
+    }
+
+    .badge.act {
+      color: var(--accent);
+      border-color: rgba(255, 214, 10, 0.35);
+    }
+
+    #disclaimer-badge {
+      position: absolute;
+      top: 52px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(190, 28, 36, 0.88);
+      border: 1px solid rgba(255, 175, 175, 0.4);
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      pointer-events: none;
+      z-index: 6;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      white-space: nowrap;
+    }
+
+    #disclaimer-badge.show {
+      opacity: 1;
+    }
+
+    #subtitle-box {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 15.5%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(22px, 5.3vw, 34px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.2px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 -2px 0 #090a0d,
+        3px 0 0 #090a0d,
+        -3px 0 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.72);
+      transform-origin: center bottom;
+      transition: transform 0.1s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.08s ease;
+    }
+
+    #subtitle-text.pop {
+      transform: scale(1.1);
+    }
+
+    #subtitle-text .hl { color: var(--accent); }
+    #subtitle-text .hl-red { color: var(--danger); }
+    #subtitle-text .hl-cyan { color: var(--cyan); }
+
+    #hud-bar {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(10px);
+      border-radius: 14px;
+      padding: 8px 10px 9px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    #scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid #0b0c10;
+      box-shadow: 0 0 8px rgba(255, 214, 10, 0.7);
+    }
+
+    #controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f6fa;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .hud-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    .hud-btn:active { transform: scale(0.96); }
+    .hud-btn.primary {
+      background: var(--accent);
+      color: #111319;
+      border-color: transparent;
+    }
+
+    #time-readout {
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    body.export-clean #hud-bar { display: none !important; }
+    body.export-clean #top-bar { display: none !important; }
+    body.export-clean #stage-wrap {
+      width: 100vw;
+      height: 100vh;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+
+    <div id="top-bar">
+      <div class="badge act" id="act-badge">HOOK</div>
+      <div class="badge" id="shot-badge">SHOT 01 / 18</div>
+    </div>
+
+    <div id="disclaimer-badge">EDUKASI • JANGAN DITIRU</div>
+
+    <div id="subtitle-box">
+      <div id="subtitle-text">SODA + MENTOS</div>
+    </div>
+
+    <div id="hud-bar">
+      <div id="scrubber-row">
+        <input id="scrubber" type="range" min="0" max="67.5" step="0.02" value="0" aria-label="Timeline scrubber" />
+      </div>
+      <div id="controls-row">
+        <div class="btn-group">
+          <button class="hud-btn primary" id="btn-play" type="button">Pause</button>
+          <button class="hud-btn" id="btn-replay" type="button">Replay</button>
+          <button class="hud-btn" id="btn-vo" type="button" title="Ganti suara: Ardi / Gadis / Off">Suara: Off</button>
+          <button class="hud-btn" id="btn-sfx" type="button">SFX: Off</button>
+        </div>
+        <div id="time-readout">00:00.0 / 01:07.5</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. CONSTANTS, MATH HELPERS & EXPORT CLEAN MODE
+    // =========================================================================
+    const DURATION = 67.5;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("clean") === "1") {
+      document.body.classList.add("export-clean");
+    }
+
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a || 1e-6), 0, 1);
+    const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+    const easeOutBack = (t) => {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    // =========================================================================
+    // 2. THREE.JS r186 RENDERER, SCENE, CAMERA & STATIC LIGHT POOL
+    // =========================================================================
+    const wrapEl = document.getElementById("stage-wrap");
+    const canvas = document.getElementById("gl-canvas");
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap; // r186 standard
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a202c);
+    scene.fog = new THREE.FogExp2(0x1a202c, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(46, 9 / 16, 0.1, 80);
+
+    function handleResize() {
+      const w = wrapEl.clientWidth || 540;
+      const h = wrapEl.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener("resize", handleResize);
+    handleResize();
+
+    // Static light pool (never add/remove lights mid-animation)
+    const hemiLight = new THREE.HemisphereLight(0xffe9c8, 0x283856, 0.78);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffe1b0, 2.8);
+    keyLight.position.set(5.2, 7.0, 4.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 26;
+    keyLight.shadow.camera.left = -6.5;
+    keyLight.shadow.camera.right = 6.5;
+    keyLight.shadow.camera.top = 6.5;
+    keyLight.shadow.camera.bottom = -6.5;
+    keyLight.shadow.bias = -0.0001;
+    keyLight.shadow.normalBias = 0.024;
+    keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+    scene.add(keyLight.target);
+
+    // Physical candela PointLights (decay = 2, 60-350 cd)
+    const accentLightA = new THREE.PointLight(0xffcf82, 170, 14, 2);
+    accentLightA.position.set(0, 3.2, -1.2);
+    scene.add(accentLightA);
+
+    const accentLightB = new THREE.PointLight(0x4fd1ff, 120, 14, 2);
+    accentLightB.position.set(-2.2, 2.5, 1.4);
+    scene.add(accentLightB);
+
+    const accentLightC = new THREE.PointLight(0xff3b3b, 0, 14, 2);
+    accentLightC.position.set(1.8, 2.6, 1.2);
+    scene.add(accentLightC);
+
+    const accentLightD = new THREE.PointLight(0xa3ff4d, 0, 10, 2);
+    accentLightD.position.set(0, 1.5, 0.8);
+    scene.add(accentLightD);
+
+    // =========================================================================
+    // 3. PAINTERLY PROCEDURAL TEXTURES (CanvasTexture, SRGBColorSpace)
+    // =========================================================================
+    function finalizeTex(canvasEl, repeatX = 1, repeatY = 1, isColor = true) {
+      const tex = new THREE.CanvasTexture(canvasEl);
+      if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+      if (repeatX !== 1 || repeatY !== 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      tex.anisotropy = Math.min(8, maxAnisotropy);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    function paintBrushStrokes(ctx, w, h, colors, count, seed) {
+      const rand = seededRandom(seed);
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[Math.floor(rand() * colors.length)];
+        ctx.globalAlpha = 0.07 + rand() * 0.14;
+        const x = rand() * w;
+        const y = rand() * h;
+        const bw = 18 + rand() * 74;
+        const bh = 6 + rand() * 24;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rand() - 0.5) * 0.42);
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function makeConcreteFloorTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#4c5463";
+      ctx.fillRect(0, 0, 512, 512);
+      paintBrushStrokes(ctx, 512, 512, ["#5d6678", "#3e4552", "#697385", "#343944"], 280, 111);
+      // Concrete slab seams
+      ctx.strokeStyle = "#232830";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(4, 4, 248, 248);
+      ctx.strokeRect(260, 4, 248, 248);
+      ctx.strokeRect(4, 260, 248, 248);
+      ctx.strokeRect(260, 260, 248, 248);
+      // Subtle hazard corner stripes
+      ctx.fillStyle = "rgba(255, 214, 10, 0.14)";
+      ctx.fillRect(10, 10, 236, 12);
+      return finalizeTex(c, 3, 3, true);
+    }
+
+    function makeWorkshopWallTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      // Upper slate workshop plaster
+      ctx.fillStyle = "#364052";
+      ctx.fillRect(0, 0, 512, 290);
+      paintBrushStrokes(ctx, 512, 290, ["#435066", "#2b3342", "#4d5c75"], 200, 201);
+      // Safety orange stripe
+      ctx.fillStyle = "#d96b27";
+      ctx.fillRect(0, 286, 512, 24);
+      ctx.fillStyle = "#f28b3c";
+      ctx.fillRect(0, 288, 512, 6);
+      // Lower industrial panel
+      ctx.fillStyle = "#28303e";
+      ctx.fillRect(0, 310, 512, 202);
+      paintBrushStrokes(ctx, 512, 202, ["#323c4e", "#1f2530"], 140, 202);
+      for (let i = 0; i < 4; i++) {
+        ctx.strokeStyle = "#181d26";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(i * 128 + 8, 322, 112, 178);
+      }
+      // Subtle top/bottom AO
+      const aoBot = ctx.createLinearGradient(0, 460, 0, 512);
+      aoBot.addColorStop(0, "rgba(10,12,18,0)");
+      aoBot.addColorStop(1, "rgba(10,12,18,0.5)");
+      ctx.fillStyle = aoBot;
+      ctx.fillRect(0, 460, 512, 52);
+      return finalizeTex(c, 2, 1, true);
+    }
+
+    function makeWoodBenchTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#8a5a36";
+      ctx.fillRect(0, 0, 512, 512);
+      const rand = seededRandom(303);
+      for (let i = 0; i < 220; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "rgba(255,225,180,0.12)" : "rgba(28,15,6,0.2)";
+        ctx.fillRect(0, rand() * 512, 512, 2 + rand() * 7);
+      }
+      ctx.strokeStyle = "#3a2212";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 504, 504);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeGrassTex() {
+      const c = document.createElement("canvas");
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#4b8b3b";
+      ctx.fillRect(0, 0, 512, 512);
+      paintBrushStrokes(ctx, 512, 512, ["#5fa34c", "#3b732e", "#76b858", "#2f5e24"], 360, 404);
+      return finalizeTex(c, 4, 4, true);
+    }
+
+    function makeSodaLabelTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#d92027";
+      ctx.fillRect(0, 0, 256, 128);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 14, 256, 10);
+      ctx.fillRect(0, 104, 256, 10);
+      ctx.font = "900 44px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("COLA 2L", 128, 66);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeMonitorTex() {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 380;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0b1322";
+      ctx.fillRect(0, 0, 640, 380);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 624, 364);
+      // Grid
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.lineWidth = 2;
+      for (let x = 40; x < 640; x += 40) { ctx.beginPath(); ctx.moveTo(x, 12); ctx.lineTo(x, 368); ctx.stroke(); }
+      for (let y = 40; y < 380; y += 40) { ctx.beginPath(); ctx.moveTo(12, y); ctx.lineTo(628, y); ctx.stroke(); }
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 32px 'Arial Black', sans-serif";
+      ctx.fillText("ANALISIS GAS LAMBUNG", 320, 62);
+      ctx.fillStyle = "#ff4d4f";
+      ctx.font = "900 58px 'Arial Black', sans-serif";
+      ctx.fillText("CO2 HILANG: 82%", 320, 156);
+      // Pressure bar
+      ctx.fillStyle = "#1c2a42";
+      ctx.fillRect(90, 200, 460, 42);
+      ctx.fillStyle = "#ffd60a";
+      ctx.fillRect(94, 204, 82, 34);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(90, 200, 460, 42);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.font = "800 28px sans-serif";
+      ctx.fillText("TEKANAN TERLALU RENDAH!", 320, 310);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeGaugeTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#f4f2ea";
+      ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = "#22c55e";
+      ctx.beginPath(); ctx.arc(128, 128, 92, Math.PI * 0.78, Math.PI * 1.35); ctx.stroke();
+      ctx.strokeStyle = "#ffd60a";
+      ctx.beginPath(); ctx.arc(128, 128, 92, Math.PI * 1.35, Math.PI * 1.78); ctx.stroke();
+      ctx.strokeStyle = "#ef4444";
+      ctx.beginPath(); ctx.arc(128, 128, 92, Math.PI * 1.78, Math.PI * 2.22); ctx.stroke();
+      ctx.strokeStyle = "#14161d";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(128, 128, 118, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#14161d";
+      ctx.font = "900 28px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PSI", 128, 188);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeCutawayHeaderTex(mode) {
+      const c = document.createElement("canvas");
+      c.width = 640; c.height = 220;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#0c1424";
+      ctx.fillRect(0, 0, 640, 220);
+      ctx.strokeStyle = mode === "escape" ? "#38bdf8" : (mode === "compare" ? "#ffd60a" : "#ff4d4f");
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 624, 204);
+      ctx.textAlign = "center";
+      if (mode === "escape") {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "900 34px 'Arial Black', sans-serif";
+        ctx.fillText("PENAMPANG 3D LAMBUNG", 320, 74);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 36px 'Arial Black', sans-serif";
+        ctx.fillText("GAS CO2 KABUR KE ATAS!", 320, 148);
+      } else if (mode === "compare") {
+        ctx.fillStyle = "#ffd60a";
+        ctx.font = "900 28px 'Arial Black', sans-serif";
+        ctx.fillText("TUANG BIASA vs SEGEL LANGSUNG", 320, 76);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "800 26px sans-serif";
+        ctx.fillText("15% GAS   |   100% GAS (TETAP AMAN)", 320, 148);
+      } else {
+        ctx.fillStyle = "#ffd60a";
+        ctx.font = "900 36px 'Arial Black', sans-serif";
+        ctx.fillText("HASIL UJI EKSPERIMEN", 320, 74);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 25px 'Arial Black', sans-serif";
+        ctx.fillText("UDARA TEKANAN: PECAH | SODA: AMAN", 320, 148);
+      }
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeVerdictCardTex(title, verdict, accentHex, isBurst) {
+      const c = document.createElement("canvas");
+      c.width = 420; c.height = 520;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#101829";
+      ctx.fillRect(0, 0, 420, 520);
+      ctx.strokeStyle = accentHex;
+      ctx.lineWidth = 12;
+      ctx.strokeRect(10, 10, 400, 500);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.fillText(title, 210, 96);
+      // Big symbol circle
+      ctx.fillStyle = accentHex;
+      ctx.beginPath(); ctx.arc(210, 260, 88, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#0b0e15";
+      ctx.font = "900 102px 'Arial Black', sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isBurst ? "!" : "X", 210, 266);
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = accentHex;
+      ctx.font = "900 42px 'Arial Black', sans-serif";
+      ctx.fillText(verdict, 210, 442);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeGodRayTex() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 512;
+      const ctx = c.getContext("2d");
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, "rgba(255, 228, 175, 0.30)");
+      g.addColorStop(0.55, "rgba(255, 220, 155, 0.12)");
+      g.addColorStop(1, "rgba(255, 210, 130, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 512);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    function makeSoftParticleTex(rgb = "255,245,215") {
+      const c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      const ctx = c.getContext("2d");
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, `rgba(${rgb}, 0.96)`);
+      g.addColorStop(0.45, `rgba(${rgb}, 0.42)`);
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      return finalizeTex(c, 1, 1, true);
+    }
+
+    const texConcrete = makeConcreteFloorTex();
+    const texWorkshopWall = makeWorkshopWallTex();
+    const texWoodBench = makeWoodBenchTex();
+    const texGrass = makeGrassTex();
+    const texSodaLabel = makeSodaLabelTex();
+    const texMonitor = makeMonitorTex();
+    const texGauge = makeGaugeTex();
+    const texCutEscape = makeCutawayHeaderTex("escape");
+    const texCutCompare = makeCutawayHeaderTex("compare");
+    const texCutVerdict = makeCutawayHeaderTex("verdict");
+    const texCardAir = makeVerdictCardTex("UDARA TEKANAN", "PECAH!", "#ff4d4f", true);
+    const texCardSoda = makeVerdictCardTex("SODA + MENTOS", "MITOS!", "#38bdf8", false);
+    const texGodRay = makeGodRayTex();
+    const texDust = makeSoftParticleTex("255,242,205");
+    const texBubble = makeSoftParticleTex("130,232,255");
+    const texVapor = makeSoftParticleTex("165,255,105");
+    const texFoam = makeSoftParticleTex("255,222,175");
+
+    // =========================================================================
+    // 4. 2.5D HYBRID STICKMAN SYSTEM (512x768, Foot Pivot, Silhouette Shadow)
+    // =========================================================================
+    const spriteCache = new Map();
+
+    function drawStickmanCanvas(role, expr, pose) {
+      const key = `${role}|${expr}|${pose}`;
+      if (spriteCache.has(key)) return spriteCache.get(key);
+
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+
+      const cx = 256;
+      const ink = "#121318";
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const isDuck = pose === "duck";
+      const isHold = pose === "hold";
+      const isPoint = pose === "point";
+      const isPour = pose === "pour";
+      const isCheer = pose === "cheer";
+      const isNose = pose === "nose";
+      const isFall = pose === "fall";
+
+      const hipY = isDuck ? 590 : 545;
+      const footY = 748;
+
+      // 1) LEGS
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      if (isDuck) {
+        ctx.moveTo(cx - 32, hipY);
+        ctx.quadraticCurveTo(cx - 72, 660, cx - 44, footY);
+        ctx.moveTo(cx + 32, hipY);
+        ctx.quadraticCurveTo(cx + 72, 660, cx + 44, footY);
+      } else if (isFall) {
+        ctx.moveTo(cx - 28, hipY);
+        ctx.quadraticCurveTo(cx - 78, 635, cx - 98, footY - 22);
+        ctx.moveTo(cx + 28, hipY);
+        ctx.quadraticCurveTo(cx + 72, 650, cx + 92, footY - 12);
+      } else {
+        ctx.moveTo(cx - 32, hipY);
+        ctx.quadraticCurveTo(cx - 42, 650, cx - 44, footY);
+        ctx.moveTo(cx + 32, hipY);
+        ctx.quadraticCurveTo(cx + 42, 650, cx + 44, footY);
+      }
+      ctx.stroke();
+
+      // 2) BACK ARM
+      const shY = isDuck ? 404 : 358;
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      if (isDuck) {
+        ctx.moveTo(cx - 60, shY);
+        ctx.quadraticCurveTo(cx - 120, 340, cx - 64, 285);
+      } else if (isCheer) {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 135, 305, cx - 110, 235);
+      } else if (isNose) {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 110, 300, cx - 22, 245);
+      } else {
+        ctx.moveTo(cx - 62, shY);
+        ctx.quadraticCurveTo(cx - 108, 450, cx - 88, 532);
+      }
+      ctx.stroke();
+
+      // 3) CAPSULE TORSO
+      const bodyW = 144;
+      const bodyH = isDuck ? 200 : 230;
+      const bodyTop = isDuck ? 385 : 330;
+      const bx = cx - bodyW / 2;
+
+      let fillBody = "#f1f5f9";
+      if (role === "scientist") fillBody = "#f1f5f9";
+      if (role === "chemist") fillBody = "#e09f24";
+      if (role === "engineer") fillBody = "#254570";
+      if (role === "viralGuy") fillBody = "#e8edf5";
+
+      ctx.beginPath();
+      ctx.roundRect(bx, bodyTop, bodyW, bodyH, 62);
+      ctx.fillStyle = fillBody;
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      if (role === "scientist") {
+        // Lab coat lapels + teal tie
+        ctx.fillStyle = "#1e3a5f";
+        ctx.fillRect(cx - 12, bodyTop + 18, 24, bodyH);
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(cx, bodyTop + 18);
+        ctx.lineTo(cx - 12, bodyTop + 115);
+        ctx.lineTo(cx, bodyTop + 135);
+        ctx.lineTo(cx + 12, bodyTop + 115);
+        ctx.closePath();
+        ctx.fill();
+        // Pocket badge
+        ctx.fillStyle = "#ffd60a";
+        ctx.fillRect(bx + 20, bodyTop + 62, 28, 18);
+      } else if (role === "chemist") {
+        // Mustard jacket zipper + dark inner shirt
+        ctx.fillStyle = "#262b36";
+        ctx.fillRect(cx - 18, bodyTop, 36, bodyH);
+        ctx.fillStyle = "#d97706";
+        ctx.fillRect(bx + 16, bodyTop + 120, 32, 22);
+      } else if (role === "engineer") {
+        // Hoodie pocket + cyan stripe
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(bx, bodyTop + 64, bodyW, 20);
+        ctx.fillStyle = "#1b3354";
+        ctx.fillRect(cx - 38, bodyTop + 138, 76, 48);
+      } else if (role === "viralGuy") {
+        // Casual shirt buttons
+        ctx.fillStyle = "#3b82f6";
+        ctx.fillRect(cx - 4, bodyTop + 12, 8, bodyH);
+      }
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.roundRect(bx, bodyTop, bodyW, bodyH, 62);
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      // 4) FRONT ARM (right side -> handSocket)
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      if (isHold || isPour) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 132, 392, cx + 178, 355);
+      } else if (isPoint) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 135, 345, cx + 186, 316);
+      } else if (isCheer) {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 138, 305, cx + 124, 232);
+      } else if (isDuck) {
+        ctx.moveTo(cx + 60, shY);
+        ctx.quadraticCurveTo(cx + 120, 340, cx + 64, 285);
+      } else {
+        ctx.moveTo(cx + 62, shY);
+        ctx.quadraticCurveTo(cx + 108, 450, cx + 92, 528);
+      }
+      ctx.stroke();
+
+      // Glove accents on hands for chemist/engineer
+      if (role === "chemist" || role === "engineer") {
+        const gx = (isHold || isPour) ? cx + 178 : (isPoint ? cx + 186 : (isCheer ? cx + 124 : cx + 92));
+        const gy = (isHold || isPour) ? 355 : (isPoint ? 316 : (isCheer ? 232 : 528));
+        if (!isDuck) {
+          ctx.fillStyle = role === "chemist" ? "#1c1f26" : "#38bdf8";
+          ctx.beginPath(); ctx.arc(gx, gy, 17, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = ink; ctx.lineWidth = 6; ctx.stroke();
+        }
+      }
+
+      // 5) HEAD
+      const headY = isDuck ? 280 : 224;
+      const headR = 92;
+      ctx.beginPath();
+      ctx.arc(cx, headY, headR, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      // 6) IDENTITY ACCESSORIES
+      if (role === "scientist") {
+        // Spiky gray-dark hair + safety goggles
+        ctx.fillStyle = "#2b303c";
+        ctx.beginPath();
+        ctx.moveTo(cx - 78, headY - 40);
+        ctx.lineTo(cx - 48, headY - 118);
+        ctx.lineTo(cx - 10, headY - 88);
+        ctx.lineTo(cx + 22, headY - 122);
+        ctx.lineTo(cx + 76, headY - 44);
+        ctx.quadraticCurveTo(cx, headY - 72, cx - 78, headY - 40);
+        ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 8; ctx.stroke();
+        // Safety goggles rim on forehead
+        ctx.fillStyle = "rgba(56, 189, 248, 0.45)";
+        ctx.strokeStyle = "#14161d";
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.roundRect(cx - 64, headY - 28, 56, 38, 12); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx + 8, headY - 28, 56, 38, 12); ctx.fill(); ctx.stroke();
+      } else if (role === "chemist") {
+        // Auburn hair + side ponytail
+        ctx.fillStyle = "#b84523";
+        ctx.beginPath();
+        ctx.arc(cx, headY - 22, headR - 4, Math.PI * 1.05, Math.PI * 1.95);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 9; ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(cx + 96, headY - 38, 22, 34, 0.35, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      } else if (role === "engineer") {
+        // Knit beanie
+        ctx.fillStyle = "#1d4ed8";
+        ctx.beginPath();
+        ctx.arc(cx, headY - 26, headR - 2, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = ink; ctx.lineWidth = 10; ctx.stroke();
+        ctx.fillStyle = "#3b82f6";
+        ctx.beginPath(); ctx.roundRect(cx - 94, headY - 48, 188, 26, 12); ctx.fill(); ctx.stroke();
+      } else if (role === "viralGuy") {
+        // Messy short hair
+        ctx.fillStyle = "#262220";
+        ctx.beginPath();
+        ctx.moveTo(cx - 76, headY - 42);
+        ctx.quadraticCurveTo(cx, headY - 122, cx + 76, headY - 42);
+        ctx.quadraticCurveTo(cx, headY - 68, cx - 76, headY - 42);
+        ctx.fill();
+      }
+
+      // 7) EXPRESSIONS
+      const eyeY = headY - 6;
+      const eyeDX = 30;
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+
+      if (expr === "laugh") {
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 4, 15, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + eyeDX, eyeY + 4, 15, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, headY + 26, 28, 0, Math.PI);
+        ctx.closePath();
+        ctx.fillStyle = "#9c1f2b";
+        ctx.fill();
+        ctx.lineWidth = 8; ctx.stroke();
+      } else if (expr === "smirk") {
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 2, 10, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 2, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 18, eyeY - 18);
+        ctx.lineTo(cx - eyeDX + 16, eyeY - 10);
+        ctx.moveTo(cx + eyeDX - 16, eyeY - 10);
+        ctx.lineTo(cx + eyeDX + 18, eyeY - 22);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 34);
+        ctx.quadraticCurveTo(cx + 12, headY + 44, cx + 34, headY + 22);
+        ctx.stroke();
+      } else if (expr === "panic" || expr === "shock") {
+        ctx.fillStyle = "#ffffff";
+        ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(cx - eyeDX, eyeY, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + eyeDX, eyeY, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 5, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(cx, headY + 40, expr === "panic" ? 24 : 18, 24, 0, 0, Math.PI * 2);
+        ctx.fillStyle = "#1c1f28";
+        ctx.fill(); ctx.stroke();
+        // Sweat drop
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(cx + 66, headY - 24);
+        ctx.quadraticCurveTo(cx + 78, headY - 2, cx + 66, headY + 4);
+        ctx.quadraticCurveTo(cx + 54, headY - 2, cx + 66, headY - 24);
+        ctx.fill();
+      } else if (expr === "confused") {
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 11, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 2, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 18, eyeY - 24);
+        ctx.quadraticCurveTo(cx - eyeDX, eyeY - 34, cx - eyeDX + 16, eyeY - 22);
+        ctx.moveTo(cx + eyeDX - 16, eyeY - 12);
+        ctx.lineTo(cx + eyeDX + 18, eyeY - 18);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 36);
+        ctx.quadraticCurveTo(cx - 6, headY + 28, cx + 8, headY + 36);
+        ctx.quadraticCurveTo(cx + 20, headY + 44, cx + 28, headY + 32);
+        ctx.stroke();
+      } else if (expr === "deadpan") {
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(cx - eyeDX - 16, eyeY - 4); ctx.lineTo(cx - eyeDX + 16, eyeY - 4);
+        ctx.moveTo(cx + eyeDX - 16, eyeY - 4); ctx.lineTo(cx + eyeDX + 16, eyeY - 4);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY + 4, 8, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY + 4, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - 22, headY + 36); ctx.lineTo(cx + 22, headY + 36);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx - eyeDX, eyeY, 10, 0, Math.PI * 2);
+        ctx.arc(cx + eyeDX, eyeY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.arc(cx, headY + 24, 18, 0.2 * Math.PI, 0.8 * Math.PI);
+        ctx.stroke();
+      }
+
+      const tex = finalizeTex(c, 1, 1, true);
+      spriteCache.set(key, tex);
+      return tex;
+    }
+
+    function createStickman(role, height) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height);
+      geo.translate(0, height / 2, 0); // Foot pivot
+
+      const initialTex = drawStickmanCanvas(role, "neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({
+        map: initialTex,
+        alphaTest: 0.5,
+        transparent: false,
+        roughness: 0.84,
+        metalness: 0.04,
+        side: THREE.DoubleSide
+      });
+
+      const depthMat = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: initialTex,
+        alphaTest: 0.5
+      });
+
+      const group = new THREE.Group();
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.customDepthMaterial = depthMat;
+      group.add(mesh);
+
+      const handSocket = new THREE.Object3D();
+      handSocket.position.set(width * 0.36, height * 0.52, 0.1);
+      mesh.add(handSocket);
+
+      let currentTex = initialTex;
+
+      return {
+        group,
+        mesh,
+        handSocket,
+        height,
+        width,
+        setState(expr, pose, steppedT, opts = {}) {
+          const tex = drawStickmanCanvas(role, expr, pose);
+          if (tex !== currentTex) {
+            mat.map = tex;
+            depthMat.map = tex;
+            currentTex = tex;
+          }
+          const bounceAmp = opts.bounce || 0;
+          const bounceFreq = opts.freq || 7;
+          const wave = Math.sin(steppedT * bounceFreq);
+          const s = 1 + wave * bounceAmp;
+          mesh.scale.set(1 / Math.sqrt(Math.max(0.75, s)), s, 1);
+          mesh.rotation.z = opts.tilt || 0;
+          mesh.position.y = opts.hop ? Math.abs(wave) * opts.hop : 0;
+
+          if (pose === "hold" || pose === "pour") {
+            handSocket.position.set(width * 0.36, height * 0.54, 0.12);
+          } else if (pose === "point") {
+            handSocket.position.set(width * 0.38, height * 0.58, 0.12);
+          } else {
+            handSocket.position.set(width * 0.24, height * 0.36, 0.1);
+          }
+        },
+        faceCamera(camPos) {
+          const wp = new THREE.Vector3();
+          group.getWorldPosition(wp);
+          mesh.rotation.y = Math.atan2(camPos.x - wp.x, camPos.z - wp.z);
+        }
+      };
+    }
+
+    const scientist = createStickman("scientist", 1.88);
+    const chemist = createStickman("chemist", 1.78);
+    const engineer = createStickman("engineer", 1.84);
+    const viralGuy = createStickman("viralGuy", 1.82);
+    scene.add(scientist.group, chemist.group, engineer.group, viralGuy.group);
+
+    // Reusable 3D hand props
+    function makeSodaBottleMesh(scale = 1) {
+      const g = new THREE.Group();
+      const sodaMat = new THREE.MeshStandardMaterial({ color: 0x2a1008, roughness: 0.25, metalness: 0.12 });
+      const labelMat = new THREE.MeshStandardMaterial({ map: texSodaLabel, roughness: 0.45 });
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xd92027, roughness: 0.5 });
+
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.34, 16), sodaMat);
+      base.castShadow = true;
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.113, 0.113, 0.14, 16), labelMat);
+      label.position.y = 0.02;
+      const neck = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.16, 16), sodaMat);
+      neck.position.y = 0.24;
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.045, 12), capMat);
+      cap.position.y = 0.33;
+      g.add(base, label, neck, cap);
+      g.scale.setScalar(scale);
+      return g;
+    }
+
+    function makeAcidFlaskMesh() {
+      const g = new THREE.Group();
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xd9f99d,
+        emissive: 0x76e024,
+        emissiveIntensity: 0.55,
+        roughness: 0.2,
+        metalness: 0.1
+      });
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 14), glassMat);
+      bulb.castShadow = true;
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.055, 0.16, 12),
+        new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.2, metalness: 0.2 })
+      );
+      neck.position.y = 0.2;
+      g.add(bulb, neck);
+      return g;
+    }
+
+    const propBottle = makeSodaBottleMesh(1.0);
+    const propAcidFlask = makeAcidFlaskMesh();
+    const propMagnet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.09, 0.09),
+      new THREE.MeshStandardMaterial({ color: 0x1e222b, metalness: 0.6, roughness: 0.35 })
+    );
+
+    // =========================================================================
+    // 5. STAGE A — MYTH-TESTING LAB WORKSHOP (Painterly 3D)
+    // =========================================================================
+    const stageLab = new THREE.Group();
+    scene.add(stageLab);
+
+    const labFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(12, 12),
+      new THREE.MeshStandardMaterial({ map: texConcrete, roughness: 0.86, metalness: 0.06 })
+    );
+    labFloor.rotation.x = -Math.PI / 2;
+    labFloor.receiveShadow = true;
+    stageLab.add(labFloor);
+
+    const labWallMat = new THREE.MeshStandardMaterial({ map: texWorkshopWall, roughness: 0.88, metalness: 0.08 });
+    const labBackWall = new THREE.Mesh(new THREE.BoxGeometry(11, 5.4, 0.25), labWallMat);
+    labBackWall.position.set(0, 2.7, -2.5);
+    labBackWall.receiveShadow = true;
+    stageLab.add(labBackWall);
+
+    const labLeftWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 10), labWallMat);
+    labLeftWall.position.set(-4.2, 2.7, 1.5);
+    labLeftWall.receiveShadow = true;
+    stageLab.add(labLeftWall);
+
+    const labRightWall = new THREE.Mesh(new THREE.BoxGeometry(0.25, 5.4, 10), labWallMat);
+    labRightWall.position.set(4.2, 2.7, 1.5);
+    labRightWall.receiveShadow = true;
+    stageLab.add(labRightWall);
+
+    // Workbench
+    const benchMat = new THREE.MeshStandardMaterial({ map: texWoodBench, roughness: 0.82, metalness: 0.06 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.65 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a738, roughness: 0.32, metalness: 0.78 });
+
+    const workbench = new THREE.Group();
+    const benchTop = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 1.25), benchMat);
+    benchTop.position.set(0, 0.92, -0.35);
+    benchTop.castShadow = true; benchTop.receiveShadow = true;
+    workbench.add(benchTop);
+    for (const lx of [-1.48, 1.48]) {
+      for (const lz of [-0.88, 0.18]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.9, 0.11), steelMat);
+        leg.position.set(lx, 0.45, lz);
+        leg.castShadow = true;
+        workbench.add(leg);
+      }
+    }
+    stageLab.add(workbench);
+
+    // Diagnostic monitor on back wall (Shot 11)
+    const monitorGroup = new THREE.Group();
+    monitorGroup.position.set(-1.65, 2.15, -2.28);
+    const monFrame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.12, 0.12), steelMat);
+    const monScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.6, 0.96),
+      new THREE.MeshStandardMaterial({
+        map: texMonitor,
+        emissiveMap: texMonitor,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.85,
+        roughness: 0.3
+      })
+    );
+    monScreen.position.z = 0.07;
+    monitorGroup.add(monFrame, monScreen);
+    stageLab.add(monitorGroup);
+
+    // Red alarm beacon on wall
+    const beaconMat = new THREE.MeshStandardMaterial({
+      color: 0x7f1d1d,
+      emissive: 0xff2222,
+      emissiveIntensity: 0.15,
+      roughness: 0.3
+    });
+    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.2, 16), beaconMat);
+    beacon.position.set(1.85, 2.75, -2.28);
+    beacon.rotation.x = Math.PI / 2;
+    stageLab.add(beacon);
+
+    // 3D Skeleton Torso Rig + Stylized Translucent Stomach Chamber
+    const rigGroup = new THREE.Group();
+    rigGroup.position.set(0, 0.99, -0.32);
+    stageLab.add(rigGroup);
+
+    const rigBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.08, 20), steelMat);
+    rigBase.position.y = 0.04;
+    rigBase.castShadow = true;
+    const rigPole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 1.72, 12), steelMat);
+    rigPole.position.set(0, 0.88, -0.18);
+    rigPole.castShadow = true;
+    rigGroup.add(rigBase, rigPole);
+
+    // Stylized bone ribcage framing the stomach
+    const boneMat = new THREE.MeshStandardMaterial({ color: 0xeae5d9, roughness: 0.72, metalness: 0.05 });
+    const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.95, 10), boneMat);
+    spine.position.set(0, 0.86, -0.14);
+    rigGroup.add(spine);
+    for (let r = 0; r < 5; r++) {
+      const ribY = 0.56 + r * 0.14;
+      const ribRadius = 0.28 + Math.sin((r / 4) * Math.PI) * 0.07;
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(ribRadius, 0.022, 8, 22, Math.PI * 1.45), boneMat);
+      rib.position.set(0, ribY, 0.02);
+      rib.rotation.x = Math.PI / 2;
+      rib.rotation.z = -Math.PI * 0.225;
+      rib.castShadow = true;
+      rigGroup.add(rib);
+    }
+
+    // Stylized 3D Stomach Model (inflates deterministically, bursts at t >= 54.6s)
+    const stomachMat = new THREE.MeshStandardMaterial({
+      color: 0xe68894,
+      emissive: 0x3b1018,
+      emissiveIntensity: 0.25,
+      roughness: 0.48,
+      metalness: 0.06
+    });
+    const stomachMesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 18), stomachMat);
+    stomachMesh.position.set(0, 0.58, 0.06);
+    stomachMesh.scale.set(1.1, 0.95, 0.88);
+    stomachMesh.castShadow = true;
+    rigGroup.add(stomachMesh);
+
+    // Clear vertical esophagus tube + funnel + brass valve
+    const tubeMat = new THREE.MeshStandardMaterial({
+      color: 0xdcf4ff,
+      transparent: true,
+      opacity: 0.42,
+      roughness: 0.15,
+      metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+    const esophTube = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.88, 16, 1, true), tubeMat);
+    esophTube.position.set(0, 1.24, 0.06);
+    const brassValve = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 16), brassMat);
+    brassValve.position.set(0, 0.84, 0.06);
+    const funnel = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.16, 16, 1, true), steelMat);
+    funnel.position.set(0, 1.72, 0.06);
+    funnel.rotation.x = Math.PI;
+    rigGroup.add(esophTube, brassValve, funnel);
+
+    // 5 White Mentos disks inside the clear tube
+    const mentosMat = new THREE.MeshStandardMaterial({ color: 0xfefefe, roughness: 0.35, metalness: 0.05 });
+    const mentosDiscs = [];
+    for (let i = 0; i < 5; i++) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.022, 16), mentosMat);
+      m.position.set(0, 1.32 + i * 0.032, 0.06);
+      rigGroup.add(m);
+      mentosDiscs.push(m);
+    }
+
+    // Magnet block pinned outside the tube
+    const tubeMagnet = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.08, 0.08),
+      new THREE.MeshStandardMaterial({ color: 0x181c24, metalness: 0.65, roughness: 0.35 })
+    );
+    tubeMagnet.position.set(0.11, 1.32, 0.06);
+    rigGroup.add(tubeMagnet);
+
+    // Sealed 2L bottle docked directly to rig (Shot 14)
+    const dockedBottle = makeSodaBottleMesh(1.1);
+    dockedBottle.position.set(0, 1.08, 0.06);
+    dockedBottle.rotation.z = Math.PI; // inverted into stomach valve
+    dockedBottle.visible = false;
+    rigGroup.add(dockedBottle);
+
+    // Compressed air hose + analog pressure gauge (Shots 15-16)
+    const airRigGroup = new THREE.Group();
+    const airCoupler = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.22, 14), brassMat);
+    airCoupler.position.set(0.24, 0.84, 0.06);
+    airCoupler.rotation.z = Math.PI / 2;
+    const airHose = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.026, 0.026, 1.15, 12),
+      new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.55 })
+    );
+    airHose.position.set(0.75, 0.64, 0.06);
+    airHose.rotation.z = 1.2;
+    const gaugeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 20), steelMat);
+    gaugeBody.rotation.x = Math.PI / 2;
+    gaugeBody.position.set(0.46, 1.06, 0.12);
+    const gaugeFace = new THREE.Mesh(
+      new THREE.CircleGeometry(0.145, 20),
+      new THREE.MeshStandardMaterial({ map: texGauge, roughness: 0.4 })
+    );
+    gaugeFace.position.set(0.46, 1.06, 0.155);
+    const gaugeNeedlePivot = new THREE.Group();
+    gaugeNeedlePivot.position.set(0.46, 1.06, 0.162);
+    const gaugeNeedle = new THREE.Mesh(
+      new THREE.BoxGeometry(0.016, 0.11, 0.01),
+      new THREE.MeshStandardMaterial({ color: 0x111319 })
+    );
+    gaugeNeedle.position.y = 0.045;
+    gaugeNeedlePivot.add(gaugeNeedle);
+    airRigGroup.add(airCoupler, airHose, gaugeBody, gaugeFace, gaugeNeedlePivot);
+    airRigGroup.visible = false;
+    rigGroup.add(airRigGroup);
+
+    // Acrylic blast shield (Shot 9)
+    const blastShield = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 1.35, 0.05),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.26, roughness: 0.12 })
+    );
+    blastShield.position.set(0, 1.35, 1.15);
+    blastShield.visible = false;
+    stageLab.add(blastShield);
+
+    // Foaming test pitcher on workbench (Shots 10 & 18)
+    const pitcherGroup = new THREE.Group();
+    pitcherGroup.position.set(0.95, 0.99, -0.15);
+    const pitcherBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.15, 0.34, 18),
+      new THREE.MeshStandardMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.62, roughness: 0.25 })
+    );
+    pitcherBody.position.y = 0.17;
+    const foamTop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xe6ccb2, roughness: 0.9 })
+    );
+    foamTop.position.y = 0.34;
+    foamTop.scale.set(1.05, 0.65, 1.05);
+    pitcherGroup.add(pitcherBody, foamTop);
+    stageLab.add(pitcherGroup);
+
+    // Deterministic burst shockwave & fragments (Shot 16)
+    const burstRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.32, 0.045, 10, 28),
+      new THREE.MeshBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    burstRing.position.set(0, 0.58, 0.08);
+    rigGroup.add(burstRing);
+
+    const fragCount = 16;
+    const fragMeshes = [];
+    const fragVel = [];
+    const fragRand = seededRandom(777);
+    for (let i = 0; i < fragCount; i++) {
+      const fm = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.065, 0),
+        new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? 0xe68894 : 0xfde68a, roughness: 0.55 })
+      );
+      fm.visible = false;
+      rigGroup.add(fm);
+      fragMeshes.push(fm);
+      fragVel.push(new THREE.Vector3(
+        (fragRand() - 0.5) * 3.8,
+        0.5 + fragRand() * 2.6,
+        (fragRand() - 0.3) * 3.2
+      ));
+    }
+
+    // Lab god ray
+    const godRayMat = new THREE.MeshBasicMaterial({
+      map: texGodRay,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide
+    });
+    const labGodRay = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.8), godRayMat);
+    labGodRay.position.set(1.8, 2.6, -0.8);
+    labGodRay.rotation.z = 0.34;
+    stageLab.add(labGodRay);
+
+    // Green stink vapor particles (Shot 6)
+    const vaporCount = 32;
+    const vaporBase = new Float32Array(vaporCount * 3);
+    const vaporPos = new Float32Array(vaporCount * 3);
+    const vRand = seededRandom(818);
+    for (let i = 0; i < vaporCount; i++) {
+      vaporBase[i * 3] = (vRand() - 0.5) * 0.45;
+      vaporBase[i * 3 + 1] = vRand() * 1.1;
+      vaporBase[i * 3 + 2] = (vRand() - 0.5) * 0.35;
+    }
+    const vaporGeo = new THREE.BufferGeometry();
+    vaporGeo.setAttribute("position", new THREE.BufferAttribute(vaporPos, 3));
+    const vaporPoints = new THREE.Points(
+      vaporGeo,
+      new THREE.PointsMaterial({ map: texVapor, size: 0.24, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.72 })
+    );
+    vaporPoints.position.set(0, 1.55, -0.25);
+    stageLab.add(vaporPoints);
+
+    // =========================================================================
+    // 6. STAGE B — OUTDOOR PARK (VIRAL MYTH, Shots 3–4)
+    // =========================================================================
+    const stagePark = new THREE.Group();
+    scene.add(stagePark);
+
+    const parkFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 18),
+      new THREE.MeshStandardMaterial({ map: texGrass, roughness: 0.92 })
+    );
+    parkFloor.rotation.x = -Math.PI / 2;
+    parkFloor.receiveShadow = true;
+    stagePark.add(parkFloor);
+
+    // Stylized background fence + house silhouette
+    const fenceMat = new THREE.MeshStandardMaterial({ map: texWoodBench, roughness: 0.85 });
+    for (let x = -4.5; x <= 4.5; x += 0.65) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.35, 0.08), fenceMat);
+      slat.position.set(x, 0.675, -3.2);
+      slat.castShadow = true;
+      stagePark.add(slat);
+    }
+    const parkBottleDropped = makeSodaBottleMesh(1.1);
+    parkBottleDropped.position.set(0.72, 0.11, 0.55);
+    parkBottleDropped.rotation.z = Math.PI / 2;
+    parkBottleDropped.rotation.y = 0.4;
+    stagePark.add(parkBottleDropped);
+
+    // =========================================================================
+    // 7. STAGE C — 3D CUTAWAY CO2 PHYSICS & VERDICT BOARD (Shots 12, 13, 17)
+    // =========================================================================
+    const stageCutaway = new THREE.Group();
+    scene.add(stageCutaway);
+
+    const cutFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ color: 0x101624, roughness: 0.85, metalness: 0.15 })
+    );
+    cutFloor.rotation.x = -Math.PI / 2;
+    cutFloor.receiveShadow = true;
+    stageCutaway.add(cutFloor);
+
+    const cutHeaderMat = new THREE.MeshStandardMaterial({
+      map: texCutEscape,
+      emissiveMap: texCutEscape,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.85,
+      roughness: 0.3
+    });
+    const cutHeader = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.82), cutHeaderMat);
+    cutHeader.position.set(0, 3.02, -1.3);
+    stageCutaway.add(cutHeader);
+
+    // 7A) Cross-section Esophagus & Stomach Chamber (Shot 12)
+    const cutEscapeGroup = new THREE.Group();
+    stageCutaway.add(cutEscapeGroup);
+
+    const sliceWallMat = new THREE.MeshStandardMaterial({
+      color: 0xd66b7b,
+      roughness: 0.55,
+      metalness: 0.08,
+      side: THREE.DoubleSide
+    });
+    const cutStomachShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.78, 24, 18, Math.PI, Math.PI),
+      sliceWallMat
+    );
+    cutStomachShell.position.set(0, 1.05, -0.2);
+    cutStomachShell.scale.set(1.15, 0.92, 0.85);
+    cutEscapeGroup.add(cutStomachShell);
+
+    const cutEsophagus = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.18, 1.1, 18, 1, true, Math.PI, Math.PI),
+      sliceWallMat
+    );
+    cutEsophagus.position.set(0, 2.02, -0.2);
+    cutEscapeGroup.add(cutEsophagus);
+
+    const cutSodaPool = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 0.52, 0.42, 20),
+      new THREE.MeshStandardMaterial({ color: 0x421d0c, roughness: 0.25, emissive: 0x260d04, emissiveIntensity: 0.35 })
+    );
+    cutSodaPool.position.set(0, 0.72, -0.2);
+    cutEscapeGroup.add(cutSodaPool);
+
+    // 64 deterministic CO2 bubbles escaping upward!
+    const co2Count = 64;
+    const co2Base = new Float32Array(co2Count * 3);
+    const co2Pos = new Float32Array(co2Count * 3);
+    const cRand = seededRandom(515);
+    for (let i = 0; i < co2Count; i++) {
+      co2Base[i * 3] = (cRand() - 0.5) * 0.32;
+      co2Base[i * 3 + 1] = cRand() * 2.2;
+      co2Base[i * 3 + 2] = (cRand() - 0.5) * 0.22;
+    }
+    const co2Geo = new THREE.BufferGeometry();
+    co2Geo.setAttribute("position", new THREE.BufferAttribute(co2Pos, 3));
+    const co2Points = new THREE.Points(
+      co2Geo,
+      new THREE.PointsMaterial({ map: texBubble, size: 0.19, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.92 })
+    );
+    co2Points.position.set(0, 0.65, -0.05);
+    cutEscapeGroup.add(co2Points);
+
+    // 7B) Comparison Group: Pour (Left) vs Sealed Bottle (Right) (Shot 13)
+    const cutCompareGroup = new THREE.Group();
+    stageCutaway.add(cutCompareGroup);
+
+    const leftStomach = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), stomachMat);
+    leftStomach.position.set(-0.82, 1.0, -0.2);
+    const leftBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.24, 0.35, 0.24),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.6 })
+    );
+    leftBar.position.set(-0.82, 0.2, -0.2);
+
+    const rightStomach = new THREE.Mesh(new THREE.SphereGeometry(0.46, 20, 16), stomachMat);
+    rightStomach.position.set(0.82, 1.05, -0.2);
+    const rightBottle = makeSodaBottleMesh(1.15);
+    rightBottle.position.set(0.82, 1.85, -0.2);
+    rightBottle.rotation.z = Math.PI;
+    const rightBar = new THREE.Mesh(
+      new THREE.BoxGeometry(0.28, 1.25, 0.28),
+      new THREE.MeshStandardMaterial({ color: 0xffd60a, emissive: 0xff9f1c, emissiveIntensity: 0.75 })
+    );
+    rightBar.position.set(0.82, 0.65, -0.2);
+    cutCompareGroup.add(leftStomach, leftBar, rightStomach, rightBottle, rightBar);
+
+    // 7C) Verdict Cards Group (Shot 17)
+    const cutVerdictGroup = new THREE.Group();
+    stageCutaway.add(cutVerdictGroup);
+
+    const cardAir = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.12, 1.42),
+      new THREE.MeshStandardMaterial({ map: texCardAir, emissiveMap: texCardAir, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.35 })
+    );
+    cardAir.position.set(-0.62, 1.48, -0.4);
+    cardAir.rotation.y = 0.08;
+
+    const cardSoda = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.12, 1.42),
+      new THREE.MeshStandardMaterial({ map: texCardSoda, emissiveMap: texCardSoda, emissive: 0xffffff, emissiveIntensity: 0.72, roughness: 0.35 })
+    );
+    cardSoda.position.set(0.62, 1.48, -0.4);
+    cardSoda.rotation.y = -0.08;
+    cutVerdictGroup.add(cardAir, cardSoda);
+
+    // =========================================================================
+    // 8. SHARED ATMOSPHERIC DUST PARTICLES (Deterministic)
+    // =========================================================================
+    const dustCount = 80;
+    const dustBase = new Float32Array(dustCount * 3);
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustRand = seededRandom(909);
+    for (let i = 0; i < dustCount; i++) {
+      dustBase[i * 3] = (dustRand() - 0.5) * 7.2;
+      dustBase[i * 3 + 1] = 0.4 + dustRand() * 3.6;
+      dustBase[i * 3 + 2] = (dustRand() - 0.5) * 4.8;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+    const dustPoints = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({ map: texDust, size: 0.13, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.68 })
+    );
+    scene.add(dustPoints);
+
+    // =========================================================================
+    // 9. VOICEOVER CUES, SUBTITLES & PROCEDURAL WEB AUDIO SFX
+    // =========================================================================
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.10, end: 4.90 },
+      { id: "s2", t: 5.05, end: 11.85 },
+      { id: "s3", t: 12.00, end: 20.05 },
+      { id: "s4", t: 20.20, end: 29.40 },
+      { id: "s5", t: 29.55, end: 39.50 },
+      { id: "s6", t: 39.65, end: 50.15 },
+      { id: "s7", t: 50.30, end: 58.10 },
+      { id: "s8", t: 58.25, end: 66.85 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.0 - 5.0)
+      { t0: 0.0,  t1: 1.7,  html: 'SODA + <span class="hl">MENTOS</span>' },
+      { t0: 1.7,  t1: 3.3,  html: 'BIKIN PERUT' },
+      { t0: 3.3,  t1: 5.0,  html: '<span class="hl-red">MELEDAK?!</span>' },
+      // s2 (5.0 - 12.0)
+      { t0: 5.0,  t1: 7.4,  html: 'PRIA VIRAL TELAN <span class="hl">MENTOS</span>' },
+      { t0: 7.4,  t1: 9.6,  html: 'LALU TENGGAK <span class="hl">SODA...</span>' },
+      { t0: 9.6,  t1: 12.0, html: 'LAMBUNGNYA <span class="hl-red">ROBEK?!</span>' },
+      // s3 (12.0 - 20.2)
+      { t0: 12.0, t1: 14.4, html: 'BENARKAH GAS SODA' },
+      { t0: 14.4, t1: 16.4, html: 'PECAHKAN <span class="hl">PERUT?</span>' },
+      { t0: 16.4, t1: 18.4, html: 'TIM ISI LAMBUNG' },
+      { t0: 18.4, t1: 20.2, html: '<span class="hl">ASAM BUATAN!</span>' },
+      // s4 (20.2 - 29.5)
+      { t0: 20.2, t1: 22.4, html: 'SELANG &amp; KATUP DIPASANG.' },
+      { t0: 22.4, t1: 24.8, html: 'SODA DITUANG, <span class="hl">MENGEMBANG!</span>' },
+      { t0: 24.8, t1: 27.2, html: '<span class="hl">LIMA MENTOS</span>' },
+      { t0: 27.2, t1: 29.5, html: 'DIJATUHKAN SEKALIGUS!' },
+      // s5 (29.5 - 39.6)
+      { t0: 29.5, t1: 31.4, html: 'SEMUA BERSIAP...' },
+      { t0: 31.4, t1: 33.4, html: 'TAPI <span class="hl-red">ZONK?!</span>' },
+      { t0: 33.4, t1: 36.4, html: 'ASAM MATIIN REAKSI? <span class="hl">BUKAN!</span>' },
+      { t0: 36.4, t1: 39.6, html: 'BIANG KEROKNYA: <span class="hl-cyan">GAS HILANG!</span>' },
+      // s6 (39.6 - 50.3)
+      { t0: 39.6, t1: 42.0, html: 'SAAT DITUANG,' },
+      { t0: 42.0, t1: 44.0, html: '<span class="hl-cyan">GAS CO2 KABUR</span> DULUAN!' },
+      { t0: 44.0, t1: 47.0, html: 'BOTOL <span class="hl">DISEGEL LANGSUNG</span>' },
+      { t0: 47.0, t1: 48.8, html: 'MENGEMBANG SEPERTI BALON...' },
+      { t0: 48.8, t1: 50.3, html: 'TETAP <span class="hl-cyan">GAK PECAH!</span>' },
+      // s7 (50.3 - 58.2)
+      { t0: 50.3, t1: 53.6, html: 'COBA <span class="hl-red">UDARA BERTEKANAN</span>' },
+      { t0: 53.6, t1: 55.6, html: '<span class="hl-red">DUAARR!!</span>' },
+      { t0: 55.6, t1: 58.2, html: 'LANGSUNG <span class="hl-red">ROBEK SEKEJAP!</span>' },
+      // s8 (58.2 - 67.5)
+      { t0: 58.2, t1: 61.2, html: 'UDARA TEKANAN <span class="hl-red">BISA MEROBEK,</span>' },
+      { t0: 61.2, t1: 64.2, html: 'SODA + MENTOS <span class="hl-cyan">TIDAK!</span>' },
+      { t0: 64.2, t1: 67.5, html: '<span class="hl">MITOS TERBANTAHKAN!</span>' }
+    ];
+
+    class VoiceoverPlayer {
+      constructor() {
+        this.mode = "off";
+        this.cache = { ardi: {}, gadis: {} };
+        this.activeAudio = null;
+        this.fired = new Set();
+        for (const v of ["ardi", "gadis"]) {
+          for (const cue of VOICEOVER_CUES) {
+            const a = new Audio(`audio/${v}/${cue.id}.mp3`);
+            a.preload = "auto";
+            this.cache[v][cue.id] = a;
+          }
+        }
+      }
+
+      label() {
+        if (this.mode === "ardi") return "Suara: Ardi";
+        if (this.mode === "gadis") return "Suara: Gadis";
+        return "Suara: Off";
+      }
+
+      stop() {
+        if (this.activeAudio) {
+          try { this.activeAudio.pause(); } catch {}
+          this.activeAudio = null;
+        }
+      }
+
+      resetFired() { this.fired.clear(); }
+
+      setMode(nextMode, currentT, isPlayingNow) {
+        this.stop();
+        this.mode = nextMode;
+        this.fired.clear();
+        if (this.mode !== "off" && isPlayingNow) this.syncAt(currentT);
+        return this.label();
+      }
+
+      cycle(currentT, isPlayingNow) {
+        const order = ["off", "ardi", "gadis"];
+        return this.setMode(order[(order.indexOf(this.mode) + 1) % order.length], currentT, isPlayingNow);
+      }
+
+      playCue(cue, offsetSec = 0) {
+        if (this.mode === "off") return;
+        const audio = this.cache[this.mode][cue.id];
+        if (!audio) return;
+        this.stop();
+        this.activeAudio = audio;
+        try {
+          audio.playbackRate = this.mode === "gadis" ? 1.0 : 1.0;
+          audio.currentTime = Math.max(0, offsetSec);
+          const p = audio.play();
+          if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch {}
+      }
+
+      syncAt(currentT) {
+        this.stop();
+        this.fired.clear();
+        if (this.mode === "off") return;
+        const cue = VOICEOVER_CUES.find((c) => currentT >= c.t && currentT < c.end);
+        if (cue) {
+          this.fired.add(cue.id);
+          this.playCue(cue, currentT - cue.t);
+        }
+      }
+
+      tick(prevT, currT) {
+        if (this.mode === "off") return;
+        for (const cue of VOICEOVER_CUES) {
+          if (prevT <= cue.t && currT >= cue.t && !this.fired.has(cue.id)) {
+            this.fired.add(cue.id);
+            this.playCue(cue, 0);
+          }
+        }
+      }
+    }
+
+    class ProceduralSFX {
+      constructor() {
+        this.enabled = false;
+        this.ctx = null;
+        this.fired = new Set();
+        this.events = [
+          { id: "hookWhoosh", t: 5.0,  fn: () => this.tone(360, 1100, 0.18, "triangle", 0.09) },
+          { id: "parkThud",   t: 8.8,  fn: () => this.tone(140, 48, 0.28, "sine", 0.18) },
+          { id: "acidBubble", t: 16.0, fn: () => this.tone(420, 680, 0.22, "sine", 0.08) },
+          { id: "sodaFizz",   t: 22.0, fn: () => this.noise(0.45, 0.06) },
+          { id: "mentosDrop", t: 26.2, fn: () => this.tone(720, 320, 0.22, "triangle", 0.12) },
+          { id: "zonkPlop",   t: 31.6, fn: () => this.tone(240, 140, 0.18, "sine", 0.12) },
+          { id: "cutShift",   t: 39.6, fn: () => this.tone(260, 880, 0.22, "triangle", 0.1) },
+          { id: "airHiss",    t: 51.0, fn: () => this.noise(0.65, 0.08) },
+          { id: "boom",       t: 54.6, fn: () => { this.tone(130, 32, 0.6, "sawtooth", 0.22); this.noise(0.4, 0.14); } },
+          { id: "verdict",    t: 58.3, fn: () => this.tone(523, 784, 0.34, "triangle", 0.13) }
+        ];
+      }
+
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume().catch(() => {});
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) this.ensureCtx();
+        return this.enabled ? "SFX: On" : "SFX: Off";
+      }
+
+      reset() { this.fired.clear(); }
+
+      tone(f0, f1, dur, type = "sine", gainVal = 0.12) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(28, f1), now + dur);
+        g.gain.setValueAtTime(gainVal, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      noise(dur, gainVal = 0.08) {
+        if (!this.enabled) return;
+        this.ensureCtx();
+        if (!this.ctx) return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, Math.floor(sr * dur), sr);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const g = this.ctx.createGain();
+        g.gain.value = gainVal;
+        src.connect(g).connect(this.ctx.destination);
+        src.start();
+      }
+
+      tick(prevT, currT) {
+        if (!this.enabled) return;
+        for (const ev of this.events) {
+          if (prevT <= ev.t && currT >= ev.t && !this.fired.has(ev.id)) {
+            this.fired.add(ev.id);
+            ev.fn();
+          }
+        }
+      }
+    }
+
+    const narrator = new VoiceoverPlayer();
+    const sfx = new ProceduralSFX();
+
+    // =========================================================================
+    // 10. DETERMINISTIC TIMELINE ENGINE — renderAtTime(t)
+    // =========================================================================
+    const actBadgeEl = document.getElementById("act-badge");
+    const shotBadgeEl = document.getElementById("shot-badge");
+    const subTextEl = document.getElementById("subtitle-text");
+    const disclaimerEl = document.getElementById("disclaimer-badge");
+    let lastSubHtml = "";
+
+    function clearHandProps() {
+      for (const p of [propBottle, propAcidFlask, propMagnet]) {
+        if (p.parent) p.parent.remove(p);
+        p.visible = false;
+        p.position.set(0, 0, 0);
+        p.rotation.set(0, 0, 0);
+        p.scale.setScalar(1);
+      }
+    }
+
+    function attachProp(prop, socket, rx = 0, ry = 0, rz = 0, px = 0, py = 0, pz = 0) {
+      socket.add(prop);
+      prop.visible = true;
+      prop.position.set(px, py, pz);
+      prop.rotation.set(rx, ry, rz);
+    }
+
+    function getShotMeta(t) {
+      if (t < 2.5)  return { n: 1,  act: "HOOK",    t0: 0.0,  t1: 2.5 };
+      if (t < 5.0)  return { n: 2,  act: "HOOK",    t0: 2.5,  t1: 5.0 };
+      if (t < 8.5)  return { n: 3,  act: "HOOK",    t0: 5.0,  t1: 8.5 };
+      if (t < 12.0) return { n: 4,  act: "HOOK",    t0: 8.5,  t1: 12.0 };
+      if (t < 15.6) return { n: 5,  act: "SETUP",   t0: 12.0, t1: 15.6 };
+      if (t < 20.2) return { n: 6,  act: "SETUP",   t0: 15.6, t1: 20.2 };
+      if (t < 24.8) return { n: 7,  act: "SETUP",   t0: 20.2, t1: 24.8 };
+      if (t < 29.5) return { n: 8,  act: "SETUP",   t0: 24.8, t1: 29.5 };
+      if (t < 33.2) return { n: 9,  act: "KLIMAKS", t0: 29.5, t1: 33.2 };
+      if (t < 36.4) return { n: 10, act: "KLIMAKS", t0: 33.2, t1: 36.4 };
+      if (t < 39.6) return { n: 11, act: "KLIMAKS", t0: 36.4, t1: 39.6 };
+      if (t < 43.6) return { n: 12, act: "CUTAWAY", t0: 39.6, t1: 43.6 };
+      if (t < 47.0) return { n: 13, act: "CUTAWAY", t0: 43.6, t1: 47.0 };
+      if (t < 50.3) return { n: 14, act: "TWIST",   t0: 47.0, t1: 50.3 };
+      if (t < 53.6) return { n: 15, act: "TWIST",   t0: 50.3, t1: 53.6 };
+      if (t < 58.2) return { n: 16, act: "PAYOFF",  t0: 53.6, t1: 58.2 };
+      if (t < 63.2) return { n: 17, act: "PAYOFF",  t0: 58.2, t1: 63.2 };
+      return               { n: 18, act: "PAYOFF",  t0: 63.2, t1: 67.5 };
+    }
+
+    function renderAtTime(rawT) {
+      const t = clamp(rawT, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14;
+      const meta = getShotMeta(t);
+      const u = invLerp(meta.t0, meta.t1, t);
+
+      actBadgeEl.textContent = meta.act;
+      shotBadgeEl.textContent = `SHOT ${String(meta.n).padStart(2, "0")} / 18`;
+      disclaimerEl.classList.toggle("show", meta.n === 3 || meta.n === 4);
+
+      const sub = SUBTITLES.find((s) => t >= s.t0 && t < s.t1) || SUBTITLES[SUBTITLES.length - 1];
+      if (sub.html !== lastSubHtml) {
+        subTextEl.innerHTML = sub.html;
+        subTextEl.classList.add("pop");
+        setTimeout(() => subTextEl.classList.remove("pop"), 110);
+        lastSubHtml = sub.html;
+      }
+
+      // Deterministic full reset of all stages, characters & dynamic rig states
+      stageLab.visible = false;
+      stagePark.visible = false;
+      stageCutaway.visible = false;
+      cutEscapeGroup.visible = false;
+      cutCompareGroup.visible = false;
+      cutVerdictGroup.visible = false;
+
+      scientist.group.visible = false;
+      chemist.group.visible = false;
+      engineer.group.visible = false;
+      viralGuy.group.visible = false;
+      viralGuy.group.rotation.set(0, 0, 0);
+      clearHandProps();
+
+      // Default lab rig resets
+      stomachMesh.visible = true;
+      stomachMesh.scale.set(1.1, 0.95, 0.88);
+      stomachMat.color.setHex(0xe68894);
+      stomachMat.emissive.setHex(0x3b1018);
+      stomachMat.emissiveIntensity = 0.25;
+      dockedBottle.visible = false;
+      airRigGroup.visible = false;
+      blastShield.visible = false;
+      pitcherGroup.visible = false;
+      pitcherGroup.position.set(0.95, 0.99, -0.15);
+      vaporPoints.visible = false;
+      burstRing.material.opacity = 0;
+      burstRing.scale.setScalar(1);
+      tubeMagnet.position.set(0.11, 1.32, 0.06);
+      beaconMat.emissiveIntensity = 0.15;
+      gaugeNeedlePivot.rotation.z = 1.6;
+      for (let i = 0; i < 5; i++) {
+        mentosDiscs[i].visible = true;
+        mentosDiscs[i].position.set(0, 1.32 + i * 0.032, 0.06);
+      }
+      for (const fm of fragMeshes) fm.visible = false;
+
+      // Deterministic dust drift
+      const dArr = dustGeo.attributes.position.array;
+      for (let i = 0; i < dustCount; i++) {
+        dArr[i * 3] = dustBase[i * 3] + Math.sin(t * 0.65 + i) * 0.2;
+        dArr[i * 3 + 1] = ((dustBase[i * 3 + 1] + t * 0.14 + i * 0.07) % 3.6) + 0.35;
+        dArr[i * 3 + 2] = dustBase[i * 3 + 2] + Math.cos(t * 0.52 + i * 1.2) * 0.16;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+
+      let camPos = new THREE.Vector3(0, 1.6, 4.2);
+      let camLook = new THREE.Vector3(0, 1.4, -0.2);
+      let fov = 46;
+      let shakeAmp = 0;
+
+      // =======================================================================
+      // STAGE & CHOREOGRAPHY PER SHOT
+      // =======================================================================
+      if (meta.n === 3 || meta.n === 4) {
+        // --- STAGE B: PARK (VIRAL MYTH) ---
+        stagePark.visible = true;
+        scene.background.setHex(0x7cc4f5);
+        scene.fog.color.setHex(0x8fd0fa);
+        scene.fog.density = 0.015;
+
+        hemiLight.color.setHex(0xfff4d9);
+        hemiLight.groundColor.setHex(0x3a6b35);
+        hemiLight.intensity = 0.95;
+        keyLight.color.setHex(0xfff1cc);
+        keyLight.intensity = 3.0;
+        keyLight.position.set(5.5, 8.2, 4.5);
+        keyLight.target.position.set(0, 0.8, 0);
+        accentLightA.intensity = 0;
+        accentLightB.intensity = 0;
+        accentLightC.intensity = 0;
+        accentLightD.intensity = 0;
+
+        viralGuy.group.visible = true;
+        if (meta.n === 3) {
+          viralGuy.group.position.set(0, 0, 0.2);
+          viralGuy.setState("panic", "hold", steppedT, { bounce: 0.04, freq: 11, tilt: Math.sin(steppedT * 8) * 0.05 });
+          attachProp(propBottle, viralGuy.handSocket, 0, 0, -0.55, 0.04, 0.06, 0.02);
+          parkBottleDropped.visible = false;
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(0.2, 0.05, e), lerp(1.55, 1.48, e), lerp(3.4, 2.75, e));
+          camLook.set(0, 1.18, 0.2);
+          fov = 48;
+        } else {
+          // Viral guy flops onto grass!
+          const fallP = easeOutQuart(invLerp(0.0, 0.32, u));
+          viralGuy.group.position.set(0, lerp(0.15, 0.14, fallP), 0.25);
+          viralGuy.group.rotation.z = lerp(0.15, 1.42, fallP);
+          viralGuy.setState("shock", "fall", steppedT, { bounce: 0.01 });
+          parkBottleDropped.visible = true;
+          camPos.set(0.25, lerp(1.6, 1.15, easeInOutCubic(u)), lerp(3.2, 2.65, easeInOutCubic(u)));
+          camLook.set(0.05, 0.55, 0.25);
+          fov = 48;
+          shakeAmp = u > 0.18 && u < 0.42 ? 0.032 : 0;
+        }
+      } else if (meta.n === 12 || meta.n === 13 || meta.n === 17) {
+        // --- STAGE C: 3D CUTAWAY STUDIO ---
+        stageCutaway.visible = true;
+        scene.background.setHex(0x0b101d);
+        scene.fog.color.setHex(0x0b101d);
+        scene.fog.density = 0.024;
+
+        hemiLight.color.setHex(0x9ec5ff);
+        hemiLight.groundColor.setHex(0x111827);
+        hemiLight.intensity = 0.65;
+        keyLight.color.setHex(0xdbeafe);
+        keyLight.intensity = 2.0;
+        keyLight.position.set(3.5, 6.0, 4.5);
+        keyLight.target.position.set(0, 1.4, -0.2);
+        accentLightA.color.setHex(0x38bdf8);
+        accentLightA.position.set(-1.4, 2.2, 1.4);
+        accentLightA.intensity = 220;
+        accentLightB.color.setHex(0xffd60a);
+        accentLightB.position.set(1.6, 2.2, 1.4);
+        accentLightB.intensity = 180;
+        accentLightC.intensity = 0;
+        accentLightD.intensity = 0;
+
+        if (meta.n === 12) {
+          cutEscapeGroup.visible = true;
+          cutHeaderMat.map = texCutEscape;
+          cutHeaderMat.emissiveMap = texCutEscape;
+          // Deterministic CO2 bubbles escaping upward out of the esophagus!
+          const cArr = co2Geo.attributes.position.array;
+          for (let i = 0; i < co2Count; i++) {
+            const prog = (co2Base[i * 3 + 1] + t * 1.15) % 2.4;
+            const spread = prog > 1.75 ? (prog - 1.75) * 1.1 : 0.14;
+            cArr[i * 3] = co2Base[i * 3] * (1 + spread * 2.4) + Math.sin(t * 4 + i) * 0.04;
+            cArr[i * 3 + 1] = prog;
+            cArr[i * 3 + 2] = co2Base[i * 3 + 2];
+          }
+          co2Geo.attributes.position.needsUpdate = true;
+
+          const e = easeInOutCubic(u);
+          const angle = lerp(-0.18, 0.18, e);
+          const rad = lerp(4.65, 5.15, e);
+          camPos.set(Math.sin(angle) * rad, lerp(2.1, 2.25, e), Math.cos(angle) * rad);
+          camLook.set(0, 1.82, -0.35);
+          fov = 50;
+        } else if (meta.n === 13) {
+          cutCompareGroup.visible = true;
+          cutHeaderMat.map = texCutCompare;
+          cutHeaderMat.emissiveMap = texCutCompare;
+          const e = easeOutQuart(u);
+          rightStomach.scale.setScalar(lerp(1.0, 1.42, e));
+          rightBar.scale.y = lerp(0.3, 1.15, e);
+          rightBar.position.y = 0.1 + 0.55 * rightBar.scale.y;
+
+          camPos.set(lerp(-0.12, 0.25, e), lerp(1.98, 1.9, e), lerp(5.1, 4.55, e));
+          camLook.set(lerp(0, 0.18, e), 1.76, -0.35);
+          fov = 48;
+        } else {
+          // Shot 17: Verdict cards
+          cutVerdictGroup.visible = true;
+          cutHeaderMat.map = texCutVerdict;
+          cutHeaderMat.emissiveMap = texCutVerdict;
+          accentLightA.color.setHex(0xff4d4f);
+          accentLightA.intensity = 150;
+          accentLightB.color.setHex(0x38bdf8);
+          accentLightB.intensity = 150;
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(-0.12, 0.12, e), 1.96, lerp(5.15, 4.85, e));
+          camLook.set(0, 1.92, -0.45);
+          fov = 48;
+        }
+      } else {
+        // --- STAGE A: MYTH-TESTING LAB WORKSHOP ---
+        stageLab.visible = true;
+        scene.background.setHex(0x1a202c);
+        scene.fog.color.setHex(0x1a202c);
+        scene.fog.density = 0.02;
+
+        hemiLight.color.setHex(0xffe9c8);
+        hemiLight.groundColor.setHex(0x283856);
+        hemiLight.intensity = 0.8;
+        keyLight.color.setHex(0xffe1b0);
+        keyLight.intensity = 2.85;
+        keyLight.position.set(5.2, 7.0, 4.6);
+        keyLight.target.position.set(0, 1.2, -0.2);
+        accentLightA.color.setHex(0xffcf82);
+        accentLightA.position.set(0, 3.3, -1.1);
+        accentLightA.intensity = 175;
+        accentLightB.color.setHex(0x4fd1ff);
+        accentLightB.position.set(-2.2, 2.5, 1.4);
+        accentLightB.intensity = 115;
+        accentLightC.intensity = 0;
+        accentLightD.intensity = 0;
+
+        scientist.group.visible = true;
+        chemist.group.visible = true;
+        engineer.group.visible = true;
+
+        // Default positions behind workbench
+        scientist.group.position.set(-1.18, 0, -1.12);
+        chemist.group.position.set(1.18, 0, -1.12);
+        engineer.group.position.set(0.0, 0, -1.48);
+
+        if (meta.n === 1) {
+          // SHOT 1: Frame 0 Poster!
+          scientist.group.position.set(-0.84, 0, -0.82);
+          engineer.group.position.set(0.84, 0, -0.82);
+          chemist.group.visible = false;
+          scientist.setState("smirk", "hold", steppedT, { bounce: 0.02, freq: 5 });
+          engineer.setState("shock", "point", steppedT, { bounce: 0.025, freq: 6 });
+          attachProp(propBottle, scientist.handSocket, 0, 0, -0.18, 0.04, 0.14, 0.04);
+          stomachMesh.scale.set(1.32, 1.15, 1.05);
+
+          const e = easeInOutCubic(u);
+          camPos.set(0, lerp(1.78, 1.72, e), lerp(4.45, 3.85, e));
+          camLook.set(0, 1.56, -0.35);
+          fov = 46;
+        } else if (meta.n === 2) {
+          // SHOT 2: Tight hook close-up on stomach + 5 Mentos tube
+          scientist.group.position.set(-1.12, 0, -0.95);
+          engineer.group.position.set(1.12, 0, -0.95);
+          chemist.group.visible = false;
+          scientist.setState("smirk", "idle", steppedT);
+          engineer.setState("shock", "idle", steppedT);
+          stomachMesh.scale.set(1.38 + Math.sin(t * 8) * 0.04, 1.2, 1.1);
+          accentLightC.color.setHex(0xff4d4f);
+          accentLightC.intensity = 135;
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(0.15, 0, e), lerp(1.88, 1.82, e), lerp(2.35, 1.95, e));
+          camLook.set(0, 1.78, -0.26);
+          fov = 42;
+        } else if (meta.n === 5) {
+          // SHOT 5: Wide establishing lab
+          scientist.setState("neutral", "idle", steppedT, { bounce: 0.015 });
+          chemist.setState("neutral", "hold", steppedT, { bounce: 0.015 });
+          engineer.setState("neutral", "idle", steppedT, { bounce: 0.015 });
+          attachProp(propAcidFlask, chemist.handSocket, 0, 0, 0.1, 0, 0.08, 0);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(-0.45, 0.05, e), lerp(2.55, 1.88, e), lerp(4.75, 4.15, e));
+          camLook.set(0, 1.48, -0.45);
+          fov = 52;
+        } else if (meta.n === 6) {
+          // SHOT 6: Chemist pours glowing acid; stink vapor rises; Engineer pinches nose!
+          chemist.group.position.set(-0.76, 0, -0.86);
+          engineer.group.position.set(0.78, 0, -0.86);
+          scientist.group.visible = false;
+          chemist.setState("neutral", "pour", steppedT, { bounce: 0.02 });
+          engineer.setState("panic", "nose", steppedT, { bounce: 0.035, freq: 9, tilt: 0.06 });
+          attachProp(propAcidFlask, chemist.handSocket, 0, 0, -0.85, 0.08, 0.14, 0.04);
+
+          stomachMat.color.setHex(0xb4d94e);
+          stomachMat.emissive.setHex(0x4d7c0f);
+          stomachMat.emissiveIntensity = 0.42;
+          accentLightD.color.setHex(0x84cc16);
+          accentLightD.position.set(0, 1.45, 0.45);
+          accentLightD.intensity = 42;
+          vaporPoints.visible = true;
+          const vArr = vaporGeo.attributes.position.array;
+          for (let i = 0; i < vaporCount; i++) {
+            vArr[i * 3] = vaporBase[i * 3] + Math.sin(t * 3 + i) * 0.08;
+            vArr[i * 3 + 1] = (vaporBase[i * 3 + 1] + t * 0.65) % 1.25;
+            vArr[i * 3 + 2] = vaporBase[i * 3 + 2];
+          }
+          vaporGeo.attributes.position.needsUpdate = true;
+
+          camPos.set(0.02, 1.82, lerp(4.15, 3.75, easeInOutCubic(u)));
+          camLook.set(0, 1.62, -0.45);
+          fov = 44;
+        } else if (meta.n === 7) {
+          // SHOT 7: Pour soda -> stomach inflates visibly!
+          scientist.group.position.set(-0.92, 0, -0.82);
+          engineer.group.position.set(0.95, 0, -0.85);
+          chemist.group.visible = false;
+          scientist.setState("smirk", "pour", steppedT, { bounce: 0.02 });
+          engineer.setState("neutral", "hold", steppedT, { bounce: 0.015 });
+          attachProp(propBottle, scientist.handSocket, 0, 0, -1.15, 0.1, 0.22, 0.05);
+
+          const swell = easeOutQuart(u);
+          stomachMesh.scale.set(lerp(1.1, 1.48, swell), lerp(0.95, 1.32, swell), lerp(0.88, 1.25, swell));
+          camPos.set(0, 1.72, lerp(3.55, 2.85, swell));
+          camLook.set(0, 1.62, -0.32);
+          fov = 46;
+        } else if (meta.n === 8) {
+          // SHOT 8: Macro close-up -> magnet slides away, 5 Mentos plunge down!
+          scientist.group.visible = false;
+          chemist.group.visible = false;
+          engineer.group.position.set(0.95, 0, -0.78);
+          engineer.setState("smirk", "hold", steppedT);
+          stomachMesh.scale.set(1.48, 1.32, 1.25);
+
+          const release = easeOutQuart(invLerp(0.22, 0.45, u));
+          tubeMagnet.position.set(lerp(0.11, 0.46, release), 1.32, 0.06);
+          const drop = easeInOutCubic(invLerp(0.32, 0.92, u));
+          for (let i = 0; i < 5; i++) {
+            const dLocal = clamp(drop * 1.25 - i * 0.06, 0, 1);
+            mentosDiscs[i].position.y = lerp(1.32 + i * 0.032, 0.62, dLocal);
+          }
+
+          camPos.set(0.08, lerp(2.35, 1.68, drop), lerp(1.75, 1.95, drop));
+          camLook.set(0, lerp(2.26, 1.56, drop), -0.26);
+          fov = 40;
+        } else if (meta.n === 9) {
+          // SHOT 9: Klimaks anticlimax — everyone ducks behind shield -> ZONK!
+          for (const m of mentosDiscs) m.visible = false;
+          stomachMesh.scale.set(1.5 + Math.sin(t * 10) * (u < 0.55 ? 0.03 : 0.005), 1.34, 1.26);
+          blastShield.visible = true;
+          scientist.group.position.set(-0.78, 0, 1.48);
+          chemist.group.position.set(0.0, 0, 1.55);
+          engineer.group.position.set(0.78, 0, 1.48);
+          scientist.setState("panic", "duck", steppedT, { bounce: u < 0.55 ? 0.03 : 0 });
+          chemist.setState("panic", "duck", steppedT, { bounce: u < 0.55 ? 0.03 : 0 });
+          engineer.setState("panic", "duck", steppedT, { bounce: u < 0.55 ? 0.03 : 0 });
+
+          const alarm = u < 0.55 ? (0.5 + 0.5 * Math.sin(t * 14)) : 0;
+          accentLightC.color.setHex(0xff3b3b);
+          accentLightC.intensity = alarm * 210;
+          beaconMat.emissiveIntensity = 0.2 + alarm * 2.2;
+
+          const e = easeOutQuart(Math.min(u * 1.6, 1));
+          camPos.set(0, lerp(1.42, 1.52, e), lerp(4.15, 3.65, e));
+          camLook.set(0, 1.42, -0.2);
+          fov = 44;
+        } else if (meta.n === 10) {
+          // SHOT 10: Confused reactions + gently foaming pitcher
+          for (const m of mentosDiscs) m.visible = false;
+          pitcherGroup.visible = true;
+          scientist.group.position.set(-0.9, 0, -0.92);
+          chemist.group.position.set(0.95, 0, -0.92);
+          engineer.group.visible = false;
+          scientist.setState("confused", "idle", steppedT);
+          chemist.setState("deadpan", "idle", steppedT);
+          foamTop.scale.set(1.15, 0.72 + Math.sin(t * 6) * 0.08, 1.15);
+
+          const e = easeInOutCubic(u);
+          camPos.set(lerp(0.15, 0.65, e), lerp(1.92, 1.78, e), lerp(3.35, 2.75, e));
+          camLook.set(lerp(0.1, 0.55, e), 1.45, -0.45);
+          fov = 44;
+        } else if (meta.n === 11) {
+          // SHOT 11: Engineer taps glowing diagnostic monitor (CO2 LOSS: 82%)
+          for (const m of mentosDiscs) m.visible = false;
+          scientist.group.visible = false;
+          chemist.group.visible = false;
+          engineer.group.position.set(-0.55, 0, -1.62);
+          engineer.setState("smirk", "point", steppedT, { bounce: 0.02 });
+          accentLightB.color.setHex(0x38bdf8);
+          accentLightB.position.set(-1.5, 2.1, -1.4);
+          accentLightB.intensity = 220;
+
+          const e = easeOutQuart(u);
+          camPos.set(lerp(-0.45, -1.25, e), 1.98, lerp(2.2, 1.45, e));
+          camLook.set(-1.35, 2.02, -2.25);
+          fov = 46;
+        } else if (meta.n === 14) {
+          // SHOT 14: Sealed 2L bottle docked -> stomach balloons HUGE, still doesn't burst!
+          for (const m of mentosDiscs) m.visible = false;
+          dockedBottle.visible = true;
+          const inflate = easeOutQuart(u);
+          stomachMesh.scale.set(lerp(1.4, 1.88, inflate), lerp(1.25, 1.66, inflate), lerp(1.2, 1.56, inflate));
+          stomachMat.color.setHex(0xf497a3);
+          scientist.group.position.set(-1.02, 0, -0.82);
+          chemist.group.position.set(1.02, 0, -0.82);
+          engineer.group.visible = false;
+          scientist.setState("shock", "hold", steppedT, { bounce: 0.025, freq: 10 });
+          chemist.setState("shock", "hold", steppedT, { bounce: 0.025, freq: 10 });
+
+          camPos.set(0, 1.35, lerp(3.45, 2.95, inflate));
+          camLook.set(0, 1.68, -0.3);
+          fov = 44;
+          shakeAmp = 0.008 * inflate;
+        } else if (meta.n === 15) {
+          // SHOT 15: Compressed air hose & red-zone gauge!
+          for (const m of mentosDiscs) m.visible = false;
+          airRigGroup.visible = true;
+          engineer.group.position.set(1.05, 0, -0.85);
+          scientist.group.visible = false;
+          chemist.group.visible = false;
+          engineer.setState("smirk", "hold", steppedT);
+
+          const press = easeInOutCubic(u);
+          gaugeNeedlePivot.rotation.z = lerp(1.5, -1.65, press);
+          stomachMesh.scale.set(lerp(1.45, 1.95, press), lerp(1.3, 1.75, press), lerp(1.2, 1.65, press));
+          const strobe = 0.5 + 0.5 * Math.sin(t * 18);
+          accentLightC.color.setHex(0xff2a2a);
+          accentLightC.intensity = 150 + strobe * 130;
+          beaconMat.emissiveIntensity = 1.0 + strobe * 1.8;
+
+          camPos.set(lerp(0.55, 0.42, press), lerp(2.02, 2.04, press), lerp(2.25, 1.62, press));
+          camLook.set(0.32, 1.98, -0.2);
+          fov = 38;
+          shakeAmp = press * 0.012;
+        } else if (meta.n === 16) {
+          // SHOT 16: BOOM! Compressed air ruptures stomach at t = 54.6s!
+          for (const m of mentosDiscs) m.visible = false;
+          airRigGroup.visible = true;
+          gaugeNeedlePivot.rotation.z = -1.75;
+          const boomT = t - 54.6;
+
+          scientist.group.position.set(-0.92, 0, -0.88);
+          chemist.group.position.set(0.92, 0, -0.88);
+          engineer.group.position.set(0, 0, -1.35);
+
+          if (boomT < 0) {
+            const pre = invLerp(53.6, 54.6, t);
+            stomachMesh.scale.set(lerp(1.92, 2.25, pre), lerp(1.72, 2.02, pre), lerp(1.62, 1.88, pre));
+            stomachMat.emissive.setHex(0x991b1b);
+            stomachMat.emissiveIntensity = 0.6 + pre * 0.9;
+            scientist.setState("panic", "idle", steppedT, { bounce: 0.04, freq: 14 });
+            chemist.setState("panic", "idle", steppedT, { bounce: 0.04, freq: 14 });
+            engineer.setState("shock", "idle", steppedT, { bounce: 0.04, freq: 14 });
+            shakeAmp = 0.015;
+          } else {
+            // Ruptured!
+            stomachMesh.visible = false;
+            const bp = clamp(boomT / 1.4, 0, 1);
+            burstRing.scale.setScalar(1 + easeOutQuart(bp) * 5.2);
+            burstRing.material.opacity = clamp(1 - bp * 1.25, 0, 1);
+            for (let i = 0; i < fragCount; i++) {
+              const fm = fragMeshes[i];
+              fm.visible = boomT < 2.8;
+              const v = fragVel[i];
+              fm.position.set(
+                v.x * boomT * 0.55,
+                Math.max(0.06, 0.58 + v.y * boomT * 0.55 - 2.4 * boomT * boomT),
+                0.08 + v.z * boomT * 0.45
+              );
+              fm.rotation.set(boomT * 5 + i, boomT * 4, i);
+            }
+            const jump = Math.max(0, 1 - boomT * 1.5);
+            scientist.group.position.x = -0.92 - (1 - jump) * 0.16;
+            chemist.group.position.x = 0.92 + (1 - jump) * 0.16;
+            scientist.setState("shock", "cheer", steppedT, { hop: jump * 0.22, tilt: -0.1 });
+            chemist.setState("shock", "cheer", steppedT, { hop: jump * 0.22, tilt: 0.1 });
+            engineer.setState("panic", "duck", steppedT, { bounce: 0.02 });
+            accentLightA.intensity = 175 + Math.max(0, 1 - boomT * 3) * 165;
+            shakeAmp = Math.max(0, (1 - boomT * 1.4) * 0.085);
+          }
+
+          camPos.set(0, 1.72, lerp(3.55, 4.45, easeOutQuart(u)));
+          camLook.set(0, 1.56, -0.3);
+          fov = 50;
+        } else {
+          // SHOT 18: Warm Payoff — Trio celebrates, Myth Busted!
+          for (const m of mentosDiscs) m.visible = false;
+          stomachMesh.visible = false;
+          pitcherGroup.visible = true;
+          pitcherGroup.position.set(0.0, 0.99, -0.15);
+          scientist.group.position.set(-0.88, 0, -0.95);
+          engineer.group.position.set(0.0, 0, -1.12);
+          chemist.group.position.set(0.88, 0, -0.95);
+          scientist.setState("smirk", "cheer", steppedT, { bounce: 0.025, freq: 6 });
+          engineer.setState("laugh", "cheer", steppedT, { bounce: 0.03, freq: 7 });
+          chemist.setState("smirk", "cheer", steppedT, { bounce: 0.025, freq: 6 });
+          keyLight.color.setHex(0xffcf88);
+          accentLightA.color.setHex(0xffb85c);
+          accentLightA.intensity = 210;
+
+          const e = easeInOutCubic(Math.min(u * 1.15, 1));
+          camPos.set(0, lerp(1.68, 1.84, e), lerp(4.15, 4.35, e));
+          camLook.set(0, lerp(1.52, 1.62, e), -0.75);
+          fov = 46;
+        }
+      }
+
+      // Procedural handheld micro-bobbing + damped impact shake
+      const bobX = Math.sin(t * 1.7) * 0.016;
+      const bobY = Math.cos(t * 2.3) * 0.013;
+      const shakeX = shakeAmp ? Math.sin(t * 52) * shakeAmp : 0;
+      const shakeY = shakeAmp ? Math.cos(t * 57) * shakeAmp : 0;
+
+      camera.position.set(camPos.x + bobX + shakeX, camPos.y + bobY + shakeY, camPos.z);
+      if (Math.abs(camera.fov - fov) > 0.01) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(camLook);
+
+      if (scientist.group.visible) scientist.faceCamera(camera.position);
+      if (chemist.group.visible) chemist.faceCamera(camera.position);
+      if (engineer.group.visible) engineer.faceCamera(camera.position);
+      if (viralGuy.group.visible) viralGuy.faceCamera(camera.position);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 11. PLAYBACK LOOP, HUD & window.__director
+    // =========================================================================
+    const scrubber = document.getElementById("scrubber");
+    const btnPlay = document.getElementById("btn-play");
+    const btnReplay = document.getElementById("btn-replay");
+    const btnVo = document.getElementById("btn-vo");
+    const btnSfx = document.getElementById("btn-sfx");
+    const timeReadout = document.getElementById("time-readout");
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let currentT = 0;
+    let isPlaying = params.get("clean") !== "1";
+
+    function fmtTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${s.toFixed(1).padStart(4, "0")}`;
+    }
+
+    function syncHUD() {
+      scrubber.value = currentT.toFixed(2);
+      timeReadout.textContent = `${fmtTime(currentT)} / ${fmtTime(DURATION)}`;
+      btnPlay.textContent = isPlaying ? "Pause" : "Play";
+    }
+
+    function seekTo(t) {
+      currentT = clamp(t, 0, DURATION);
+      sfx.reset();
+      if (isPlaying) narrator.syncAt(currentT);
+      else narrator.stop();
+      renderAtTime(currentT);
+      syncHUD();
+    }
+
+    btnPlay.addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      if (isPlaying) {
+        if (currentT >= DURATION - 0.05) {
+          currentT = 0;
+          sfx.reset();
+          narrator.resetFired();
+        }
+        narrator.syncAt(currentT);
+      } else {
+        narrator.stop();
+      }
+      syncHUD();
+    });
+
+    btnReplay.addEventListener("click", () => {
+      isPlaying = true;
+      currentT = 0;
+      sfx.reset();
+      narrator.resetFired();
+      narrator.syncAt(0);
+      renderAtTime(0);
+      syncHUD();
+    });
+
+    btnVo.addEventListener("click", () => {
+      btnVo.textContent = narrator.cycle(currentT, isPlaying);
+    });
+
+    btnSfx.addEventListener("click", () => {
+      btnSfx.textContent = sfx.toggle();
+    });
+
+    scrubber.addEventListener("input", () => {
+      seekTo(parseFloat(scrubber.value));
+    });
+
+    window.__director = {
+      seek: (t) => { isPlaying = false; seekTo(t); },
+      play: () => { isPlaying = true; narrator.syncAt(currentT); syncHUD(); },
+      pause: () => { isPlaying = false; narrator.stop(); syncHUD(); },
+      getDuration: () => DURATION
+    };
+
+    renderAtTime(0);
+    syncHUD();
+
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (isPlaying) {
+        const prevT = currentT;
+        currentT += dt;
+        if (currentT >= DURATION) {
+          currentT = 0;
+          sfx.reset();
+          narrator.resetFired();
+        }
+        sfx.tick(prevT, currentT);
+        narrator.tick(prevT, currentT);
+        renderAtTime(currentT);
+        syncHUD();
+      }
+    });
+  </script>
+</body>
+</html>

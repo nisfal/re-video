@@ -10,6 +10,7 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Sudah Mengerti... atau Sudah TAHU? (Horor Psikologis) | [`kelas-kosong-horor/`](./kelas-kosong-horor/) | Buka `http://127.0.0.1:8123/kelas-kosong-horor/` |
 | Tanpa Buku Panduan — Episode 1: Warkop Sore *(Seri)* | [`tanpa-buku-panduan/ep01-warkop-sore/`](./tanpa-buku-panduan/ep01-warkop-sore/) | Buka `http://127.0.0.1:8123/tanpa-buku-panduan/ep01-warkop-sore/` |
 | Anak Ini Dianggap Bodoh Tiap Minggu... (Plot Twist Barber Shop) | [`tisu-kembalian-barbershop/`](./tisu-kembalian-barbershop/) | Buka `http://127.0.0.1:8123/tisu-kembalian-barbershop/` |
+| Benarkah Soda & Mentos Bikin Perut Meledak? (Eksperimen Sains) | [`soda-mentos-perut-meledak/`](./soda-mentos-perut-meledak/) | Buka `http://127.0.0.1:8123/soda-mentos-perut-meledak/` |
 
 ## Menjalankan Secara Lokal
 
@@ -27,6 +28,7 @@ python export_mp4.py pabrik-tepung-meledak --voice ardi --fps 30
 python export_mp4.py kelas-kosong-horor --voice ardi --fps 30
 python export_mp4.py tanpa-buku-panduan/ep01-warkop-sore --voice gadis --fps 30
 python export_mp4.py tisu-kembalian-barbershop --voice ardi --fps 30
+python export_mp4.py soda-mentos-perut-meledak --voice ardi --fps 30
 ```
 
 Opsi tambahan: `--voice ardi|gadis|none`, `--fps 30|60`, `--width 1080 --height 1920`, `--keep-top-bar`, `-o hasil.mp4`.
