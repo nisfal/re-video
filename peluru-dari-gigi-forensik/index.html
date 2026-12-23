@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Peluru dari Gigi vs Forensik — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1d2633 0%, #080b10 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #131922;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 56%, rgba(4, 7, 12, 0.54) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.8);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (36.45s Retention-First · Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 36.45;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.06,  end: 2.75 },
+      { id: "s2",  t: 2.85,  end: 5.63 },
+      { id: "s3",  t: 5.73,  end: 8.60 },
+      { id: "s4",  t: 8.70,  end: 11.97 },
+      { id: "s5",  t: 12.07, end: 14.82 },
+      { id: "s6",  t: 14.92, end: 17.71 },
+      { id: "s7",  t: 17.81, end: 20.28 },
+      { id: "s8",  t: 20.38, end: 23.13 },
+      { id: "s9",  t: 23.35, end: 26.22 },
+      { id: "s10", t: 26.32, end: 29.59 },
+      { id: "s11", t: 29.69, end: 32.85 },
+      { id: "s12", t: 33.07, end: 36.05 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.06..2.75) — 3-Second Hook!
+      { t0: 0.00,  t1: 1.35,  html: 'PELURU DARI <span class="hl">GIGI</span>' },
+      { t0: 1.35,  t1: 2.80,  html: 'TANPA JEJAK <span class="hl-red">FORENSIK?!</span>' },
+      // s2 (2.85..5.63)
+      { t0: 2.80,  t1: 4.20,  html: 'TIM MERAKIT <span class="hl-cyan">3 JENIS</span>' },
+      { t0: 4.20,  t1: 5.68,  html: 'PELURU <span class="hl">BERBAHAN GIGI!</span>' },
+      // s3 (5.73..8.60)
+      { t0: 5.68,  t1: 7.15,  html: 'GIGI UTUH KE <span class="hl">PISTOL,</span>' },
+      { t0: 7.15,  t1: 8.65,  html: 'DIUKIR PRESISI KE <span class="hl-cyan">SENAPAN!</span>' },
+      // s4 (8.70..11.97)
+      { t0: 8.65,  t1: 10.30, html: 'GIGI <span class="hl-red">DIHANCURKAN</span>' },
+      { t0: 10.30, t1: 12.02, html: 'UNTUK <span class="hl">SELONGSONG SHOTGUN!</span>' },
+      // s5 (12.07..14.82)
+      { t0: 12.02, t1: 13.45, html: 'UJI <span class="hl">PISTOL .38:</span>' },
+      { t0: 13.45, t1: 14.87, html: 'LANGSUNG <span class="hl-red">OLENG &amp; MELENCENG!</span>' },
+      // s6 (14.92..17.71)
+      { t0: 14.87, t1: 16.30, html: 'PERMUKAAN <span class="hl-red">KASAR,</span>' },
+      { t0: 16.30, t1: 17.76, html: 'CUMA MELAJU <span class="hl">6 METER!</span>' },
+      // s7 (17.81..20.28)
+      { t0: 17.76, t1: 19.05, html: 'UJI <span class="hl-cyan">SENAPAN PANJANG</span>' },
+      { t0: 19.05, t1: 20.33, html: 'LEBIH <span class="hl-red">BERTENAGA!</span>' },
+      // s8 (20.38..23.13) — 3D Cutaway Barrel!
+      { t0: 20.33, t1: 21.75, html: 'GIGI HANCUR <span class="hl-red">JADI DEBU</span>' },
+      { t0: 21.75, t1: 23.24, html: 'DI DALAM <span class="hl">LARAS!</span>' },
+      // s9 (23.35..26.22)
+      { t0: 23.24, t1: 24.75, html: 'PEMBANDING <span class="hl-cyan">TULANG SAPI</span>' },
+      { t0: 24.75, t1: 26.27, html: 'JUSTRU <span class="hl-green">JAUH LEBIH KUAT!</span>' },
+      // s10 (26.32..29.59)
+      { t0: 26.27, t1: 27.95, html: 'GILIRAN <span class="hl-red">SHOTGUN</span>' },
+      { t0: 27.95, t1: 29.64, html: 'ISI <span class="hl">SERPIHAN GIGI!</span>' },
+      // s11 (29.69..32.85)
+      { t0: 29.64, t1: 31.25, html: 'MENGHUJANI <span class="hl-green">TARGET</span>' },
+      { t0: 31.25, t1: 32.96, html: 'PERSIS <span class="hl">GOTRI ASLI!</span>' },
+      // s12 (33.07..36.05) — Payoff
+      { t0: 32.96, t1: 34.55, html: 'PELURU UTUH <span class="hl-red">GAGAL TOTAL,</span>' },
+      { t0: 34.55, t1: 36.45, html: 'SHOTGUN <span class="hl-green">TERNYATA BEKERJA!</span>' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#1a2433");
+    scene.fog = new THREE.FogExp2("#1d2838", 0.016);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    const dirLight = new THREE.DirectionalLight("#ffe8c7", 2.8);
+    dirLight.position.set(10, 15, 11);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 12;
+    dirLight.shadow.camera.bottom = -12;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#29323d", 0.76);
+    scene.add(hemiLight);
+
+    const accentLight = new THREE.PointLight("#38bdf8", 0, 18, 2);
+    accentLight.position.set(0, 3.0, 2.5);
+    scene.add(accentLight);
+
+    const flashLight = new THREE.PointLight("#ff8c2b", 0, 20, 2);
+    flashLight.position.set(0, 1.8, 4.0);
+    scene.add(flashLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makeTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx, ry);
+      }
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const labClothTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(121);
+      ctx.fillStyle = "#1e3a5f";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#264873" : "#172d4a";
+        ctx.globalAlpha = 0.3;
+        ctx.fillRect(rand() * w, rand() * h, 18 + rand() * 34, 6 + rand() * 14);
+      }
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = "#93c5fd";
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }, 3, 3);
+
+    const rangeGrassTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(232);
+      ctx.fillStyle = "#546342";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 750; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#63734d" : "#445234";
+        ctx.globalAlpha = 0.32;
+        ctx.fillRect(rand() * w, rand() * h, 16 + rand() * 36, 5 + rand() * 10);
+      }
+      ctx.globalAlpha = 1;
+    }, 6, 6);
+
+    const targetFaceTex = makeTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#f1f5f9";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 10;
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+      // Concentric bullseye rings
+      for (const [r, col] of [[190, "#cbd5e1"], [135, "#94a3b8"], [75, "#ef4444"]]) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      // Goofy cartoon stickman face target (homage to MythBusters target!)
+      ctx.strokeStyle = "#1e293b";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, 110, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(w / 2 - 38, h / 2 - 22, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(w / 2 + 38, h / 2 - 22, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(w / 2, h / 2 + 24, 46, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TARGET UJI", w / 2, 62);
+    });
+
+    const cutawaySignTex = makeTex(512, 140, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 38px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("HANCUR JADI DEBU!", w / 2, 62);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "700 21px sans-serif";
+      ctx.fillText("SEBELUM KELUAR LARAS • 0 PENETRASI", w / 2, 108);
+    });
+
+    const verdictTex = makeTex(512, 180, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.94)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 7;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ff4d4f";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✗ PELURU UTUH: GAGAL", w / 2, 66);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "900 38px 'Arial Black', sans-serif";
+      ctx.fillText("✓ SHOTGUN: BERHASIL!", w / 2, 134);
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(role, expr = "neutral", pose = "idle") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256, headY = 178, bodyTop = 272, bodyBot = 512;
+
+      // Legs
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 42, 620, cx - 38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 42, 620, cx + 38, 734); ctx.stroke();
+
+      // Arms
+      ctx.lineWidth = 20;
+      if (pose === "magnify") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 310, cx + 165, 255); ctx.stroke();
+        // Magnifying glass
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.arc(cx + 185, 222, 38, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "rgba(56,189,248,0.28)";
+        ctx.fill();
+      } else if (pose === "point") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 102, 415, cx - 86, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 130, 310, cx + 195, 285); ctx.stroke();
+      } else if (pose === "celebrate") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 130, 260, cx - 148, 175); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 130, 260, cx + 148, 175); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 106, 415, cx + 86, 492); ctx.stroke();
+      }
+
+      // Torso capsule
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "lab" ? "#f1f5f9" : "#ea580c";
+      ctx.fill();
+      if (role === "lab") {
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(cx - 12, bodyTop + 10, 24, 125); // Blue tie
+      } else {
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(cx - 60, 365, 120, 26); // Workshop harness
+      }
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.stroke();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(cx, headY, 92, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      // Safety goggles / earmuffs
+      if (role === "lab") {
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 10;
+        ctx.fillStyle = "rgba(56,189,248,0.35)";
+        ctx.beginPath(); ctx.roundRect(cx - 72, headY - 34, 62, 42, 10); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx + 10, headY - 34, 62, 42, 10); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(cx, headY - 6, 102, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        ctx.fillStyle = "#ffd60a";
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.roundRect(cx - 118, headY - 34, 34, 68, 14); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx + 84, headY - 34, 34, 68, 14); ctx.fill(); ctx.stroke();
+      }
+
+      // Face Expressions
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 32, exR = cx + 32, ey = headY - 8;
+      if (expr === "smirk") {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 8, headY + 54, cx + 34, headY + 26); ctx.stroke();
+      } else if (expr === "shock") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(exL, ey, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exR, ey, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#111318";
+        ctx.beginPath(); ctx.arc(exL, ey, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, headY + 42, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (expr === "deadpan") {
+        ctx.beginPath(); ctx.moveTo(exL - 16, ey); ctx.lineTo(exL + 16, ey); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exR - 16, ey); ctx.lineTo(exR + 16, ey); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 22, headY + 38); ctx.lineTo(cx + 22, headY + 38); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 46, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createActor(role, height = 1.85) {
+      const states = {};
+      for (const e of ["neutral", "smirk", "shock", "deadpan"]) {
+        for (const p of ["idle", "point", "magnify", "celebrate"]) {
+          states[`${e}_${p}`] = createStickmanTexture(role, e, p);
+        }
+      }
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0);
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5 });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+      let cur = "neutral_idle";
+      return {
+        root,
+        setState(e, p = "idle") {
+          const k = `${e}_${p}`;
+          if (k !== cur && states[k]) {
+            cur = k; mat.map = states[k]; depthMat.map = states[k];
+            mat.needsUpdate = true; depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const s = 1 + Math.sin(st * 4.5) * 0.015;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. HELPER: 3D STYLIZED MOLAR TOOTH MESH
+    // =========================================================================
+    const toothMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.25, metalness: 0.05 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: "#d4a644", roughness: 0.28, metalness: 0.82 });
+    const redShellMat = new THREE.MeshStandardMaterial({ color: "#dc2626", roughness: 0.45, metalness: 0.15 });
+    const gunMat = new THREE.MeshStandardMaterial({ color: "#27303a", roughness: 0.42, metalness: 0.72 });
+
+    function createToothMesh(scale = 1.0) {
+      const g = new THREE.Group();
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.28), toothMat);
+      crown.position.y = 0.12;
+      crown.castShadow = true;
+      const rootL = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.30, 8), toothMat);
+      rootL.rotation.x = Math.PI;
+      rootL.position.set(-0.08, -0.14, 0);
+      const rootR = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.30, 8), toothMat);
+      rootR.rotation.x = Math.PI;
+      rootR.position.set(0.08, -0.14, 0);
+      g.add(crown, rootL, rootR);
+      g.scale.setScalar(scale);
+      return g;
+    }
+
+    // =========================================================================
+    // 7. WORLD STAGES: LAB BENCH, FIRING RANGE, 3D BARREL CUTAWAY
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // --- STAGE 1: FORENSIC LAB BENCH (s1–s4, origin x=0) ---
+    const labStage = new THREE.Group();
+    world.add(labStage);
+
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(10, 1.0, 6), new THREE.MeshStandardMaterial({ map: labClothTex, roughness: 0.82 }));
+    bench.position.set(0, 0.5, 0);
+    bench.receiveShadow = true;
+    labStage.add(bench);
+
+    // Hero Tooth + Brass Casing (Hook Frame 0!)
+    const heroBulletGroup = new THREE.Group();
+    heroBulletGroup.position.set(0, 1.0, 0.6);
+    const heroCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.85, 18), brassMat);
+    heroCasing.position.y = 0.425;
+    heroCasing.castShadow = true;
+    const heroTooth = createToothMesh(1.45);
+    heroTooth.position.y = 1.35;
+    heroBulletGroup.add(heroCasing, heroTooth);
+    labStage.add(heroBulletGroup);
+
+    // 3 Experimental Shells Display (s2–s4): Left Pistol, Center Rifle, Right Shotgun
+    const trioGroup = new THREE.Group();
+    trioGroup.position.set(0, 1.0, 0.5);
+    // Pistol .38 + rough tooth
+    const pCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.65, 14), brassMat);
+    pCasing.position.set(-1.3, 0.32, 0);
+    const pTooth = createToothMesh(0.95);
+    pTooth.position.set(-1.3, 0.82, 0);
+    // Rifle + carved sleek tooth
+    const rCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.05, 14), brassMat);
+    rCasing.position.set(0, 0.52, 0);
+    const rTip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.52, 14), toothMat);
+    rTip.position.set(0, 1.30, 0);
+    // Shotgun red shell
+    const sCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.85, 16), redShellMat);
+    sCasing.position.set(1.3, 0.52, 0);
+    const sBrass = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.25, 16), brassMat);
+    sBrass.position.set(1.3, 0.12, 0);
+    trioGroup.add(pCasing, pTooth, rCasing, rTip, sCasing, sBrass);
+    labStage.add(trioGroup);
+
+    // Hydraulic Crusher Press (s4)
+    const crusherGroup = new THREE.Group();
+    crusherGroup.position.set(1.3, 1.0, 0.5);
+    const pressRam = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.35, 0.95), new THREE.MeshStandardMaterial({ color: "#dc2626", roughness: 0.45, metalness: 0.5 }));
+    const pressRod = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.0, 12), gunMat);
+    pressRod.position.y = 1.1;
+    pressRam.add(pressRod);
+    crusherGroup.add(pressRam);
+    labStage.add(crusherGroup);
+
+    // --- STAGE 2: FIRING RANGE (x = 24, s5–s7 & s9–s12) ---
+    const rangeStage = new THREE.Group();
+    rangeStage.position.set(24, 0, 0);
+    world.add(rangeStage);
+
+    const rGround = new THREE.Mesh(new THREE.PlaneGeometry(32, 32), new THREE.MeshStandardMaterial({ map: rangeGrassTex, roughness: 0.94 }));
+    rGround.rotation.x = -Math.PI / 2;
+    rGround.receiveShadow = true;
+    rangeStage.add(rGround);
+
+    // Orange Vise Rig + Weapon Mount
+    const viseBase = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.25, 0.9), new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.5 }));
+    viseBase.position.set(0, 0.62, 4.8);
+    viseBase.castShadow = true;
+    rangeStage.add(viseBase);
+
+    const gunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 1.8, 12), gunMat);
+    gunBarrel.rotation.x = Math.PI / 2;
+    gunBarrel.position.set(0, 1.42, 4.1);
+    rangeStage.add(gunBarrel);
+
+    // Target Stand + Cartoon Face Board
+    const targetBoard = new THREE.Mesh(new THREE.BoxGeometry(2.3, 2.5, 0.14), new THREE.MeshStandardMaterial({ map: targetFaceTex, roughness: 0.85 }));
+    targetBoard.position.set(0, 1.65, -2.2);
+    targetBoard.castShadow = true;
+    targetBoard.receiveShadow = true;
+    rangeStage.add(targetBoard);
+
+    // Flying Projectile (Tooth / Bone)
+    const flyingProj = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.44, 10), toothMat);
+    flyingProj.rotation.x = -Math.PI / 2;
+    rangeStage.add(flyingProj);
+
+    // Bone Bullet Hole on Target (s9)
+    const boneHole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.18, 12), new THREE.MeshBasicMaterial({ color: "#0f172a" }));
+    boneHole.rotation.x = Math.PI / 2;
+    boneHole.position.set(0.22, 1.72, -2.14);
+    rangeStage.add(boneHole);
+
+    // 18 Shotgun Tooth Pellet Holes + Flying Shards (s10–s12)
+    const pelletHoles = new THREE.Group();
+    const pelletShards = [];
+    const sRand = seededRandom(343);
+    for (let i = 0; i < 18; i++) {
+      const a = sRand() * Math.PI * 2;
+      const rad = 0.12 + sRand() * 0.72;
+      const hx = Math.cos(a) * rad, hy = 1.65 + Math.sin(a) * rad;
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.055, 8), new THREE.MeshBasicMaterial({ color: "#111827" }));
+      hole.position.set(hx, hy, -2.11);
+      pelletHoles.add(hole);
+
+      const shard = new THREE.Mesh(new THREE.DodecahedronGeometry(0.055, 0), toothMat);
+      rangeStage.add(shard);
+      pelletShards.push({ mesh: shard, tx: hx, ty: hy });
+    }
+    rangeStage.add(pelletHoles);
+
+    const verdictBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.92), new THREE.MeshBasicMaterial({ map: verdictTex }));
+    verdictBoard.position.set(0, 3.45, -2.1);
+    rangeStage.add(verdictBoard);
+
+    // --- STAGE 3: 3D BARREL CUTAWAY (x = -24, s8 [BEAT]: Tooth Shatters Into Dust Inside Barrel!) ---
+    const cutStage = new THREE.Group();
+    cutStage.position.set(-24, 0, 0);
+    world.add(cutStage);
+
+    const cutFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.9 }));
+    cutFloor.rotation.x = -Math.PI / 2;
+    cutStage.add(cutFloor);
+
+    // Translucent Steel Rifle Barrel Cross-Section
+    const cutBarrel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.46, 4.6, 20, 1, true),
+      new THREE.MeshStandardMaterial({ color: "#94a3b8", transparent: true, opacity: 0.35, roughness: 0.3, metalness: 0.75, side: THREE.DoubleSide })
+    );
+    cutBarrel.rotation.z = Math.PI / 2;
+    cutBarrel.position.set(0, 1.6, 0);
+    cutStage.add(cutBarrel);
+
+    // Expanding White Dust Cloud Inside Barrel
+    const dustParticles = [];
+    const dRand = seededRandom(454);
+    const dustMat = new THREE.MeshBasicMaterial({ color: "#f8fafc", transparent: true, opacity: 0.9 });
+    for (let i = 0; i < 42; i++) {
+      const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07 + dRand() * 0.08, 0), dustMat);
+      cutStage.add(m);
+      dustParticles.push({ mesh: m, vx: 1.5 + dRand() * 3.8, vy: (dRand() - 0.5) * 1.1, vz: (dRand() - 0.5) * 1.1 });
+    }
+    const barrelFlame = new THREE.Mesh(
+      new THREE.ConeGeometry(0.36, 1.5, 12),
+      new THREE.MeshBasicMaterial({ color: "#ff8c2b", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })
+    );
+    barrelFlame.rotation.z = -Math.PI / 2;
+    barrelFlame.position.set(-1.3, 1.6, 0);
+    cutStage.add(barrelFlame);
+
+    const cutBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.75), new THREE.MeshBasicMaterial({ map: cutawaySignTex }));
+    cutBanner.position.set(0, 2.75, -0.4);
+    cutStage.add(cutBanner);
+
+    // --- ACTORS ---
+    const labActor = createActor("lab", 1.85);
+    const techActor = createActor("tech", 1.85);
+    world.add(labActor.root, techActor.root);
+
+    // =========================================================================
+    // 8. WEB AUDIO + MP3 VOICEOVER ENGINE (Auto-Unlock on Click, Zero HUD)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.29 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 9. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Reset defaults
+      heroBulletGroup.visible = false;
+      trioGroup.visible = false;
+      crusherGroup.visible = false;
+      flyingProj.visible = false;
+      boneHole.visible = false;
+      pelletHoles.visible = false;
+      verdictBoard.visible = false;
+      for (const s of pelletShards) s.mesh.visible = false;
+      accentLight.intensity = 0;
+      flashLight.intensity = 0;
+      let fov = 48;
+      let trauma = 0;
+
+      if (t < 2.80) {
+        // S1 (0.00–2.80): 3-SECOND HOOK — Tooth drops into giant brass casing + Forensic magnifying glass!
+        const p = easeInOutCubic(invLerp(0, 2.80, t));
+        heroBulletGroup.visible = true;
+        heroTooth.position.y = lerp(1.85, 0.98, easeOutBack(invLerp(0.3, 1.9, t)));
+        heroBulletGroup.rotation.y = t * 0.8;
+        accentLight.position.set(0, 2.6, 2.4);
+        accentLight.color.set("#38bdf8");
+        accentLight.intensity = 90;
+
+        labActor.root.position.set(-1.35, 0.25, -0.8);
+        labActor.setState("shock", "magnify");
+        techActor.root.position.set(1.5, 0.25, -1.0);
+        techActor.setState("smirk", "point");
+
+        camPos.set(lerp(0.6, -0.3, p), lerp(2.2, 1.95, p), lerp(4.2, 3.3, p));
+        camLook.set(0, 1.6, 0.4);
+        fov = lerp(50, 44, p);
+      } else if (t < 8.65) {
+        // S2–S3 (2.80–8.65): 3 Tooth Projectiles Assembled (Pistol, Rifle, Shotgun)
+        const p = easeInOutCubic(invLerp(2.80, 8.65, t));
+        trioGroup.visible = true;
+        accentLight.position.set(0, 2.6, 2.5);
+        accentLight.intensity = 75;
+
+        labActor.root.position.set(-1.6, 0.25, -1.1);
+        labActor.setState("neutral", "point");
+        techActor.root.position.set(1.6, 0.25, -1.1);
+        techActor.setState("smirk", "idle");
+
+        camPos.set(lerp(-1.8, 1.4, p), 2.15, lerp(4.8, 4.1, p));
+        camLook.set(lerp(-0.5, 0.2, p), 1.55, 0.4);
+        fov = 46;
+      } else if (t < 12.02) {
+        // S4 (8.65–12.02): Hydraulic Press Crushes Tooth for Shotgun Shell!
+        const p = easeInOutCubic(invLerp(8.65, 12.02, t));
+        trioGroup.visible = true;
+        crusherGroup.visible = true;
+        const crush = easeOutQuart(invLerp(9.2, 10.6, t));
+        pressRam.position.y = lerp(2.2, 1.05, crush);
+        if (t > 10.4 && t < 11.0) trauma = 0.35;
+
+        techActor.root.position.set(2.5, 0.25, -0.8);
+        techActor.setState("smirk", "celebrate");
+        labActor.root.position.set(-1.5, 0.25, -1.2);
+        labActor.setState("shock", "idle");
+
+        camPos.set(lerp(1.0, 2.0, p), 2.2, 3.8);
+        camLook.set(1.25, 1.55, 0.5);
+        fov = 44;
+      } else if (t < 17.76) {
+        // S5–S6 (12.02–17.76): TEST 1 — Pistol .38 Tooth Bullet Wobbles & Drops Weakly at 6m!
+        const p = invLerp(12.02, 17.76, t);
+        gunBarrel.scale.set(0.75, 0.55, 0.75);
+        const fp = invLerp(12.6, 15.8, t);
+        if (fp > 0 && fp < 1) {
+          flyingProj.visible = true;
+          flyingProj.position.set(Math.sin(fp * 14) * 0.85, 1.42 - fp * fp * 1.15, lerp(3.4, -1.2, fp));
+          flyingProj.rotation.set(fp * 12, fp * 9, 0);
+        }
+        if (t >= 12.6 && t <= 12.95) {
+          flashLight.position.set(24, 1.5, 3.2);
+          flashLight.intensity = 240;
+          trauma = 0.25;
+        }
+        techActor.root.position.set(25.6, 0, 4.6);
+        techActor.setState(t > 14.5 ? "deadpan" : "smirk", "point");
+        labActor.root.position.set(22.3, 0, 3.8);
+        labActor.setState("deadpan", "idle");
+
+        camPos.set(24 + lerp(2.6, -2.2, easeInOutCubic(p)), 2.05, lerp(6.8, 2.6, easeInOutCubic(p)));
+        camLook.set(24, 1.4, lerp(2.5, -1.4, easeInOutCubic(p)));
+        fov = 48;
+      } else if (t < 20.33) {
+        // S7 (17.76–20.33): TEST 2 — High-Power Rifle Ready in Orange Vise!
+        const p = easeInOutCubic(invLerp(17.76, 20.33, t));
+        gunBarrel.scale.set(1.15, 1.45, 1.15);
+        labActor.root.position.set(22.5, 0, 4.6);
+        labActor.setState("smirk", "point");
+        techActor.root.position.set(25.5, 0, 4.8);
+        techActor.setState("neutral", "idle");
+
+        camPos.set(24 + lerp(-2.4, 2.1, p), 1.9, lerp(7.2, 5.8, p));
+        camLook.set(24, 1.45, 3.2);
+        fov = 44;
+      } else if (t < 23.24) {
+        // S8 (20.33–23.24): 3D CUTAWAY BARREL [BEAT] — Tooth Shatters Into Dust Inside Barrel!
+        const p = invLerp(20.33, 23.24, t);
+        const burst = easeOutQuart(invLerp(20.5, 22.8, t));
+        barrelFlame.scale.setScalar(1 + Math.sin(t * 32) * 0.2);
+        barrelFlame.material.opacity = Math.max(0, 1 - burst * 1.15);
+        for (const d of dustParticles) {
+          d.mesh.position.set(-1.1 + d.vx * burst, 1.6 + d.vy * burst, d.vz * burst);
+          d.mesh.scale.setScalar(0.5 + burst * 1.3);
+        }
+        flashLight.position.set(-25.2, 1.7, 1.5);
+        flashLight.intensity = (1 - burst) * 320;
+        trauma = (1 - burst) * 0.45;
+
+        labActor.root.position.set(-22.2, 0, 1.2);
+        labActor.setState("shock", "idle");
+        techActor.root.position.set(-25.8, 0, 1.2);
+        techActor.setState("shock", "idle");
+
+        camPos.set(-24 + lerp(-0.6, 0.8, easeInOutCubic(p)), 2.0, 5.2);
+        camLook.set(-24, 1.75, 0);
+        fov = 46;
+      } else if (t < 26.27) {
+        // S9 (23.24–26.27): CONTROL TEST — Carved Cow Bone Bullet Hits Target Cleanly!
+        const p = easeInOutCubic(invLerp(23.24, 26.27, t));
+        boneHole.visible = t >= 24.1;
+        if (t >= 23.5 && t < 24.1) {
+          const bp = invLerp(23.5, 24.1, t);
+          flyingProj.visible = true;
+          flyingProj.position.set(lerp(0, 0.22, bp), lerp(1.45, 1.72, bp), lerp(3.4, -2.1, bp));
+          flyingProj.rotation.set(-Math.PI / 2, 0, 0);
+        }
+        labActor.root.position.set(22.4, 0, -1.6);
+        labActor.setState("smirk", "point");
+        techActor.root.position.set(25.6, 0, -1.6);
+        techActor.setState("neutral", "idle");
+
+        camPos.set(24 + lerp(-1.5, 1.2, p), 1.9, lerp(2.8, 1.8, p));
+        camLook.set(24, 1.65, -2.2);
+        fov = 45;
+      } else if (t < 32.96) {
+        // S10–S11 (26.27–32.96): TWIST — Shotgun Tooth Shards Spray Target Like Real Buckshot!
+        const p = invLerp(26.27, 32.96, t);
+        gunBarrel.scale.set(1.25, 1.15, 1.25);
+        const shotT = invLerp(28.0, 29.0, t);
+        if (shotT > 0 && shotT < 1) {
+          for (const s of pelletShards) {
+            s.mesh.visible = true;
+            s.mesh.position.set(lerp(0, s.tx, shotT), lerp(1.42, s.ty, shotT), lerp(3.3, -2.1, shotT));
+          }
+          flashLight.position.set(24, 1.5, 3.2);
+          flashLight.intensity = (1 - shotT) * 340;
+          trauma = (1 - shotT) * 0.55;
+        }
+        pelletHoles.visible = t >= 29.0;
+        boneHole.visible = true;
+
+        techActor.root.position.set(25.6, 0, t > 29.5 ? -1.4 : 4.5);
+        techActor.setState(t > 29.5 ? "smirk" : "neutral", t > 29.5 ? "celebrate" : "point");
+        labActor.root.position.set(22.4, 0, -1.4);
+        labActor.setState("shock", "point");
+
+        if (t < 29.4) {
+          const sp = easeInOutCubic(invLerp(26.27, 29.4, t));
+          camPos.set(24 + lerp(2.2, 0.8, sp), 1.9, lerp(6.8, 3.2, sp));
+          camLook.set(24, 1.55, lerp(2.5, -2.2, sp));
+        } else {
+          const rp = easeInOutCubic(invLerp(29.4, 32.96, t));
+          camPos.set(24 + lerp(0.8, -0.5, rp), 1.85, lerp(2.6, 1.6, rp));
+          camLook.set(24, 1.65, -2.2);
+        }
+        fov = 46;
+      } else {
+        // S12 (32.96–36.45): PAYOFF — Verdict Board ("PELURU UTUH: GAGAL | SHOTGUN: BERHASIL!")
+        const p = easeOutBack(invLerp(32.96, 35.0, t));
+        pelletHoles.visible = true;
+        boneHole.visible = true;
+        verdictBoard.visible = true;
+        verdictBoard.scale.setScalar(lerp(0.6, 1.0, p));
+
+        labActor.root.position.set(22.5, 0, -1.3);
+        labActor.setState("deadpan", "point");
+        techActor.root.position.set(25.5, 0, -1.3);
+        techActor.setState("smirk", "celebrate");
+
+        camPos.set(24, lerp(2.3, 2.5, p), lerp(2.8, 3.6, p));
+        camLook.set(24, 2.15, -2.1);
+        fov = 48;
+      }
+
+      // Handheld micro-bobbing + impact trauma
+      const bobX = Math.sin(t * 1.7) * 0.025 + Math.sin(t * 39) * trauma * 0.14;
+      const bobY = Math.cos(t * 2.3) * 0.02 + Math.cos(t * 43) * trauma * 0.14;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const hopT = t >= 32.96 ? Math.abs(Math.sin(t * 8)) * 0.18 : 0;
+      labActor.updateVisual(t, camera.position, 0);
+      techActor.updateVisual(t + 0.3, camera.position, hopT);
+
+      // Update dynamic subtitle
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) { activeSub = s.html; break; }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) { void subEl.offsetWidth; subEl.classList.add("pop"); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 10. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>

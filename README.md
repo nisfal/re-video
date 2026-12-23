@@ -14,6 +14,7 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Cara Mengecat Tembok yang Benar (Tes Lakban!) | [`cara-ngecat-tembok-benar/`](./cara-ngecat-tembok-benar/) | Buka `http://127.0.0.1:8123/cara-ngecat-tembok-benar/` |
 | Seberapa Kuat Beton C140 Dihantam Meriam 152mm? | [`beton-c140-vs-meriam/`](./beton-c140-vs-meriam/) | Buka `http://127.0.0.1:8123/beton-c140-vs-meriam/` |
 | Teknisi AC Sulap Lahan 15×15m Jadi 16 Kolam Nila RAS (Sukma Farm) | [`sukma-farm-ras-magelang/`](./sukma-farm-ras-magelang/) | Buka `http://127.0.0.1:8123/sukma-farm-ras-magelang/` |
+| Apakah Peluru dari Gigi Bisa Menghilangkan Jejak Forensik? | [`peluru-dari-gigi-forensik/`](./peluru-dari-gigi-forensik/) | Buka `http://127.0.0.1:8123/peluru-dari-gigi-forensik/` |
 
 ## Menjalankan Secara Lokal
 
