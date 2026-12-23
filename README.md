@@ -15,6 +15,7 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Seberapa Kuat Beton C140 Dihantam Meriam 152mm? | [`beton-c140-vs-meriam/`](./beton-c140-vs-meriam/) | Buka `http://127.0.0.1:8123/beton-c140-vs-meriam/` |
 | Teknisi AC Sulap Lahan 15×15m Jadi 16 Kolam Nila RAS (Sukma Farm) | [`sukma-farm-ras-magelang/`](./sukma-farm-ras-magelang/) | Buka `http://127.0.0.1:8123/sukma-farm-ras-magelang/` |
 | Apakah Peluru dari Gigi Bisa Menghilangkan Jejak Forensik? | [`peluru-dari-gigi-forensik/`](./peluru-dari-gigi-forensik/) | Buka `http://127.0.0.1:8123/peluru-dari-gigi-forensik/` |
+| Modus Penipuan Segitiga COD Emas (Dilarang Ngobrol!) | [`modus-penipuan-segitiga-emas/`](./modus-penipuan-segitiga-emas/) | Buka `http://127.0.0.1:8123/modus-penipuan-segitiga-emas/` |
 
 ## Menjalankan Secara Lokal
 

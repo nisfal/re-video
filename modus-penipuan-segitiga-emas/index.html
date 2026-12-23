@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Modus Penipuan Segitiga COD Emas — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #231f2e 0%, #090a0f 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #14161f;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.84), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 56%, rgba(5, 6, 12, 0.54) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.8);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (38.42s Retention-First · Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 38.42;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.06,  end: 2.97 },
+      { id: "s2",  t: 3.07,  end: 6.12 },
+      { id: "s3",  t: 6.22,  end: 9.20 },
+      { id: "s4",  t: 9.30,  end: 12.71 },
+      { id: "s5",  t: 12.81, end: 15.71 },
+      { id: "s6",  t: 15.81, end: 18.90 },
+      { id: "s7",  t: 19.12, end: 21.68 },
+      { id: "s8",  t: 21.78, end: 24.62 },
+      { id: "s9",  t: 24.72, end: 27.73 },
+      { id: "s10", t: 27.83, end: 31.13 },
+      { id: "s11", t: 31.35, end: 34.61 },
+      { id: "s12", t: 34.71, end: 38.02 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.06..2.97) — 3-Second Hook!
+      { t0: 0.00,  t1: 1.45,  html: 'COD <span class="hl">EMAS</span> TAPI' },
+      { t0: 1.45,  t1: 3.02,  html: '<span class="hl-red">DILARANG NGOBROL?!</span>' },
+      // s2 (3.07..6.12)
+      { t0: 3.02,  t1: 4.55,  html: 'BERTEMU DI KAFE,' },
+      { t0: 4.55,  t1: 6.17,  html: 'EMAS ASLI <span class="hl">DICEK TELITI!</span>' },
+      // s3 (6.22..9.20)
+      { t0: 6.17,  t1: 7.70,  html: 'CUMA SALING <span class="hl-cyan">MENGANGGUK,</span>' },
+      { t0: 7.70,  t1: 9.25,  html: 'TAK BERANI <span class="hl-red">BERSUARA!</span>' },
+      // s4 (9.30..12.71)
+      { t0: 9.25,  t1: 11.00, html: 'EMAS ASLI, PEMBELI' },
+      { t0: 11.00, t1: 12.76, html: '<span class="hl-green">TRANSFER PULUHAN JUTA!</span>' },
+      // s5 (12.81..15.71)
+      { t0: 12.76, t1: 14.25, html: 'PENJUAL CEK REKENING:' },
+      { t0: 14.25, t1: 15.76, html: '<span class="hl-red">SALDO MASUK RP 0!</span>' },
+      // s6 (15.81..18.90) [BEAT]
+      { t0: 15.76, t1: 17.35, html: 'PEMBELI <span class="hl-red">PANIK,</span>' },
+      { t0: 17.35, t1: 19.01, html: 'PENJUAL <span class="hl">TAHAN KOTAK EMAS!</span>' },
+      // s7 (19.12..21.68) — 3D Cutaway Scammer!
+      { t0: 19.01, t1: 20.35, html: 'DI BALIK LAYAR,' },
+      { t0: 20.35, t1: 21.73, html: 'PENIPU <span class="hl-red">PERAN GANDA!</span>' },
+      // s8 (21.78..24.62)
+      { t0: 21.73, t1: 23.20, html: 'KE PEMBELI: <span class="hl-cyan">DIA ADIKKU,</span>' },
+      { t0: 23.20, t1: 24.67, html: 'CUMA <span class="hl">ANTAR BARANG!</span>' },
+      // s9 (24.72..27.73)
+      { t0: 24.67, t1: 26.20, html: 'KE PENJUAL: <span class="hl-cyan">DIA ADIKKU,</span>' },
+      { t0: 26.20, t1: 27.78, html: 'NANTI <span class="hl">AKU YANG TRANSFER!</span>' },
+      // s10 (27.83..31.13) [BEAT]
+      { t0: 27.78, t1: 29.45, html: 'UANG MASUK KE <span class="hl-red">PENIPU,</span>' },
+      { t0: 29.45, t1: 31.24, html: 'PENJUAL <span class="hl-red">ZONK RP 0!</span>' },
+      // s11 (31.35..34.61)
+      { t0: 31.24, t1: 32.95, html: 'AKHIRNYA <span class="hl-cyan">SALING BICARA,</span>' },
+      { t0: 32.95, t1: 34.66, html: 'SADAR <span class="hl-red">BERDUA DITIPU!</span>' },
+      // s12 (34.71..38.02) — Payoff
+      { t0: 34.66, t1: 36.35, html: 'COD <span class="hl-red">DILARANG NGOBROL?</span>' },
+      { t0: 36.35, t1: 38.42, html: '<span class="hl">BATALKAN!</span> ITU PENIPUAN!' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#1f2430");
+    scene.fog = new THREE.FogExp2("#222836", 0.016);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    const dirLight = new THREE.DirectionalLight("#ffe4bc", 2.7);
+    dirLight.position.set(10, 15, 11);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 12;
+    dirLight.shadow.camera.bottom = -12;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    const hemiLight = new THREE.HemisphereLight("#c7d2fe", "#2e2a28", 0.72);
+    scene.add(hemiLight);
+
+    const warmLight = new THREE.PointLight("#ffbe6b", 160, 22, 2);
+    warmLight.position.set(0, 4.5, 2.0);
+    scene.add(warmLight);
+
+    const alarmLight = new THREE.PointLight("#ef4444", 0, 18, 2);
+    alarmLight.position.set(0, 3.0, 2.0);
+    scene.add(alarmLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makeTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx, ry);
+      }
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const cafeFloorTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(141);
+      ctx.fillStyle = "#5b4c42";
+      ctx.fillRect(0, 0, w, h);
+      for (let r = 0; r < 4; r++) {
+        for (let c = 0; c < 4; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#69584d" : "#51433a";
+          ctx.fillRect(c * 128 + 2, r * 128 + 2, 124, 124);
+        }
+      }
+      for (let i = 0; i < 400; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#7a685c" : "#44372f";
+        ctx.globalAlpha = 0.22;
+        ctx.fillRect(rand() * w, rand() * h, 18 + rand() * 32, 6 + rand() * 14);
+      }
+      ctx.globalAlpha = 1;
+    }, 5, 5);
+
+    const cafeWallTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(252);
+      ctx.fillStyle = "#3a3532";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 550; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#4a433f" : "#2e2a28";
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(rand() * w, rand() * h, 24 + rand() * 54, 10 + rand() * 20);
+      }
+      ctx.globalAlpha = 1;
+    }, 3, 2);
+
+    const noTalkTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      ctx.beginPath(); ctx.arc(128, 128, 114, 0, Math.PI * 2); ctx.fill();
+      // Speech bubble icon
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath(); ctx.roundRect(68, 76, 120, 82, 22); ctx.fill();
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 40px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("...", 128, 128);
+      // Red prohibition circle + slash
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.arc(128, 128, 104, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(52, 52); ctx.lineTo(204, 204); ctx.stroke();
+    });
+
+    const transferOkTex = makeTex(512, 190, (ctx, w, h) => {
+      ctx.fillStyle = "#052e16";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "900 36px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("✓ TRANSFER BERHASIL", w / 2, 74);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 54px 'Arial Black', sans-serif";
+      ctx.fillText("Rp 45.000.000", w / 2, 148);
+    });
+
+    const saldoZeroTex = makeTex(512, 190, (ctx, w, h) => {
+      ctx.fillStyle = "#450a0a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("REKENING PENJUAL", w / 2, 70);
+      ctx.fillStyle = "#ff4d4f";
+      ctx.font = "900 62px 'Arial Black', sans-serif";
+      ctx.fillText("MASUK: Rp 0!", w / 2, 148);
+    });
+
+    const scamBannerTex = makeTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.95)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ff4d4f";
+      ctx.font = "900 40px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PENIPUAN SEGITIGA!", w / 2, 70);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "800 24px sans-serif";
+      ctx.fillText("DILARANG NGOBROL = BATALKAN COD!", w / 2, 126);
+    });
+
+    const chatBuyerTex = makeTex(384, 140, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("CHAT KE PEMBELI:", w / 2, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 22px sans-serif";
+      ctx.fillText('"DIA ADIKKU, JANGAN NGOBROL!"', w / 2, 98);
+    });
+
+    const chatSellerTex = makeTex(384, 140, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "900 24px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("CHAT KE PENJUAL:", w / 2, 44);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 22px sans-serif";
+      ctx.fillText('"DIA ADIKKU, AKU YG TRANSFER!"', w / 2, 98);
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(role, expr = "neutral", pose = "idle") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256, headY = 178, bodyTop = 272, bodyBot = 512;
+
+      // Legs
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 42, 620, cx - 38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 42, 620, cx + 38, 734); ctx.stroke();
+
+      // Arms
+      ctx.lineWidth = 20;
+      if (pose === "dualphone") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 125, 345, cx - 135, 405); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 345, cx + 135, 405); ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(cx - 165, 345, 50, 82, 10); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx + 115, 345, 50, 82, 10); ctx.fill(); ctx.stroke();
+      } else if (pose === "phone") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 102, 415, cx - 82, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 355, cx + 125, 420); ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(cx + 102, 360, 52, 84, 10); ctx.fill(); ctx.stroke();
+      } else if (pose === "panic") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 135, 250, cx - 115, 165); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 135, 250, cx + 115, 165); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 106, 415, cx + 86, 492); ctx.stroke();
+      }
+
+      // Torso capsule
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "buyer" ? "#2563eb" : role === "seller" ? "#16a34a" : "#18181b";
+      ctx.fill();
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.stroke();
+
+      // Scammer hood aura
+      if (role === "scammer") {
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath(); ctx.arc(cx, headY - 4, 108, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(cx, headY, 90, 0, Math.PI * 2);
+      ctx.fillStyle = role === "scammer" ? "#e2e8f0" : "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      // Accessories
+      if (role === "buyer") {
+        ctx.fillStyle = "#1d4ed8";
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.arc(cx, headY - 24, 90, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx - 28, headY - 46, 138, 20, 8); ctx.fill(); ctx.stroke();
+      } else if (role === "scammer") {
+        // Dark sunglasses
+        ctx.fillStyle = "#090a0f";
+        ctx.beginPath(); ctx.roundRect(cx - 68, headY - 28, 60, 34, 8); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(cx + 8, headY - 28, 60, 34, 8); ctx.fill();
+        ctx.fillRect(cx - 10, headY - 18, 20, 8);
+      }
+
+      // Face expressions
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 30, exR = cx + 30, ey = headY - 6;
+
+      if (role === "scammer") {
+        // Evil wide grin
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.moveTo(cx - 42, headY + 28); ctx.quadraticCurveTo(cx, headY + 76, cx + 42, headY + 28); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (expr === "panic" || expr === "shock") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(exL, ey, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exR, ey, 19, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#111318";
+        ctx.beginPath(); ctx.arc(exL, ey, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, headY + 42, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+        if (expr === "panic") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.ellipse(cx + 66, headY - 34, 9, 16, 0.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (expr === "muted") {
+        // Eyes looking sideways + big red X taped on mouth!
+        ctx.beginPath(); ctx.arc(exL + 5, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR + 5, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.moveTo(cx - 28, headY + 20); ctx.lineTo(cx + 28, headY + 56); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 28, headY + 20); ctx.lineTo(cx - 28, headY + 56); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 46, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createActor(role, height = 1.85) {
+      const states = {};
+      for (const e of ["neutral", "muted", "shock", "panic"]) {
+        for (const p of ["idle", "phone", "dualphone", "panic"]) {
+          states[`${e}_${p}`] = createStickmanTexture(role, e, p);
+        }
+      }
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0);
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5 });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+      let cur = "neutral_idle";
+      return {
+        root,
+        setState(e, p = "idle") {
+          const k = `${e}_${p}`;
+          if (k !== cur && states[k]) {
+            cur = k; mat.map = states[k]; depthMat.map = states[k];
+            mat.needsUpdate = true; depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const s = 1 + Math.sin(st * 4.5) * 0.015;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. WORLD STAGES: CAFE COD TABLE & 3D TRIANGLE SCAM CUTAWAY
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // --- STAGE 1: CAFE COD TABLE (x = 0) ---
+    const cafeStage = new THREE.Group();
+    world.add(cafeStage);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ map: cafeFloorTex, roughness: 0.82 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    cafeStage.add(floor);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 7, 0.4), new THREE.MeshStandardMaterial({ map: cafeWallTex, roughness: 0.9 }));
+    backWall.position.set(0, 3.5, -4.5);
+    cafeStage.add(backWall);
+
+    // Wooden Cafe Table
+    const woodMat = new THREE.MeshStandardMaterial({ color: "#854d0e", roughness: 0.68 });
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.12, 1.25), woodMat);
+    tableTop.position.set(0, 0.95, 0);
+    tableTop.castShadow = true;
+    tableTop.receiveShadow = true;
+    const tableLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.95, 10), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.5 }));
+    tableLeg.position.set(0, 0.47, 0);
+    cafeStage.add(tableTop, tableLeg);
+
+    // Velvet Box + Glowing 3D Gold Bars on Table!
+    const goldBoxGroup = new THREE.Group();
+    goldBoxGroup.position.set(0, 1.02, 0);
+    const velvetBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 0.62), new THREE.MeshStandardMaterial({ color: "#111827", roughness: 0.95 }));
+    velvetBase.position.y = 0.08;
+    const goldMat = new THREE.MeshStandardMaterial({ color: "#fbbf24", emissive: "#b45309", emissiveIntensity: 0.35, roughness: 0.2, metalness: 0.88 });
+    for (const gx of [-0.22, 0.22]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.44), goldMat);
+      bar.position.set(gx, 0.20, 0);
+      bar.castShadow = true;
+      goldBoxGroup.add(bar);
+    }
+    goldBoxGroup.add(velvetBase);
+    cafeStage.add(goldBoxGroup);
+
+    // Floating "No Talking" Prohibition Sign between Buyer & Seller
+    const noTalkSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.05, 1.05),
+      new THREE.MeshBasicMaterial({ map: noTalkTex, transparent: true })
+    );
+    noTalkSign.position.set(0, 2.35, 0.15);
+    cafeStage.add(noTalkSign);
+
+    // Holo Status Popups (Transfer OK / Saldo Rp 0 / Warning Banner — sized for 9:16 safe zone)
+    const holoTransfer = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.70), new THREE.MeshBasicMaterial({ map: transferOkTex }));
+    holoTransfer.position.set(0, 2.55, 0.35);
+    const holoZero = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.70), new THREE.MeshBasicMaterial({ map: saldoZeroTex }));
+    holoZero.position.set(0, 2.55, 0.35);
+    const holoWarn = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 0.68), new THREE.MeshBasicMaterial({ map: scamBannerTex }));
+    holoWarn.position.set(0, 2.75, 0.35);
+    cafeStage.add(holoTransfer, holoZero, holoWarn);
+
+    // --- STAGE 2: 3D TRIANGLE SCAM CUTAWAY (x = 24, s7–s10) ---
+    const cutStage = new THREE.Group();
+    cutStage.position.set(24, 0, 0);
+    world.add(cutStage);
+
+    const cutFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.9 }));
+    cutFloor.rotation.x = -Math.PI / 2;
+    cutStage.add(cutFloor);
+
+    // Elevated Dark Lair Platform for Scammer (Top of Triangle!)
+    const lairPlat = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.25, 2.2), new THREE.MeshStandardMaterial({ color: "#1e1b4b", roughness: 0.6 }));
+    lairPlat.position.set(0, 2.0, -2.4);
+    cutStage.add(lairPlat);
+
+    // Glowing Laser Triangle Beams connecting Scammer <-> Buyer & Seller
+    function makeBeam(p1, p2, color) {
+      const dist = p1.distanceTo(p2);
+      const m = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.045, 0.045, dist, 8),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 })
+      );
+      m.position.copy(p1).add(p2).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+      return m;
+    }
+    const beamLeft = makeBeam(new THREE.Vector3(-0.35, 2.9, -2.2), new THREE.Vector3(-1.55, 1.2, 0.8), "#38bdf8");
+    const beamRight = makeBeam(new THREE.Vector3(0.35, 2.9, -2.2), new THREE.Vector3(1.55, 1.2, 0.8), "#4ade80");
+    cutStage.add(beamLeft, beamRight);
+
+    // Holo Chat Bubbles for Triangle Scam
+    const chatBuyer = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.78), new THREE.MeshBasicMaterial({ map: chatBuyerTex }));
+    chatBuyer.position.set(-1.1, 2.15, 0.2);
+    const chatSeller = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.78), new THREE.MeshBasicMaterial({ map: chatSellerTex }));
+    chatSeller.position.set(1.1, 2.15, 0.2);
+    cutStage.add(chatBuyer, chatSeller);
+
+    // Money Packets Flowing From Buyer -> Directly Up to Scammer (Skipping Seller!)
+    const moneyPackets = [];
+    const moneyMat = new THREE.MeshBasicMaterial({ color: "#4ade80" });
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.12), moneyMat);
+      cutStage.add(m);
+      moneyPackets.push(m);
+    }
+
+    // --- ACTORS ---
+    const buyer = createActor("buyer", 1.85);
+    const seller = createActor("seller", 1.85);
+    const scammer = createActor("scammer", 1.88);
+    world.add(buyer.root, seller.root, scammer.root);
+
+    // =========================================================================
+    // 7. WEB AUDIO + MP3 VOICEOVER ENGINE (Auto-Unlock on Click, Zero HUD)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.30 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 8. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Reset defaults
+      noTalkSign.visible = false;
+      holoTransfer.visible = false;
+      holoZero.visible = false;
+      holoWarn.visible = false;
+      chatBuyer.visible = false;
+      chatSeller.visible = false;
+      scammer.root.visible = false;
+      for (const m of moneyPackets) m.visible = false;
+      alarmLight.intensity = 0;
+      warmLight.intensity = 160;
+      let fov = 48;
+      let trauma = 0;
+
+      if (t < 3.02) {
+        // S1 (0.00–3.02): 3-SECOND HOOK — Gold bars on table + giant NO TALKING sign + muted Buyer & Seller!
+        const p = easeInOutCubic(invLerp(0, 3.02, t));
+        noTalkSign.visible = true;
+        noTalkSign.scale.setScalar(1 + Math.sin(t * 9) * 0.07);
+        buyer.root.position.set(-1.35, 0, 0.2);
+        buyer.setState("muted", "idle");
+        seller.root.position.set(1.35, 0, 0.2);
+        seller.setState("muted", "idle");
+
+        camPos.set(lerp(0.4, -0.2, p), lerp(2.15, 2.0, p), lerp(5.8, 5.2, p));
+        camLook.set(0, 1.55, 0);
+        fov = lerp(52, 48, p);
+      } else if (t < 9.25) {
+        // S2–S3 (3.02–9.25): Inspecting Gold Silently (Awkward Stiff Nods)
+        const p = easeInOutCubic(invLerp(3.02, 9.25, t));
+        noTalkSign.visible = t >= 6.17;
+        buyer.root.position.set(-1.25, 0, 0.15);
+        buyer.setState(t >= 6.17 ? "muted" : "neutral", "idle");
+        seller.root.position.set(1.25, 0, 0.15);
+        seller.setState(t >= 6.17 ? "muted" : "neutral", "idle");
+
+        camPos.set(lerp(-1.6, 1.5, p), lerp(1.75, 2.0, p), lerp(3.4, 4.4, p));
+        camLook.set(0, 1.35, 0);
+        fov = 45;
+      } else if (t < 12.76) {
+        // S4 (9.25–12.76): Buyer Transfers Tens of Millions via Phone!
+        const p = easeInOutCubic(invLerp(9.25, 12.76, t));
+        holoTransfer.visible = t >= 10.2;
+        buyer.root.position.set(-1.25, 0, 0.15);
+        buyer.setState("neutral", "phone");
+        seller.root.position.set(1.25, 0, 0.15);
+        seller.setState("muted", "idle");
+
+        camPos.set(lerp(-0.4, -1.2, p), 2.15, lerp(4.2, 3.6, p));
+        camLook.set(-0.5, 1.85, 0.2);
+        fov = 44;
+      } else if (t < 19.01) {
+        // S5–S6 (12.76–19.01): CRISIS [BEAT] — Seller Checks Phone: Rp 0! Panic Breaks Out!
+        const p = easeInOutCubic(invLerp(12.76, 19.01, t));
+        holoZero.visible = true;
+        holoTransfer.visible = t >= 15.76;
+        alarmLight.position.set(0, 3.0, 2.0);
+        alarmLight.intensity = 140 * (0.5 + 0.5 * Math.sin(t * 14));
+        trauma = t >= 15.76 ? 0.28 : 0.12;
+
+        buyer.root.position.set(-1.25, 0, 0.15);
+        buyer.setState(t >= 15.76 ? "panic" : "shock", t >= 15.76 ? "panic" : "phone");
+        seller.root.position.set(1.25, 0, 0.15);
+        seller.setState("panic", t >= 15.76 ? "panic" : "phone");
+
+        camPos.set(lerp(0.8, 0.0, p), 2.15, lerp(5.0, 5.6, p));
+        camLook.set(0, 1.8, 0.2);
+        fov = 48;
+      } else if (t < 31.24) {
+        // S7–S10 (19.01–31.24): 3D TRIANGLE SCAM CUTAWAY [BEAT] — Scammer Plays Both Sides & Steals Money!
+        const p = easeInOutCubic(invLerp(19.01, 31.24, t));
+        scammer.root.visible = true;
+        scammer.root.position.set(24, 2.12, -2.35);
+        scammer.setState("neutral", "dualphone");
+
+        buyer.root.position.set(22.45, 0, 0.9);
+        buyer.setState("muted", "phone");
+        seller.root.position.set(25.55, 0, 0.9);
+        seller.setState("muted", "phone");
+
+        chatBuyer.visible = t >= 21.73 && t < 24.67;
+        chatSeller.visible = t >= 24.67 && t < 27.78;
+
+        // Money packets stream directly from Buyer (left) up to Scammer (top)!
+        if (t >= 27.78) {
+          for (let i = 0; i < moneyPackets.length; i++) {
+            const mp = ((t - 27.78) * 0.9 + i / moneyPackets.length) % 1;
+            const m = moneyPackets[i];
+            m.visible = true;
+            m.position.set(lerp(-1.45, 0, mp), lerp(1.1, 2.85, mp), lerp(0.8, -2.2, mp));
+            m.rotation.set(t * 4 + i, t * 5, 0);
+          }
+          alarmLight.position.set(24, 3.8, -1.2);
+          alarmLight.intensity = 180;
+        }
+
+        const ang = lerp(-0.22, 0.20, p);
+        camPos.set(24 + Math.sin(ang) * 7.8, lerp(3.1, 2.8, p), Math.cos(ang) * 7.8);
+        camLook.set(24, 1.85, -0.6);
+        fov = 52;
+      } else {
+        // S11–S12 (31.24–38.42): TWIST & PAYOFF — They Finally Talk, Realize Both Got Scammed + Warning Banner!
+        const p = easeOutBack(invLerp(31.24, 35.5, t));
+        holoWarn.visible = t >= 34.66;
+        holoWarn.scale.setScalar(t >= 34.66 ? easeOutBack(invLerp(34.66, 35.6, t)) : 0.01);
+        alarmLight.position.set(0, 3.2, 2.0);
+        alarmLight.intensity = t >= 34.66 ? 130 : 0;
+
+        buyer.root.position.set(-1.05, 0, 0.25);
+        buyer.setState("panic", "panic");
+        seller.root.position.set(1.05, 0, 0.25);
+        seller.setState("shock", "panic");
+
+        camPos.set(0, lerp(2.15, 2.35, clamp(p, 0, 1)), lerp(5.4, 6.0, clamp(p, 0, 1)));
+        camLook.set(0, 1.85, 0.2);
+        fov = 48;
+      }
+
+      // Handheld micro-bobbing + impact shake
+      const bobX = Math.sin(t * 1.7) * 0.025 + Math.sin(t * 39) * trauma * 0.14;
+      const bobY = Math.cos(t * 2.3) * 0.02 + Math.cos(t * 43) * trauma * 0.14;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const panicHop = (t >= 15.76 && t < 19.01) || t >= 31.24 ? Math.abs(Math.sin(t * 9)) * 0.14 : 0;
+      buyer.updateVisual(t, camera.position, panicHop);
+      seller.updateVisual(t + 0.25, camera.position, panicHop);
+      scammer.updateVisual(t + 0.5, camera.position, 0);
+
+      // Update dynamic subtitle
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) { activeSub = s.html; break; }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) { void subEl.offsetWidth; subEl.classList.add("pop"); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>
