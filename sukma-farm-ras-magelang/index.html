@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Sukma Farm Magelang: Teknisi AC & 16 Kolam Nila RAS — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #090d14 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #131a24;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 58%, rgba(6, 10, 16, 0.48) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.78);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (Audio-First Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 53.41;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 3.78 },
+      { id: "s2",  t: 3.88,  end: 7.05 },
+      { id: "s3",  t: 7.15,  end: 10.25 },
+      { id: "s4",  t: 10.35, end: 14.66 },
+      { id: "s5",  t: 14.76, end: 18.11 },
+      { id: "s6",  t: 18.21, end: 22.11 },
+      { id: "s7",  t: 22.35, end: 25.75 },
+      { id: "s8",  t: 25.85, end: 29.10 },
+      { id: "s9",  t: 29.20, end: 32.54 },
+      { id: "s10", t: 32.78, end: 35.06 },
+      { id: "s11", t: 35.16, end: 38.67 },
+      { id: "s12", t: 38.77, end: 42.33 },
+      { id: "s13", t: 42.43, end: 46.13 },
+      { id: "s14", t: 46.23, end: 49.52 },
+      { id: "s15", t: 49.62, end: 52.96 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.08..3.78)
+      { t0: 0.00,  t1: 1.85,  html: 'TEKNISI <span class="hl-cyan">AC</span> SULAP KEBUN' },
+      { t0: 1.85,  t1: 3.83,  html: 'JADI FARM <span class="hl">FUTURISTIK!</span>' },
+      // s2 (3.88..7.05)
+      { t0: 3.83,  t1: 5.45,  html: 'INSPIRASI <span class="hl">LUAR NEGERI</span>' },
+      { t0: 5.45,  t1: 7.10,  html: '&amp; TEKNOLOGI <span class="hl-cyan">VIETNAM!</span>' },
+      // s3 (7.15..10.25)
+      { t0: 7.10,  t1: 8.70,  html: 'LAHAN <span class="hl">15×15 METER,</span>' },
+      { t0: 8.70,  t1: 10.30, html: 'BERDIRI <span class="hl-green">16 KOLAM NILA!</span>' },
+      // s4 (10.35..14.66)
+      { t0: 10.30, t1: 12.50, html: 'SUKMA FARM ALA <span class="hl">KAFE INDUSTRIAL</span>' },
+      { t0: 12.50, t1: 14.71, html: 'TANPA BAU, <span class="hl-green">RAMAH TETANGGA!</span>' },
+      // s5 (14.76..18.11)
+      { t0: 14.71, t1: 16.45, html: '5 LEMBAR <span class="hl-cyan">PVC 244×122 CM,</span>' },
+      { t0: 16.45, t1: 18.16, html: 'CUMA <span class="hl">3 SAMBUNGAN!</span>' },
+      // s6 (18.21..22.11)
+      { t0: 18.16, t1: 20.15, html: 'DESAIN <span class="hl-cyan">KOMPUTER PRESISI,</span>' },
+      { t0: 20.15, t1: 22.25, html: 'AWET <span class="hl">100 TAHUN INDOOR!</span>' },
+      // s7 (22.35..25.75)
+      { t0: 22.25, t1: 24.05, html: 'KOLAM PADAT <span class="hl-red">CEPAT KERUH?</span>' },
+      { t0: 24.05, t1: 25.80, html: 'SISTEM <span class="hl-cyan">RAS OTOMATIS!</span>' },
+      // s8 (25.85..29.10)
+      { t0: 25.80, t1: 27.45, html: 'PIPA <span class="hl">SLO</span> SEDOT KOTORAN' },
+      { t0: 27.45, t1: 29.15, html: 'KE DRUM <span class="hl-cyan">FILTER RDF!</span>' },
+      // s9 (29.20..32.54)
+      { t0: 29.15, t1: 30.85, html: 'BIOFILTER <span class="hl-green">MBBR KALDNESS</span>' },
+      { t0: 30.85, t1: 32.68, html: '&amp; KARANG JAHE <span class="hl-cyan">PENSTABIL pH!</span>' },
+      // s10 (32.78..35.06)
+      { t0: 32.68, t1: 33.90, html: 'LISTRIK <span class="hl">24 JAM</span>' },
+      { t0: 33.90, t1: 35.11, html: 'CUMA <span class="hl-green">401 WATT!</span>' },
+      // s11 (35.16..38.67)
+      { t0: 35.11, t1: 36.90, html: 'BACKUP <span class="hl">UPS 8 JAM</span> &amp; GENSET,' },
+      { t0: 36.90, t1: 38.72, html: 'PANTAU <span class="hl-cyan">DARI HP!</span>' },
+      // s12 (38.77..42.33)
+      { t0: 38.72, t1: 40.55, html: 'PEMBENIHAN <span class="hl-green">MANDIRI,</span>' },
+      { t0: 40.55, t1: 42.38, html: 'TELUR DI <span class="hl">BOTOL MINERAL!</span>' },
+      // s13 (42.43..46.13)
+      { t0: 42.38, t1: 44.30, html: 'PAKAN <span class="hl-green">PELET &amp; DAUN,</span>' },
+      { t0: 44.30, t1: 46.18, html: '<span class="hl">PUASA</span> TIAP HARI MINGGU!' },
+      // s14 (46.23..49.52)
+      { t0: 46.18, t1: 47.90, html: 'NILA SEGAR <span class="hl-cyan">TANPA BAU TANAH,</span>' },
+      { t0: 47.90, t1: 49.57, html: 'GURIH &amp; <span class="hl">SELALU LARIS!</span>' },
+      // s15 (49.62..52.96)
+      { t0: 49.57, t1: 51.30, html: 'BERTANI MODERN <span class="hl-green">DI KAMPUNG,</span>' },
+      { t0: 51.30, t1: 53.41, html: 'MAKIN KEREN BUAT <span class="hl">ANAK MUDA!</span>' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#1e293b");
+    scene.fog = new THREE.FogExp2("#223042", 0.015);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // Warm Cafe-Industrial Key Light
+    const dirLight = new THREE.DirectionalLight("#ffe7c2", 2.7);
+    dirLight.position.set(10, 16, 12);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -13;
+    dirLight.shadow.camera.right = 13;
+    dirLight.shadow.camera.top = 13;
+    dirLight.shadow.camera.bottom = -13;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    // Cool Cyan-Slate Fill
+    const hemiLight = new THREE.HemisphereLight("#bae6fd", "#334155", 0.78);
+    scene.add(hemiLight);
+
+    // Physical Candela Accent Lights (modulated dynamically)
+    const cafeLight = new THREE.PointLight("#ffbe6b", 180, 24, 2);
+    cafeLight.position.set(0, 5.2, 1.5);
+    scene.add(cafeLight);
+
+    const techLight = new THREE.PointLight("#38bdf8", 0, 16, 2);
+    techLight.position.set(0, 2.5, 3.0);
+    scene.add(techLight);
+
+    const warnLight = new THREE.PointLight("#ef4444", 0, 14, 2);
+    warnLight.position.set(0, 2.5, 1.0);
+    scene.add(warnLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makeTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx, ry);
+      }
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const tileFloorTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(111);
+      ctx.fillStyle = "#525b66";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 600; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#5f6975" : "#47505a";
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(rand() * w, rand() * h, 18 + rand() * 34, 8 + rand() * 18);
+      }
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = "#2b323b";
+      ctx.lineWidth = 4;
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }, 6, 6);
+
+    const brickWallTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(222);
+      ctx.fillStyle = "#3b424c";
+      ctx.fillRect(0, 0, w, h);
+      const bh = 32, bw = 85;
+      for (let row = 0; row < h / bh; row++) {
+        const off = (row % 2) * (bw / 2);
+        for (let col = -1; col < w / bw + 1; col++) {
+          const shades = ["#6b4c3b", "#7c5844", "#5c4031", "#85614c"];
+          ctx.fillStyle = shades[Math.floor(rand() * shades.length)];
+          ctx.fillRect(col * bw + off + 3, row * bh + 3, bw - 6, bh - 6);
+        }
+      }
+    }, 3, 2);
+
+    const pvcTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(333);
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 320; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#dbe4ee" : "#b8c4d4";
+        ctx.globalAlpha = 0.3;
+        ctx.fillRect(rand() * w, rand() * h, 24 + rand() * 50, 8 + rand() * 14);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
+      ctx.fillStyle = "rgba(15,23,42,0.55)";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PVC 244×122", w / 2, h * 0.54);
+    });
+
+    const waterTex = makeTex(256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 16, w / 2, h / 2, w * 0.65);
+      g.addColorStop(0, "#38bdf8");
+      g.addColorStop(0.6, "#0284c7");
+      g.addColorStop(1, "#0369a1");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,0.28)";
+      ctx.lineWidth = 4;
+      for (let i = 0; i < 14; i++) {
+        ctx.beginPath();
+        ctx.arc(30 + (i * 47) % 190, 30 + (i * 63) % 190, 12 + (i % 4) * 7, 0, Math.PI * 1.4);
+        ctx.stroke();
+      }
+    });
+
+    const cafeSignTex = makeTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 58px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SUKMA FARM", w / 2, 82);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 26px 'Segoe UI', sans-serif";
+      ctx.fillText("MAGELANG • RAS 16 KOLAM", w / 2, 128);
+    });
+
+    const monitorTex = makeTex(512, 320, (ctx, w, h) => {
+      ctx.fillStyle = "#0b1320";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 24px monospace";
+      ctx.fillText("RAS SMART MONITOR • ONLINE", 26, 46);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "900 84px 'Arial Black', sans-serif";
+      ctx.fillText("401 WATT", 26, 142);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "700 26px sans-serif";
+      ctx.fillText("24 JAM • UPS 8 JAM • GENSET READY", 26, 192);
+      // Clean graph wave
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      for (let x = 26; x <= w - 26; x += 12) {
+        const y = 255 + Math.sin(x * 0.04) * 18;
+        if (x === 26) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    });
+
+    const pvcBannerTex = makeTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 38px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("5 LEMBAR • 3 SAMBUNGAN", w / 2, 68);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "800 32px 'Arial Black', sans-serif";
+      ctx.fillText("AWET 100 TAHUN INDOOR", w / 2, 124);
+    });
+
+    const rasLabelTex = makeTex(512, 128, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 28px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SLO → RDF → MEKANIS → MBBR → KARANG", w / 2, 74);
+    });
+
+    const calTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#f8fafc";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(0, 0, w, 74);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 38px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MINGGU", w / 2, 52);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 54px 'Arial Black', sans-serif";
+      ctx.fillText("PUASA", w / 2, 165);
+      ctx.fillStyle = "#16a34a";
+      ctx.font = "700 24px sans-serif";
+      ctx.fillText("DETOKS & SEHAT", w / 2, 218);
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN SPRITE ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(role, expr = "neutral", pose = "idle") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256, headY = 178, bodyTop = 272, bodyBot = 512;
+
+      // Legs
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      if (pose === "sit") {
+        ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 10); ctx.lineTo(cx - 75, 595); ctx.lineTo(cx - 65, 720); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 10); ctx.lineTo(cx + 75, 595); ctx.lineTo(cx + 65, 720); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 42, 620, cx - 38, 734); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 42, 620, cx + 38, 734); ctx.stroke();
+      }
+
+      // Arms
+      ctx.lineWidth = 20;
+      if (pose === "point") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 102, 415, cx - 86, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 130, 310, cx + 195, 285); ctx.stroke();
+      } else if (pose === "phone") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 110, 410, cx - 60, 445); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 360, cx + 125, 425); ctx.stroke();
+        // Smartphone in hand
+        ctx.fillStyle = "#0f172a";
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.roundRect(cx + 102, 365, 54, 86, 10); ctx.fill(); ctx.stroke();
+      } else if (pose === "celebrate") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 130, 260, cx - 148, 175); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 130, 260, cx + 148, 175); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 106, 415, cx + 86, 492); ctx.stroke();
+      }
+
+      // Torso capsule
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "guntoro" ? "#1d4ed8" : "#ea580c";
+      ctx.fill();
+      if (role === "guntoro") {
+        // AC Technician shirt stripe + pocket badge
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(cx - 60, 355, 120, 22);
+        ctx.fillStyle = "#ffd60a";
+        ctx.fillRect(cx + 14, 315, 34, 22);
+      } else {
+        ctx.fillStyle = "#fed7aa";
+        ctx.fillRect(cx - 58, 375, 116, 26);
+      }
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.stroke();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(cx, headY, 92, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      // Identity Accessories
+      if (role === "guntoro") {
+        // Technician cap
+        ctx.fillStyle = "#1e3a8a";
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.arc(cx, headY - 22, 92, Math.PI * 1.02, Math.PI * 1.98);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx - 32, headY - 46, 146, 22, 10); ctx.fill(); ctx.stroke();
+      } else {
+        // Casual hair tuft
+        ctx.fillStyle = "#111318";
+        ctx.beginPath();
+        ctx.moveTo(cx - 32, headY - 84);
+        ctx.quadraticCurveTo(cx - 4, headY - 142, cx + 26, headY - 88);
+        ctx.quadraticCurveTo(cx + 52, headY - 126, cx + 62, headY - 76);
+        ctx.fill();
+      }
+
+      // Face Expressions
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 32, exR = cx + 32, ey = headY - 4;
+
+      if (expr === "smirk" || expr === "proud") {
+        ctx.beginPath(); ctx.arc(exL, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 28, headY + 30); ctx.quadraticCurveTo(cx, headY + 62, cx + 32, headY + 26); ctx.stroke();
+      } else if (expr === "shock") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(exL, ey, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exR, ey, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#111318";
+        ctx.beginPath(); ctx.arc(exL, ey, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, headY + 42, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (expr === "skeptic") {
+        ctx.beginPath(); ctx.moveTo(exL - 18, ey - 18); ctx.lineTo(exL + 16, ey - 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exR - 16, ey - 14); ctx.lineTo(exR + 18, ey - 22); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exL, ey + 4, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey + 4, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 22, headY + 40); ctx.lineTo(cx + 22, headY + 36); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 48, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createActor(role, height = 1.85) {
+      const states = {};
+      for (const e of ["neutral", "smirk", "proud", "shock", "skeptic"]) {
+        for (const p of ["idle", "point", "phone", "celebrate", "sit"]) {
+          states[`${e}_${p}`] = createStickmanTexture(role, e, p);
+        }
+      }
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0);
+
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5
+      });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+      let cur = "neutral_idle";
+      return {
+        root,
+        setState(e, p = "idle") {
+          const k = `${e}_${p}`;
+          if (k !== cur && states[k]) {
+            cur = k;
+            mat.map = states[k];
+            depthMat.map = states[k];
+            mat.needsUpdate = true;
+            depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const s = 1 + Math.sin(st * 4.5) * 0.016;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. WORLD SETS: INDUSTRIAL SUKMA FARM HALL, 16 PVC PONDS, CUTAWAYS
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // --- MAIN INDUSTRIAL HALL (15x15m) ---
+    const hallGroup = new THREE.Group();
+    world.add(hallGroup);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(24, 24),
+      new THREE.MeshStandardMaterial({ map: tileFloorTex, roughness: 0.78, metalness: 0.08 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    hallGroup.add(floor);
+
+    const brickMat = new THREE.MeshStandardMaterial({ map: brickWallTex, roughness: 0.9 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.45, metalness: 0.65 });
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(18, 7, 0.4), brickMat);
+    backWall.position.set(0, 3.5, -7.8);
+    backWall.receiveShadow = true;
+    hallGroup.add(backWall);
+
+    // Industrial steel roof beams & warm Edison pendant lamps
+    for (const x of [-6, 6]) {
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.28, 7, 0.28), steelMat);
+      col.position.set(x, 3.5, -7.5);
+      hallGroup.add(col);
+    }
+    const lampBulbMat = new THREE.MeshBasicMaterial({ color: "#fde68a" });
+    for (const lx of [-3.5, 0, 3.5]) {
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 6), steelMat);
+      cord.position.set(lx, 6.2, 0.5);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.35, 12, 1, true), steelMat);
+      shade.position.set(lx, 5.4, 0.5);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), lampBulbMat);
+      bulb.position.set(lx, 5.28, 0.5);
+      hallGroup.add(cord, shade, bulb);
+    }
+
+    // Sukma Farm Neon Sign on Back Wall
+    const signMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.6, 1.75),
+      new THREE.MeshBasicMaterial({ map: cafeSignTex })
+    );
+    signMesh.position.set(0, 4.9, -7.55);
+    hallGroup.add(signMesh);
+
+    // Volumetric God Rays from skylight
+    const rayTex = makeTex(256, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,232,175,0.0)");
+      g.addColorStop(0.3, "rgba(255,232,175,0.16)");
+      g.addColorStop(1, "rgba(255,232,175,0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const godRay = new THREE.Mesh(
+      new THREE.ConeGeometry(3.8, 12, 16, 1, true),
+      new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+    );
+    godRay.position.set(2.5, 5.8, -1.0);
+    godRay.rotation.z = 0.25;
+    hallGroup.add(godRay);
+
+    // Outdoor AC Unit prop (links Mas Guntoro's technician origin!)
+    const acUnit = new THREE.Group();
+    const acBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.85, 0.45), new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 }));
+    acBox.position.set(0, 0.45, 0);
+    acBox.castShadow = true;
+    const acFan = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), steelMat);
+    acFan.rotation.x = Math.PI / 2;
+    acFan.position.set(-0.2, 0.45, 0.23);
+    acUnit.add(acBox, acFan);
+    acUnit.position.set(-2.3, 0, 4.8);
+    hallGroup.add(acUnit);
+
+    // Empty Garden Shrubs (shrink away as kebun kosong transforms into Sukma Farm in s1!)
+    const gardenGroup = new THREE.Group();
+    const shrubMat = new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.92 });
+    const gRand = seededRandom(444);
+    for (let i = 0; i < 18; i++) {
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + gRand() * 0.45, 0), shrubMat);
+      bush.position.set((gRand() - 0.5) * 10, 0.35, -4 + gRand() * 9);
+      gardenGroup.add(bush);
+    }
+    hallGroup.add(gardenGroup);
+
+    // 16 PRECISION PVC PONDS (4x4 Grid in 15x15m Hall!) + Swimming Tilapia Fish
+    const pondsGroup = new THREE.Group();
+    const pvcMat = new THREE.MeshStandardMaterial({ map: pvcTex, roughness: 0.65, metalness: 0.1 });
+    const waterMat = new THREE.MeshStandardMaterial({ map: waterTex, roughness: 0.2, metalness: 0.15, emissive: "#0369a1", emissiveIntensity: 0.22 });
+    const fishMat = new THREE.MeshStandardMaterial({ color: "#fb923c", roughness: 0.35, metalness: 0.25 });
+    const fishList = [];
+
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        const px = (c - 1.5) * 2.55;
+        const pz = (r - 1.5) * 2.45 - 1.2;
+        const pond = new THREE.Group();
+        pond.position.set(px, 0, pz);
+
+        const walls = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.95, 1.75), pvcMat);
+        walls.position.set(0, 0.48, 0);
+        walls.castShadow = true;
+        walls.receiveShadow = true;
+
+        const water = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.6), waterMat);
+        water.rotation.x = -Math.PI / 2;
+        water.position.set(0, 0.96, 0);
+
+        pond.add(walls, water);
+
+        // 2 stylized swimming tilapia fish per pond
+        for (let f = 0; f < 2; f++) {
+          const fish = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.32, 8), fishMat);
+          fish.rotation.z = Math.PI / 2;
+          pond.add(fish);
+          fishList.push({ mesh: fish, phase: (r * 4 + c) * 0.7 + f * Math.PI, radius: 0.45 + f * 0.18 });
+        }
+        pondsGroup.add(pond);
+      }
+    }
+    hallGroup.add(pondsGroup);
+
+    // Cafe Hangout Table & Chairs (industrial wood + black iron)
+    const cafeGroup = new THREE.Group();
+    const woodMat = new THREE.MeshStandardMaterial({ color: "#92400e", roughness: 0.72 });
+    const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.9), woodMat);
+    tableTop.position.set(0, 0.85, 0);
+    tableTop.castShadow = true;
+    const tableLeg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.85, 0.55), steelMat);
+    tableLeg.position.set(0, 0.42, 0);
+    cafeGroup.add(tableTop, tableLeg);
+    // Coffee cups on table
+    const cupMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3 });
+    for (const cx of [-0.35, 0.35]) {
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.055, 0.16, 10), cupMat);
+      cup.position.set(cx, 0.98, 0);
+      cafeGroup.add(cup);
+    }
+    cafeGroup.position.set(0, 0, 5.2);
+    hallGroup.add(cafeGroup);
+
+    // --- CUTAWAY STAGE #1: PVC TANK PRECISION ASSEMBLY (s5-s6) ---
+    const pvcStage = new THREE.Group();
+    pvcStage.position.set(24, 0, 0);
+    world.add(pvcStage);
+
+    const pvcFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.9 }));
+    pvcFloor.rotation.x = -Math.PI / 2;
+    pvcFloor.receiveShadow = true;
+    pvcStage.add(pvcFloor);
+
+    // 5 Precision PVC Sheets (244x122cm ratio = 2.44m x 1.22m)
+    const pvcSheets = [];
+    const sheetSpecs = [
+      { pos: [0, 0.65, -0.82], rot: [0, 0, 0], dir: [0, 0, -1.6], size: [2.44, 1.22, 0.06] }, // Back
+      { pos: [0, 0.65,  0.82], rot: [0, 0, 0], dir: [0, 0,  1.6], size: [2.44, 1.22, 0.06] }, // Front
+      { pos: [-1.22, 0.65, 0], rot: [0, Math.PI / 2, 0], dir: [-1.6, 0, 0], size: [1.64, 1.22, 0.06] }, // Left
+      { pos: [ 1.22, 0.65, 0], rot: [0, Math.PI / 2, 0], dir: [ 1.6, 0, 0], size: [1.64, 1.22, 0.06] }, // Right
+      { pos: [0, 0.05, 0],     rot: [Math.PI / 2, 0, 0], dir: [0, -0.8, 0], size: [2.44, 1.64, 0.06] }  // Floor
+    ];
+    for (const sp of sheetSpecs) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(...sp.size), pvcMat);
+      m.rotation.set(...sp.rot);
+      m.castShadow = true;
+      pvcStage.add(m);
+      pvcSheets.push({ mesh: m, base: sp.pos, dir: sp.dir });
+    }
+    // 3 Glowing Weld Seams
+    const seamMat = new THREE.MeshBasicMaterial({ color: "#ffd60a" });
+    const seamsGroup = new THREE.Group();
+    for (const [sx, sz] of [[-1.22, 0.82], [1.22, 0.82], [1.22, -0.82]]) {
+      const seam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.28, 8), seamMat);
+      seam.position.set(sx, 0.65, sz);
+      seamsGroup.add(seam);
+    }
+    pvcStage.add(seamsGroup);
+
+    const pvcBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.85), new THREE.MeshBasicMaterial({ map: pvcBannerTex }));
+    pvcBanner.position.set(0, 2.45, -0.4);
+    pvcStage.add(pvcBanner);
+
+    // --- CUTAWAY STAGE #2: 5-STAGE RAS FILTRATION FLOW (s7-s9) ---
+    const rasStage = new THREE.Group();
+    rasStage.position.set(-24, 0, 0);
+    world.add(rasStage);
+
+    const rasFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 18), new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.9 }));
+    rasFloor.rotation.x = -Math.PI / 2;
+    rasStage.add(rasFloor);
+
+    const glassMat = new THREE.MeshStandardMaterial({ color: "#bae6fd", transparent: true, opacity: 0.25, roughness: 0.15, metalness: 0.2 });
+    // 5 Chambers: [0] SLO Pipe, [1] RDF Drum, [2] Mech Filter, [3] MBBR Kaldness, [4] Coral Rock pH
+    const chamberX = [-3.2, -1.6, 0.0, 1.6, 3.2];
+    const chamberColors = ["#785a32", "#5c7080", "#0284c7", "#0ea5e9", "#38bdf8"];
+    for (let i = 0; i < 5; i++) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.8, 1.32), glassMat);
+      box.position.set(chamberX[i], 0.92, 0);
+      const liq = new THREE.Mesh(
+        new THREE.BoxGeometry(1.22, 1.35, 1.22),
+        new THREE.MeshStandardMaterial({ color: chamberColors[i], transparent: true, opacity: 0.65, roughness: 0.2 })
+      );
+      liq.position.set(chamberX[i], 0.72, 0);
+      rasStage.add(box, liq);
+    }
+    // SLO Pipe in Chamber 0
+    const sloPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.6, 10), new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.4 }));
+    sloPipe.position.set(chamberX[0], 0.95, 0);
+    rasStage.add(sloPipe);
+
+    // Rotating RDF Drum in Chamber 1
+    const rdfDrum = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.48, 0.48, 1.05, 16),
+      new THREE.MeshStandardMaterial({ color: "#e2e8f0", wireframe: true })
+    );
+    rdfDrum.rotation.z = Math.PI / 2;
+    rdfDrum.position.set(chamberX[1], 0.95, 0);
+    rasStage.add(rdfDrum);
+
+    // Swirling MBBR Kaldness K1 Media Rings in Chamber 3
+    const mbbrRings = [];
+    const kMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.4 });
+    const kRand = seededRandom(555);
+    for (let i = 0; i < 24; i++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.03, 6, 10), kMat);
+      rasStage.add(ring);
+      mbbrRings.push({ mesh: ring, phase: kRand() * Math.PI * 2, r: 0.15 + kRand() * 0.34, y0: 0.35 + kRand() * 0.85 });
+    }
+
+    // Ginger Coral Rocks (Karang Jahe) in Chamber 4
+    const coralMat = new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.92 });
+    for (let i = 0; i < 12; i++) {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18, 0), coralMat);
+      rock.position.set(chamberX[4] + (kRand() - 0.5) * 0.7, 0.28 + (i % 3) * 0.25, (kRand() - 0.5) * 0.7);
+      rasStage.add(rock);
+    }
+
+    const rasBanner = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.35), new THREE.MeshBasicMaterial({ map: rasLabelTex }));
+    rasBanner.position.set(0, 2.75, -0.5);
+    rasStage.add(rasBanner);
+
+    // --- TECH & HATCHERY STAGE #3: 401W MONITOR, UPS, BOTTLE INCUBATORS, FEED (s10-s14) ---
+    const techStage = new THREE.Group();
+    techStage.position.set(0, 0, -28);
+    world.add(techStage);
+
+    const techFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), new THREE.MeshStandardMaterial({ map: tileFloorTex, roughness: 0.8 }));
+    techFloor.rotation.x = -Math.PI / 2;
+    techStage.add(techFloor);
+
+    // Large Emissive Monitor ("401 WATT")
+    const monFrame = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.25, 0.18), steelMat);
+    monFrame.position.set(0, 2.35, -1.5);
+    const monScreen = new THREE.Mesh(new THREE.PlaneGeometry(3.25, 2.02), new THREE.MeshBasicMaterial({ map: monitorTex }));
+    monScreen.position.set(0, 2.35, -1.4);
+    techStage.add(monFrame, monScreen);
+
+    // UPS Battery Bank + Genset Box
+    const upsBox = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 0.7), new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.4, metalness: 0.5 }));
+    upsBox.position.set(-1.7, 0.58, -1.1);
+    const gensetBox = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.95, 0.75), new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.5, metalness: 0.35 }));
+    gensetBox.position.set(1.75, 0.48, -1.1);
+    techStage.add(upsBox, gensetBox);
+
+    // Bottle Incubator Rack (Pembenihan Mandiri dalam Botol Air Mineral!)
+    const hatcheryGroup = new THREE.Group();
+    hatcheryGroup.position.set(0, 0, 1.8);
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.12, 0.7), steelMat);
+    rack.position.set(0, 1.05, 0);
+    hatcheryGroup.add(rack);
+    const eggSpheres = [];
+    for (const bx of [-0.75, 0, 0.75]) {
+      const bottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.22, 0.88, 14),
+        new THREE.MeshStandardMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.42, roughness: 0.12 })
+      );
+      bottle.position.set(bx, 1.55, 0);
+      hatcheryGroup.add(bottle);
+      for (let e = 0; e < 6; e++) {
+        const egg = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), new THREE.MeshStandardMaterial({ color: "#f59e0b", emissive: "#d97706", emissiveIntensity: 0.35 }));
+        hatcheryGroup.add(egg);
+        eggSpheres.push({ mesh: egg, bx, phase: e * 1.1 + bx * 2 });
+      }
+    }
+    techStage.add(hatcheryGroup);
+
+    // Feed Station + Sunday Fasting Calendar ("MINGGU: PUASA")
+    const feedGroup = new THREE.Group();
+    feedGroup.position.set(0, 0, 1.8);
+    const pelletBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.35, 0.35, 14), new THREE.MeshStandardMaterial({ color: "#92400e", roughness: 0.85 }));
+    pelletBowl.position.set(-0.85, 0.2, 0.2);
+    const leafPile = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: "#22c55e", roughness: 0.8 }));
+    leafPile.position.set(0.85, 0.32, 0.2);
+    const calBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.45), new THREE.MeshBasicMaterial({ map: calTex }));
+    calBoard.position.set(0, 2.25, -0.5);
+    feedGroup.add(pelletBowl, leafPile, calBoard);
+    techStage.add(feedGroup);
+
+    // Fresh Harvest Tilapia Tray (s14)
+    const harvestGroup = new THREE.Group();
+    harvestGroup.position.set(0, 0, 1.8);
+    const tray = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 0.9, 0.14, 20), new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.3, metalness: 0.6 }));
+    tray.position.set(0, 0.92, 0);
+    harvestGroup.add(tray);
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.45, 6, 12), new THREE.MeshStandardMaterial({ color: "#f97316", roughness: 0.25, metalness: 0.2 }));
+      f.rotation.set(0, i * 0.8, Math.PI / 2);
+      f.position.set((i - 1.5) * 0.32, 1.08, (i % 2 - 0.5) * 0.25);
+      harvestGroup.add(f);
+    }
+    techStage.add(harvestGroup);
+
+    // Atmospheric Dust / Sparkle Particles
+    const pCount = 140;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    const pBase = new Float32Array(pCount * 3);
+    const pRand = seededRandom(777);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = pBase[i * 3] = (pRand() - 0.5) * 14;
+      pPos[i * 3 + 1] = pBase[i * 3 + 1] = 0.4 + pRand() * 5.5;
+      pPos[i * 3 + 2] = pBase[i * 3 + 2] = (pRand() - 0.5) * 14;
+    }
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pTex = makeTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,248,220,0.9)");
+      g.addColorStop(1, "rgba(255,248,220,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const sparkles = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({ map: pTex, size: 0.14, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    hallGroup.add(sparkles);
+
+    // --- ACTORS ---
+    const guntoro = createActor("guntoro", 1.88);
+    const pemuda = createActor("pemuda", 1.82);
+    world.add(guntoro.root, pemuda.root);
+
+    // =========================================================================
+    // 7. WEB AUDIO PROSEDURAL SFX + MP3 VOICEOVER ENGINE (Auto-Unlock on Click)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.28 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 8. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Animate swimming fish deterministically
+      for (const f of fishList) {
+        const a = t * 1.8 + f.phase;
+        f.mesh.position.set(Math.cos(a) * f.radius, 0.98, Math.sin(a) * f.radius * 0.8);
+        f.mesh.rotation.y = -a;
+      }
+      // Animate RDF Drum & MBBR Kaldness Media
+      rdfDrum.rotation.x = t * 2.6;
+      for (const r of mbbrRings) {
+        const a = t * 3.2 + r.phase;
+        r.mesh.position.set(chamberX[3] + Math.cos(a) * r.r, r.y0 + Math.sin(a * 1.7) * 0.14, Math.sin(a) * r.r);
+        r.mesh.rotation.set(a, a * 1.3, 0);
+      }
+      // Animate bottle incubator eggs tumbling
+      for (const e of eggSpheres) {
+        const a = t * 4.5 + e.phase;
+        e.mesh.position.set(e.bx + Math.cos(a) * 0.08, 1.35 + ((t * 0.6 + e.phase) % 0.45), Math.sin(a) * 0.08);
+      }
+
+      // Reset stage visibility & lighting defaults
+      gardenGroup.visible = false;
+      acUnit.visible = false;
+      cafeGroup.visible = true;
+      pondsGroup.scale.set(1, 1, 1);
+      hatcheryGroup.visible = false;
+      feedGroup.visible = false;
+      harvestGroup.visible = false;
+      monFrame.visible = monScreen.visible = upsBox.visible = gensetBox.visible = true;
+      techLight.intensity = 0;
+      warnLight.intensity = 0;
+      cafeLight.intensity = 180;
+      dirLight.intensity = 2.7;
+      let fov = 48;
+
+      if (t < 3.83) {
+        // S1 (0.00–3.83): HOOK — Teknisi AC Mas Guntoro sulap kebun kosong jadi 16 kolam Sukma Farm!
+        const p = easeInOutCubic(invLerp(0, 3.83, t));
+        acUnit.visible = true;
+        gardenGroup.visible = t < 2.2;
+        const shrink = 1 - easeOutQuart(invLerp(0.9, 2.2, t));
+        gardenGroup.scale.setScalar(Math.max(0.01, shrink));
+        const grow = easeOutBack(invLerp(1.1, 2.5, t));
+        pondsGroup.scale.set(1, Math.max(0.05, grow), 1);
+
+        guntoro.root.position.set(-0.95, 0, 5.2);
+        guntoro.setState("proud", "point");
+        pemuda.root.position.set(1.35, 0, 5.3);
+        pemuda.setState(t > 1.8 ? "shock" : "skeptic", "idle");
+
+        camPos.set(lerp(0.6, 0.2, p), lerp(2.2, 3.2, p), lerp(9.4, 8.2, p));
+        camLook.set(0, 1.65, lerp(4.2, -0.5, p));
+        fov = lerp(52, 48, p);
+      } else if (t < 7.10) {
+        // S2 (3.83–7.10): Inspirasi luar negeri & teknologi Vietnam
+        const p = easeInOutCubic(invLerp(3.83, 7.10, t));
+        acUnit.visible = true;
+        guntoro.root.position.set(-1.1, 0, 4.4);
+        guntoro.setState("smirk", "phone");
+        pemuda.root.position.set(1.2, 0, 4.5);
+        pemuda.setState("neutral", "idle");
+
+        camPos.set(lerp(-2.4, 2.2, p), 2.1, lerp(7.6, 7.2, p));
+        camLook.set(0, 1.5, 3.5);
+        fov = 45;
+      } else if (t < 10.30) {
+        // S3 (7.10–10.30): High-Angle Reveal — Lahan 15×15m dengan 16 Kolam Nila Rapi!
+        const p = easeInOutCubic(invLerp(7.10, 10.30, t));
+        guntoro.root.position.set(-1.6, 0, 4.6);
+        guntoro.setState("proud", "point");
+        pemuda.root.position.set(1.6, 0, 4.6);
+        pemuda.setState("shock", "idle");
+
+        camPos.set(lerp(-3.5, 3.5, p), lerp(6.8, 5.8, p), lerp(8.2, 6.8, p));
+        camLook.set(0, 0.8, -1.2);
+        fov = 52;
+      } else if (t < 14.71) {
+        // S4 (10.30–14.71): Vibe Kafe Industrial Bersih, Tanpa Bau, Ramah Tetangga
+        const p = easeInOutCubic(invLerp(10.30, 14.71, t));
+        guntoro.root.position.set(-0.95, 0, 5.2);
+        guntoro.setState("proud", "sit");
+        pemuda.root.position.set(0.95, 0, 5.2);
+        pemuda.setState("smirk", "sit");
+
+        camPos.set(lerp(2.2, -1.6, p), 2.15, lerp(8.4, 7.6, p));
+        camLook.set(0, 1.65, 3.2);
+        fov = 46;
+      } else if (t < 22.25) {
+        // S5–S6 (14.71–22.25): 3D CUTAWAY #1 — Exploded Assembly 5 Lembar PVC 244×122cm & 3 Sambungan!
+        const p = easeInOutCubic(invLerp(14.71, 22.25, t));
+        const assemble = easeOutQuart(invLerp(15.2, 18.0, t));
+        for (const s of pvcSheets) {
+          const off = 1 - assemble;
+          s.mesh.position.set(s.base[0] + s.dir[0] * off, s.base[1] + s.dir[1] * off, s.base[2] + s.dir[2] * off);
+        }
+        seamsGroup.visible = t >= 16.5;
+        seamsGroup.scale.setScalar(1 + Math.sin(t * 10) * 0.08);
+        techLight.position.set(24, 2.8, 3.0);
+        techLight.intensity = 90;
+
+        guntoro.root.position.set(21.8, 0, 1.1);
+        guntoro.setState("proud", "point");
+        pemuda.root.position.set(26.2, 0, 1.1);
+        pemuda.setState("shock", "idle");
+
+        const ang = lerp(-0.55, 0.55, p);
+        camPos.set(24 + Math.sin(ang) * 5.8, lerp(2.6, 2.2, p), Math.cos(ang) * 5.8);
+        camLook.set(24, 1.35, 0);
+        fov = 46;
+      } else if (t < 32.68) {
+        // S7–S9 (22.25–32.68): 3D CUTAWAY #2 — Alur Filtrasi RAS 5 Tahap (SLO → RDF → Mekanis → MBBR → Karang Jahe)
+        const p = easeInOutCubic(invLerp(22.25, 32.68, t));
+        techLight.position.set(-24 + lerp(-3.0, 3.0, p), 2.4, 2.6);
+        techLight.intensity = 95;
+        if (t < 24.5) {
+          warnLight.position.set(-27.2, 2.0, 1.5);
+          warnLight.intensity = 80 * (0.5 + 0.5 * Math.sin(t * 12));
+        }
+
+        guntoro.root.position.set(-24 + lerp(-3.6, 3.6, p), 0, 2.1);
+        guntoro.setState("smirk", "point");
+        pemuda.root.position.set(-24 + lerp(-4.8, 2.2, p), 0, 2.3);
+        pemuda.setState("shock", "idle");
+
+        // Smooth camera track from SLO (left) -> RDF -> MBBR -> Coral Rock (right)
+        const trackX = lerp(-27.0, -21.0, p);
+        camPos.set(trackX, 2.15, 5.4);
+        camLook.set(trackX, 1.4, 0);
+        fov = 46;
+      } else if (t < 38.72) {
+        // S10–S11 (32.68–38.72): Smart Monitor 401 WATT + UPS 8 Jam + Genset + Remote HP
+        const p = easeInOutCubic(invLerp(32.68, 38.72, t));
+        techLight.position.set(0, 2.6, -26.5);
+        techLight.intensity = 85;
+
+        guntoro.root.position.set(-1.45, 0, -26.2);
+        guntoro.setState("proud", "phone");
+        pemuda.root.position.set(1.55, 0, -26.2);
+        pemuda.setState("shock", "idle");
+
+        camPos.set(lerp(-1.2, 1.1, p), 2.1, lerp(-22.2, -23.0, p));
+        camLook.set(0, 1.85, -28.8);
+        fov = lerp(46, 42, p);
+      } else if (t < 42.38) {
+        // S12 (38.72–42.38): Pembenihan Mandiri — Inkubator Telur Botol Air Mineral
+        const p = easeInOutCubic(invLerp(38.72, 42.38, t));
+        monFrame.visible = monScreen.visible = upsBox.visible = gensetBox.visible = false;
+        hatcheryGroup.visible = true;
+        techLight.position.set(0, 2.5, -25.2);
+        techLight.intensity = 90;
+
+        guntoro.root.position.set(-1.7, 0, -26.2);
+        guntoro.setState("smirk", "point");
+        pemuda.root.position.set(1.7, 0, -26.2);
+        pemuda.setState("shock", "idle");
+
+        camPos.set(lerp(1.2, -0.8, p), 1.95, lerp(-22.4, -23.2, p));
+        camLook.set(0, 1.45, -26.2);
+        fov = 44;
+      } else if (t < 46.18) {
+        // S13 (42.38–46.18): Pola Pakan Pelet, Daun & Hari Puasa Minggu
+        const p = easeInOutCubic(invLerp(42.38, 46.18, t));
+        monFrame.visible = monScreen.visible = upsBox.visible = gensetBox.visible = false;
+        feedGroup.visible = true;
+
+        guntoro.root.position.set(-1.6, 0, -26.2);
+        guntoro.setState("proud", "point");
+        pemuda.root.position.set(1.6, 0, -26.2);
+        pemuda.setState("neutral", "idle");
+
+        camPos.set(lerp(-1.1, 0.9, p), 1.95, lerp(-22.2, -23.0, p));
+        camLook.set(0, 1.35, -26.2);
+        fov = 45;
+      } else if (t < 49.57) {
+        // S14 (46.18–49.57): Hasil Panen Nila Segar Gurih Tanpa Bau Tanah
+        const p = easeInOutCubic(invLerp(46.18, 49.57, t));
+        monFrame.visible = monScreen.visible = upsBox.visible = gensetBox.visible = false;
+        harvestGroup.visible = true;
+
+        guntoro.root.position.set(-1.4, 0, -26.2);
+        guntoro.setState("proud", "celebrate");
+        pemuda.root.position.set(1.4, 0, -26.2);
+        pemuda.setState("smirk", "celebrate");
+
+        camPos.set(lerp(1.0, -0.5, p), 2.1, lerp(-22.6, -23.4, p));
+        camLook.set(0, 1.15, -26.2);
+        fov = 42;
+      } else {
+        // S15 (49.57–53.41): PAYOFF — Nongkrong Keren di Sukma Farm Magelang, Inspirasi Anak Muda!
+        const p = easeInOutCubic(invLerp(49.57, 53.41, t));
+        guntoro.root.position.set(-1.05, 0, 5.2);
+        guntoro.setState("proud", "phone");
+        pemuda.root.position.set(1.05, 0, 5.2);
+        pemuda.setState("proud", "celebrate");
+
+        camPos.set(lerp(0.6, 0, p), lerp(2.2, 3.1, p), lerp(8.4, 10.2, p));
+        camLook.set(0, 1.95, -1.0);
+        fov = lerp(46, 52, p);
+      }
+
+      // Handheld micro-bobbing
+      const bobX = Math.sin(t * 1.6) * 0.025;
+      const bobY = Math.cos(t * 2.2) * 0.02;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const hopP = t >= 46.18 ? Math.abs(Math.sin(t * 7.5)) * 0.16 : 0;
+      guntoro.updateVisual(t, camera.position, 0);
+      pemuda.updateVisual(t + 0.3, camera.position, hopP);
+
+      // Update floating sparkles
+      const posAttr = pGeo.attributes.position;
+      for (let i = 0; i < pCount; i++) {
+        posAttr.array[i * 3 + 1] = ((pBase[i * 3 + 1] + t * 0.22) % 5.5) + 0.3;
+      }
+      posAttr.needsUpdate = true;
+
+      // Update dynamic subtitle
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) { activeSub = s.html; break; }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) { void subEl.offsetWidth; subEl.classList.add("pop"); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -18,19 +18,22 @@ Projek ini memiliki skill khusus di `.agents/skills/`. Aktifkan skill yang relev
 - **`rea-video` / `watch`**: Gunakan jika pengguna memberikan file video atau URL referensi untuk membedah struktur *hook*, ritme *cut*, dan *story beat* sebelum mereplikasinya ke dunia 2.5D.
 - **`webapp-testing`**: Gunakan setelah `index.html` selesai dibuat untuk memverifikasi render di browser headless (bebas `console.error`, kanvas tidak gelap/kosong, dan scrubbing timeline berjalan mulus).
 
-Jika pengguna belum mengisi ide cerita (atau masih berupa placeholder `[ISI IDE CERITA ANDA DI SINI]`), tanyakan ide cerita terlebih dahulu atau tawarkan 3 opsi premis cerita berdurasi 60 detik yang kuat secara visual.
+Jika pengguna belum mengisi ide cerita (atau masih berupa placeholder `[ISI IDE CERITA ANDA DI SINI]`), tanyakan ide cerita terlebih dahulu atau tawarkan 3 opsi premis cerita berdurasi 30–45 detik yang kuat secara visual.
 
 ---
 
-## 1. STRUKTUR NASKAH & RITME (DURASI ~45–60 DETIK)
+## 1. STRUKTUR NASKAH & RITME (DURASI WAJIB 30–45 DETIK)
 
-Pecah ide cerita menjadi **5 babak utama** yang terdiri dari **12–18 shot cepat** (*cut* atau transisi kamera setiap **2–4 detik**) dengan kurva tensi berikut:
+- **Perkuat 3 Detik Pertama (Target *Tetap Menonton* > 50–60%):** Langsung mulai pada `0–3 detik` pertama dengan visual mengejutkan, anomali aksi, atau pertanyaan tajam yang memancing rasa penasaran tanpa pembukaan/basa-basi yang bertele-tele (*Frame 0* wajib sudah terkomposisi sebagai *poster/thumbnail*, tidak boleh layar hitam).
+- **Padatkan Durasi ke 30–45 Detik:** Penonton lebih betah menonton sampai habis pada durasi singkat. Pangkas bagian yang kurang penting, detail berulang, dan jeda kosong agar alur cerita atau eksperimen terasa cepat dan padat (**10–14 shot cepat**, *cut* atau transisi kamera setiap **2–3,5 detik**).
 
-1. **Hook (0–5 detik):** Premis mengejutkan, anomali visual, atau aksi janggal yang langsung memicu rasa penasaran sejak *Frame 0* (*Frame 0* wajib sudah terkomposisi sebagai *poster/thumbnail*, tidak boleh layar hitam).
-2. **Setup & Eskalasi (5–20 detik):** Karakter melakukan aksi nekat, rahasia, atau eksperimen misterius; bangun pertanyaan visual *"Kenapa dia melakukan itu?"*.
-3. **Klimaks / Krisis (20–35 detik):** Konflik memuncak (alarm merah menyala, inspeksi mendadak, kebocoran, sistem gagal, atau ancaman mendekat).
-4. **Mekanisme / Plot Twist (35–55 detik):** Jelaskan secara visual *bagaimana* atau *kenapa* hal itu bekerja menggunakan **3D cutaway (penampang melintang bangunan/tanah/mesin)**, diagram layar monitor *emissive*, atau *macro zoom* ke dalam mekanisme tersembunyi.
-5. **Payoff (55–60 detik):** *Punchline* visual atau penutup tajam yang memuaskan dan mengunci pesan cerita.
+Pecah ide cerita menjadi **5 babak utama** dengan kurva tensi berikut:
+
+1. **Hook (0–3 detik):** Visual/aksi janggal atau pertanyaan pemicu penasaran instan sejak *Frame 0*—tanpa intro bertele-tele.
+2. **Setup & Eskalasi (3–14 detik):** Karakter langsung masuk ke aksi nekat, rahasia, atau eksperimen utama; bangun pertanyaan visual *"Kenapa ini terjadi?"*.
+3. **Klimaks / Krisis (14–24 detik):** Konflik memuncak cepat (alarm merah menyala, inspeksi mendadak, kebocoran, sistem gagal, atau ancaman mendekat).
+4. **Mekanisme / Plot Twist (24–38 detik):** Jelaskan secara visual *bagaimana* atau *kenapa* hal itu bekerja menggunakan **3D cutaway (penampang melintang bangunan/tanah/mesin)**, diagram layar monitor *emissive*, atau *macro zoom* ke mekanisme tersembunyi.
+5. **Payoff (38–45 detik):** *Punchline* visual atau penutup tajam yang memuaskan dan langsung mengunci pesan cerita tanpa ekor berlarut-larut.
 
 ### Subtitle Narasi Dinamis & Safe Zone 9:16
 - Tampilkan subtitle narasi di **bawah-tengah layar** (sekitar `14%–18%` dari batas bawah viewport agar di atas kontrol timeline):
