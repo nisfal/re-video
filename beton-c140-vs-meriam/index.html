@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Beton C140 vs Meriam 152mm — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1d232b 0%, #090b0f 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #141820;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 56%, rgba(5, 7, 11, 0.52) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.78);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (Audio-First Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 43.44;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 3.30 },
+      { id: "s2",  t: 3.40,  end: 6.14 },
+      { id: "s3",  t: 6.24,  end: 8.73 },
+      { id: "s4",  t: 8.83,  end: 12.01 },
+      { id: "s5",  t: 12.11, end: 15.28 },
+      { id: "s6",  t: 15.38, end: 18.10 },
+      { id: "s7",  t: 18.20, end: 20.71 },
+      { id: "s8",  t: 20.81, end: 23.61 },
+      { id: "s9",  t: 23.85, end: 27.35 },
+      { id: "s10", t: 27.45, end: 30.57 },
+      { id: "s11", t: 30.67, end: 33.99 },
+      { id: "s12", t: 34.23, end: 37.21 },
+      { id: "s13", t: 37.31, end: 40.40 },
+      { id: "s14", t: 40.50, end: 42.99 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.08..3.30)
+      { t0: 0.00,  t1: 1.55,  html: 'MERIAM <span class="hl-red">ARTILERI</span>' },
+      { t0: 1.55,  t1: 3.35,  html: 'VS BETON <span class="hl">C140 TERKUAT!</span>' },
+      // s2 (3.40..6.14)
+      { t0: 3.35,  t1: 4.75,  html: 'SENAPAN <span class="hl">AK-47</span>' },
+      { t0: 4.75,  t1: 6.20,  html: 'CUMA <span class="hl-cyan">LECET TIPIS!</span>' },
+      // s3 (6.24..8.73)
+      { t0: 6.20,  t1: 7.55,  html: 'MESIN BERAT <span class="hl-red">12,7 MM</span>' },
+      { t0: 7.55,  t1: 8.78,  html: 'IKUT <span class="hl">MENTAL!</span>' },
+      // s4 (8.83..12.01)
+      { t0: 8.78,  t1: 10.35, html: 'RAHASIA <span class="hl-cyan">DI DALAM:</span>' },
+      { t0: 10.35, t1: 12.06, html: '<span class="hl">SERAT BAJA</span> 0,5 METER!' },
+      // s5 (12.11..15.28)
+      { t0: 12.06, t1: 13.70, html: 'ROKET <span class="hl-red">RPG!</span>' },
+      { t0: 13.70, t1: 15.33, html: 'HANTAM <span class="hl">SUDUT ATAS!</span>' },
+      // s6 (15.38..18.10)
+      { t0: 15.33, t1: 16.75, html: 'CUMA <span class="hl-cyan">CUIL SEDIKIT,</span>' },
+      { t0: 16.75, t1: 18.15, html: 'DINDING <span class="hl-green">TETAP UTUH!</span>' },
+      // s7 (18.20..20.71)
+      { t0: 18.15, t1: 19.45, html: 'AMUNISI <span class="hl-red">KHUSUS</span>' },
+      { t0: 19.45, t1: 20.76, html: 'TEPAT <span class="hl">TENGAH BETON!</span>' },
+      // s8 (20.81..23.61)
+      { t0: 20.76, t1: 22.25, html: 'GAS PANAS <span class="hl-red">TEMBUS BELAKANG,</span>' },
+      { t0: 22.25, t1: 23.75, html: 'STRUKTUR <span class="hl-green">MASIH KOKOH!</span>' },
+      // s9 (23.85..27.35)
+      { t0: 23.75, t1: 25.55, html: 'SENJATA <span class="hl-red">PAMUNGKAS:</span>' },
+      { t0: 25.55, t1: 27.40, html: 'HOWITZER <span class="hl">152 MM!</span>' },
+      // s10 (27.45..30.57)
+      { t0: 27.40, t1: 29.00, html: 'PELURU <span class="hl-red">40 KILO,</span>' },
+      { t0: 29.00, t1: 30.62, html: 'LARAS <span class="hl">SEJAJAR TANAH!</span>' },
+      // s11 (30.67..33.99)
+      { t0: 30.62, t1: 32.15, html: '<span class="hl-red">LEDAKAN RAKSASA</span>' },
+      { t0: 32.15, t1: 34.12, html: 'GUNCANG <span class="hl">LAPANGAN UJI!</span>' },
+      // s12 (34.23..37.21)
+      { t0: 34.12, t1: 35.75, html: '<span class="hl">15 MENIT</span> KEMUDIAN,' },
+      { t0: 35.75, t1: 37.26, html: 'BETON AKHIRNYA <span class="hl-red">ROBOH!</span>' },
+      // s13 (37.31..40.40)
+      { t0: 37.26, t1: 38.85, html: 'DEPANNYA <span class="hl-red">HANCUR,</span>' },
+      { t0: 38.85, t1: 40.45, html: 'TAPI KAWAHNYA <span class="hl">BIKIN MELONGO!</span>' },
+      // s14 (40.50..42.99)
+      { t0: 40.45, t1: 41.80, html: 'CUMA <span class="hl-cyan">SEBESAR</span>' },
+      { t0: 41.80, t1: 43.44, html: '<span class="hl">KEPALAN TANGAN!</span>' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING HELPERS
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+    const easeInQuad = (x) => clamp(x, 0, 1) * clamp(x, 0, 1);
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#2b3847");
+    scene.fog = new THREE.FogExp2("#384452", 0.017);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // Key Sunlight (dramatic golden-hour oblique key)
+    const dirLight = new THREE.DirectionalLight("#ffe2b8", 2.9);
+    dirLight.position.set(11, 16, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 12;
+    dirLight.shadow.camera.bottom = -12;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.025;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    // Cool Slate Fill / Sky Hemisphere
+    const hemiLight = new THREE.HemisphereLight("#9ec5e8", "#353c2e", 0.72);
+    scene.add(hemiLight);
+
+    // Physical Candela Accent Lights (modulated dynamically, never added/removed)
+    const blastLight = new THREE.PointLight("#ff7a1a", 0, 26, 2);
+    blastLight.position.set(0, 2.2, 1.4);
+    scene.add(blastLight);
+
+    const muzzleLight = new THREE.PointLight("#ffd066", 0, 18, 2);
+    muzzleLight.position.set(0, 1.7, 7.2);
+    scene.add(muzzleLight);
+
+    const cutawayLight = new THREE.PointLight("#38bdf8", 0, 12, 2);
+    cutawayLight.position.set(0, 2.0, 2.2);
+    scene.add(cutawayLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makePainterlyTexture(size, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+      }
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const grassTex = makePainterlyTexture(512, (ctx, s) => {
+      const rand = seededRandom(101);
+      ctx.fillStyle = "#526341";
+      ctx.fillRect(0, 0, s, s);
+      const palette = ["#475738", "#5f7048", "#6f7d4e", "#4e5637", "#7d7352"];
+      for (let i = 0; i < 950; i++) {
+        ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+        ctx.globalAlpha = 0.25 + rand() * 0.35;
+        const x = rand() * s, y = rand() * s;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rand() - 0.5) * 1.4);
+        ctx.fillRect(-10 - rand() * 18, -3 - rand() * 4, 20 + rand() * 34, 6 + rand() * 8);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    }, 8, 8);
+
+    const concreteTex = makePainterlyTexture(512, (ctx, s) => {
+      const rand = seededRandom(202);
+      ctx.fillStyle = "#8d9296";
+      ctx.fillRect(0, 0, s, s);
+      const shades = ["#7e8388", "#9aa0a5", "#71767b", "#a6acb0", "#656a6f"];
+      for (let i = 0; i < 750; i++) {
+        ctx.fillStyle = shades[Math.floor(rand() * shades.length)];
+        ctx.globalAlpha = 0.22 + rand() * 0.25;
+        ctx.fillRect(rand() * s, rand() * s, 14 + rand() * 44, 6 + rand() * 18);
+      }
+      ctx.globalAlpha = 0.25;
+      ctx.strokeStyle = "#3a3f44";
+      ctx.lineWidth = 4;
+      for (let y = 128; y < s; y += 128) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s, y); ctx.stroke();
+      }
+      // Edge grunge / AO
+      const grd = ctx.createRadialGradient(s / 2, s / 2, s * 0.28, s / 2, s / 2, s * 0.72);
+      grd.addColorStop(0, "rgba(0,0,0,0)");
+      grd.addColorStop(1, "rgba(25,28,32,0.38)");
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = grd;
+      ctx.fillRect(0, 0, s, s);
+      // Stencil C140 mark
+      ctx.fillStyle = "rgba(24,28,32,0.72)";
+      ctx.font = "900 72px 'Arial Black', Impact, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("C140", s * 0.5, s * 0.24);
+      ctx.strokeStyle = "rgba(255,214,10,0.72)";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(s * 0.26, s * 0.11, s * 0.48, s * 0.16);
+    });
+
+    const steelFiberTex = makePainterlyTexture(512, (ctx, s) => {
+      const rand = seededRandom(303);
+      ctx.fillStyle = "#3e464e";
+      ctx.fillRect(0, 0, s, s);
+      // Dense aggregate pebbles
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#545d66" : "#2f363d";
+        ctx.beginPath();
+        ctx.arc(rand() * s, rand() * s, 3 + rand() * 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Dense interlocking steel fibers (shimmering silver-cyan needles)
+      for (let i = 0; i < 720; i++) {
+        const x = rand() * s, y = rand() * s;
+        const a = rand() * Math.PI;
+        const len = 16 + rand() * 26;
+        ctx.strokeStyle = rand() > 0.35 ? "#dce6f2" : "#7dd3fc";
+        ctx.lineWidth = 2 + rand() * 2;
+        ctx.beginPath();
+        ctx.moveTo(x - Math.cos(a) * len * 0.5, y - Math.sin(a) * len * 0.5);
+        ctx.lineTo(x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5);
+        ctx.stroke();
+      }
+      // Measurement callout
+      ctx.fillStyle = "rgba(10,14,20,0.78)";
+      ctx.fillRect(46, 370, 420, 88);
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(46, 370, 420, 88);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 40px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("SERAT BAJA 0.5m", s * 0.5, 428);
+    });
+
+    const metalOliveTex = makePainterlyTexture(512, (ctx, s) => {
+      const rand = seededRandom(404);
+      ctx.fillStyle = "#48523e";
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#57634b" : "#3a4332";
+        ctx.globalAlpha = 0.28;
+        ctx.fillRect(rand() * s, rand() * s, 16 + rand() * 38, 6 + rand() * 14);
+      }
+      // Rivets
+      ctx.globalAlpha = 0.65;
+      ctx.fillStyle = "#252b20";
+      for (let x = 32; x < s; x += 64) {
+        for (let y = 32; y < s; y += 64) {
+          ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
+
+    const woodTex = makePainterlyTexture(256, (ctx, s) => {
+      const rand = seededRandom(505);
+      ctx.fillStyle = "#8a623a";
+      ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 160; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#9c7246" : "#704d2c";
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(0, rand() * s, s, 3 + rand() * 8);
+      }
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "#3b2613";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, s - 4, s - 4);
+    });
+
+    const skyTex = makePainterlyTexture(512, (ctx, s) => {
+      const g = ctx.createLinearGradient(0, 0, 0, s);
+      g.addColorStop(0, "#1c2838");
+      g.addColorStop(0.55, "#4d647a");
+      g.addColorStop(0.84, "#d99d66");
+      g.addColorStop(1, "#5c6850");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+      // Stylized painterly clouds
+      const rand = seededRandom(606);
+      for (let i = 0; i < 28; i++) {
+        ctx.fillStyle = i % 2 ? "rgba(255,224,185,0.22)" : "rgba(215,228,242,0.18)";
+        ctx.beginPath();
+        ctx.ellipse(rand() * s, 90 + rand() * 210, 45 + rand() * 90, 12 + rand() * 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN SPRITE ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(opts) {
+      const { role, expr = "neutral", pose = "idle" } = opts;
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256;
+      const headY = 178;
+      const bodyTop = 272;
+      const bodyBot = 510;
+
+      // Legs
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      if (pose === "crouch") {
+        ctx.beginPath(); ctx.moveTo(cx - 26, bodyBot - 8); ctx.quadraticCurveTo(cx - 90, 610, cx - 50, 725); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 26, bodyBot - 8); ctx.quadraticCurveTo(cx + 95, 610, cx + 60, 725); ctx.stroke();
+      } else if (pose === "walk") {
+        ctx.beginPath(); ctx.moveTo(cx - 22, bodyBot - 6); ctx.quadraticCurveTo(cx - 58, 620, cx - 86, 730); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 22, bodyBot - 6); ctx.quadraticCurveTo(cx + 66, 615, cx + 82, 730); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 44, 620, cx - 40, 734); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 44, 620, cx + 40, 734); ctx.stroke();
+      }
+
+      // Arms
+      ctx.lineWidth = 20;
+      if (pose === "aim") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 330); ctx.quadraticCurveTo(cx - 120, 345, cx - 155, 325); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 330); ctx.quadraticCurveTo(cx + 125, 315, cx + 172, 318); ctx.stroke();
+      } else if (pose === "point") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 335); ctx.quadraticCurveTo(cx - 102, 415, cx - 86, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 335); ctx.quadraticCurveTo(cx + 130, 310, cx + 195, 290); ctx.stroke();
+      } else if (pose === "crouch") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 340); ctx.quadraticCurveTo(cx - 115, 420, cx - 82, 520); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 340); ctx.quadraticCurveTo(cx + 115, 420, cx + 96, 540); ctx.stroke();
+      } else if (pose === "celebrate") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 130, 260, cx - 148, 170); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 130, 260, cx + 148, 170); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 335); ctx.quadraticCurveTo(cx - 108, 415, cx - 88, 495); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 335); ctx.quadraticCurveTo(cx + 108, 415, cx + 88, 495); ctx.stroke();
+      }
+
+      // Torso capsule
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "commander" ? "#556343" : "#2563eb";
+      ctx.fill();
+      if (role === "commander") {
+        // Stylized camo blobs on hoodie
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = "#3c4530";
+        ctx.beginPath(); ctx.ellipse(cx - 28, 330, 34, 22, 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#8c7a5b";
+        ctx.beginPath(); ctx.ellipse(cx + 30, 410, 32, 24, -0.3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#2b3025";
+        ctx.beginPath(); ctx.ellipse(cx - 18, 465, 36, 20, 0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else {
+        // High-vis vest stripes for engineer
+        ctx.fillStyle = "#facc15";
+        ctx.fillRect(cx - 58, 370, 116, 22);
+        ctx.fillRect(cx - 58, 425, 116, 22);
+      }
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.stroke();
+
+      // Head (crisp off-white circle with thick ink outline)
+      ctx.beginPath();
+      ctx.arc(cx, headY, 92, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      // Accessories
+      if (role === "commander") {
+        // Tactical earmuffs (yellow cups + headband)
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 14;
+        ctx.beginPath(); ctx.arc(cx, headY - 6, 102, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke();
+        ctx.fillStyle = "#ffd60a";
+        ctx.lineWidth = 10;
+        ctx.beginPath(); ctx.roundRect(cx - 118, headY - 34, 34, 68, 14); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.roundRect(cx + 84, headY - 34, 34, 68, 14); ctx.fill(); ctx.stroke();
+        // Short beard stubble mark
+        ctx.fillStyle = "rgba(35,38,44,0.22)";
+        ctx.beginPath(); ctx.arc(cx, headY + 12, 74, 0.25 * Math.PI, 0.75 * Math.PI); ctx.fill();
+      } else {
+        // White safety helmet
+        ctx.fillStyle = "#facc15";
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.arc(cx, headY - 26, 95, Math.PI, Math.PI * 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillRect(cx - 108, headY - 36, 216, 20);
+        ctx.strokeRect(cx - 108, headY - 36, 216, 20);
+      }
+
+      // Facial expressions
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 32, exR = cx + 32, ey = headY - 6;
+
+      if (expr === "smirk") {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(exL - 18, ey - 22); ctx.lineTo(exL + 16, ey - 16); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exR - 16, ey - 16); ctx.lineTo(exR + 18, ey - 26); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 22, headY + 34); ctx.quadraticCurveTo(cx + 12, headY + 52, cx + 38, headY + 24); ctx.stroke();
+      } else if (expr === "angry") {
+        ctx.beginPath(); ctx.arc(exL, ey + 4, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey + 4, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(exL - 22, ey - 26); ctx.lineTo(exL + 18, ey - 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exR + 22, ey - 26); ctx.lineTo(exR - 18, ey - 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 26, headY + 42); ctx.quadraticCurveTo(cx, headY + 24, cx + 26, headY + 42); ctx.stroke();
+      } else if (expr === "shock" || expr === "panic") {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(exL, ey, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exR, ey, 20, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#111318";
+        ctx.beginPath(); ctx.arc(exL, ey, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx, headY + 42, 22, 28, 0, 0, Math.PI * 2); ctx.fill();
+        if (expr === "panic") {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.ellipse(cx + 68, headY - 38, 10, 18, 0.25, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (expr === "deadpan") {
+        ctx.beginPath(); ctx.moveTo(exL - 18, ey); ctx.lineTo(exL + 16, ey); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(exR - 16, ey); ctx.lineTo(exR + 18, ey); ctx.stroke();
+        ctx.beginPath(); ctx.arc(exL, ey + 6, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey + 6, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 24, headY + 40); ctx.lineTo(cx + 24, headY + 40); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 46, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createStickmanActor(role, height = 1.85) {
+      const states = {};
+      const exprs = ["neutral", "smirk", "angry", "shock", "panic", "deadpan"];
+      const poses = ["idle", "aim", "point", "crouch", "walk", "celebrate"];
+      for (const expr of exprs) {
+        for (const pose of poses) {
+          states[`${expr}_${pose}`] = createStickmanTexture({ role, expr, pose });
+        }
+      }
+
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0); // Pivot exactly at feet
+
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex,
+        alphaTest: 0.5,
+        transparent: false,
+        roughness: 0.86,
+        metalness: 0.02,
+        side: THREE.DoubleSide
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking,
+        map: initTex,
+        alphaTest: 0.5
+      });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+
+      const handSocket = new THREE.Object3D();
+      handSocket.position.set(w * 0.32, height * 0.58, 0.08);
+      root.add(handSocket);
+
+      let currentKey = "neutral_idle";
+      return {
+        root,
+        mesh,
+        handSocket,
+        setState(expr, pose = "idle") {
+          const k = `${expr}_${pose}`;
+          if (k !== currentKey && states[k]) {
+            currentKey = k;
+            mat.map = states[k];
+            depthMat.map = states[k];
+            mat.needsUpdate = true;
+            depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, squash = 1, lean = 0, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const breath = 1 + Math.sin(st * 4.2) * 0.015;
+          const s = squash * breath;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          mesh.rotation.z = lean;
+          // Y-axis cylindrical billboarding
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. WORLD ENVIRONMENT: PROVING GROUND, C140 WALL, WEAPONS, CUTAWAYS
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // Sky dome
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(68, 24, 16),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    world.add(skyDome);
+
+    // Proving ground terrain
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.94, metalness: 0.02 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    world.add(ground);
+
+    // Distant stylized hills / treeline silhouettes
+    const hillMat = new THREE.MeshStandardMaterial({ color: "#3d4c39", roughness: 0.95 });
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const dist = 28 + (i % 3) * 6;
+      const hill = new THREE.Mesh(new THREE.ConeGeometry(7 + (i % 4) * 2.5, 4.5 + (i % 3) * 2, 7), hillMat);
+      hill.position.set(Math.cos(a) * dist, 1.5, Math.sin(a) * dist);
+      world.add(hill);
+    }
+
+    // Volumetric God Rays (Additive soft cones)
+    const rayTex = makePainterlyTexture(256, (ctx, s) => {
+      const g = ctx.createLinearGradient(0, 0, 0, s);
+      g.addColorStop(0, "rgba(255,226,170,0.0)");
+      g.addColorStop(0.25, "rgba(255,226,170,0.20)");
+      g.addColorStop(0.85, "rgba(255,226,170,0.06)");
+      g.addColorStop(1, "rgba(255,226,170,0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+    const rayMat = new THREE.MeshBasicMaterial({
+      map: rayTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const godRay = new THREE.Mesh(new THREE.ConeGeometry(4.2, 16, 16, 1, true), rayMat);
+    godRay.position.set(3.2, 7.2, 2.0);
+    godRay.rotation.z = 0.42;
+    godRay.rotation.x = -0.22;
+    world.add(godRay);
+
+    // --- GIANT C140 CONCRETE WALL (Pivoted at base so it can topple forward/back!) ---
+    const wallPivot = new THREE.Group();
+    wallPivot.position.set(0, 0, 0);
+    world.add(wallPivot);
+
+    const concreteMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.88, metalness: 0.08 });
+    const wallMain = new THREE.Mesh(new THREE.BoxGeometry(3.5, 3.6, 0.85), concreteMat);
+    wallMain.position.set(0, 1.8, 0);
+    wallMain.castShadow = true;
+    wallMain.receiveShadow = true;
+    wallPivot.add(wallMain);
+
+    // Lifting steel eyes on top
+    const ironMat = new THREE.MeshStandardMaterial({ color: "#3b4248", roughness: 0.45, metalness: 0.72 });
+    for (const sx of [-1.25, 1.25]) {
+      const eye = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.035, 8, 16), ironMat);
+      eye.position.set(sx, 3.68, 0);
+      eye.castShadow = true;
+      wallPivot.add(eye);
+    }
+
+    // Timber rear support struts
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.88 });
+    for (const sx of [-1.2, 1.2]) {
+      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.18), woodMat);
+      strut.position.set(sx, 1.45, -1.25);
+      strut.rotation.x = 0.55;
+      strut.castShadow = true;
+      wallPivot.add(strut);
+    }
+
+    // 3D Cutaway Core (0.5m Steel Fiber Matrix inside the wall!)
+    const fiberCore = new THREE.Mesh(
+      new THREE.BoxGeometry(2.65, 2.65, 0.62),
+      new THREE.MeshStandardMaterial({
+        map: steelFiberTex,
+        emissive: "#0c4a6e",
+        emissiveIntensity: 0.35,
+        roughness: 0.55,
+        metalness: 0.45
+      })
+    );
+    fiberCore.position.set(0, 1.8, 0.22);
+    fiberCore.visible = false;
+    wallPivot.add(fiberCore);
+
+    // Cutaway plasma jet beam (Shot 8 shaped-charge piercing through rear)
+    const plasmaJet = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.26, 2.8, 12),
+      new THREE.MeshBasicMaterial({ color: "#ff9e2c", transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending })
+    );
+    plasmaJet.rotation.x = Math.PI / 2;
+    plasmaJet.position.set(0, 1.85, -0.55);
+    plasmaJet.visible = false;
+    wallPivot.add(plasmaJet);
+
+    // Progressive Battle Damage Decals / Meshes on C140 Wall
+    const dmgDarkMat = new THREE.MeshStandardMaterial({ color: "#262a2e", roughness: 0.95 });
+    const dmgAK = new THREE.Group();
+    for (const [x, y] of [[-0.45, 2.05], [-0.18, 1.92], [0.22, 2.15], [0.42, 1.88]]) {
+      const dot = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 10), dmgDarkMat);
+      dot.rotation.x = Math.PI / 2;
+      dot.position.set(x, y, 0.43);
+      dmgAK.add(dot);
+    }
+    wallPivot.add(dmgAK);
+
+    const dmgHMG = new THREE.Group();
+    for (const [x, y] of [[-0.55, 1.55], [0.05, 1.62], [0.58, 1.48]]) {
+      const g = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.08, 12), dmgDarkMat);
+      g.rotation.x = Math.PI / 2;
+      g.position.set(x, y, 0.43);
+      dmgHMG.add(g);
+    }
+    wallPivot.add(dmgHMG);
+
+    // RPG Corner Chip (Top-Right)
+    const dmgRPGCorner = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), dmgDarkMat);
+    dmgRPGCorner.position.set(1.55, 3.38, 0.32);
+    wallPivot.add(dmgRPGCorner);
+
+    // RPG Shaped Charge Center Hole (Front & Rear tiny exit hole)
+    const dmgRPGCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.92, 12), dmgDarkMat);
+    dmgRPGCenter.rotation.x = Math.PI / 2;
+    dmgRPGCenter.position.set(0, 1.85, 0);
+    wallPivot.add(dmgRPGCenter);
+
+    // Final Howitzer 152mm Surface Spalling + Fist-Sized Crater (Payoff!)
+    const dmgHowitzerGroup = new THREE.Group();
+    // Outer spalled concrete ring (looks dramatic)
+    const spallRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.24, 0.88, 14),
+      new THREE.MeshStandardMaterial({ color: "#5f6468", roughness: 0.96, side: THREE.DoubleSide })
+    );
+    spallRing.position.set(0, 1.85, 0.44);
+    dmgHowitzerGroup.add(spallRing);
+    // Actual central crater — ONLY FIST-SIZED (radius ~0.16m)!
+    const fistCrater = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.14, 16), dmgDarkMat);
+    fistCrater.rotation.x = Math.PI / 2;
+    fistCrater.position.set(0, 1.85, 0.40);
+    dmgHowitzerGroup.add(fistCrater);
+    // Yellow measurement ring highlighting fist-sized crater
+    const craterRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.21, 0.025, 8, 24),
+      new THREE.MeshBasicMaterial({ color: "#ffd60a" })
+    );
+    craterRing.position.set(0, 1.85, 0.46);
+    dmgHowitzerGroup.add(craterRing);
+    wallPivot.add(dmgHowitzerGroup);
+
+    // --- WEAPON PROPS (Modular Groups) ---
+    const oliveMat = new THREE.MeshStandardMaterial({ map: metalOliveTex, roughness: 0.55, metalness: 0.48 });
+    const gunDarkMat = new THREE.MeshStandardMaterial({ color: "#23282e", roughness: 0.42, metalness: 0.68 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: "#d4a644", roughness: 0.32, metalness: 0.82 });
+
+    // 1) AK Rifle
+    const akGroup = new THREE.Group();
+    const akBody = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.95), gunDarkMat);
+    const akStock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.35), woodMat);
+    akStock.position.set(0, -0.02, 0.55);
+    const akMag = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.28, 0.10), gunDarkMat);
+    akMag.position.set(0, -0.18, -0.05);
+    akMag.rotation.x = -0.25;
+    akGroup.add(akBody, akStock, akMag);
+    world.add(akGroup);
+
+    // 2) 12.7mm NSV Heavy Machine Gun on Tripod
+    const hmgGroup = new THREE.Group();
+    const hmgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.065, 1.65, 10), gunDarkMat);
+    hmgBarrel.rotation.x = Math.PI / 2;
+    hmgBarrel.position.set(0, 0.95, -0.35);
+    const hmgReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.24, 0.72), oliveMat);
+    hmgReceiver.position.set(0, 0.95, 0.32);
+    for (const [lx, lz, rx, rz] of [[-0.45, 0.45, -0.45, -0.35], [0.45, 0.45, -0.45, 0.35], [0, -0.55, 0.5, 0]]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 6), ironMat);
+      leg.position.set(lx, 0.46, lz);
+      leg.rotation.set(rx, 0, rz);
+      hmgGroup.add(leg);
+    }
+    hmgGroup.add(hmgBarrel, hmgReceiver);
+    hmgGroup.position.set(0.2, 0, 7.6);
+    world.add(hmgGroup);
+
+    // 3) RPG Launcher + Flying Rocket
+    const rpgGroup = new THREE.Group();
+    const rpgTube = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.35, 10), oliveMat);
+    rpgTube.rotation.x = Math.PI / 2;
+    const rpgWarhead = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 10), new THREE.MeshStandardMaterial({ color: "#3d4f38", roughness: 0.5 }));
+    rpgWarhead.rotation.x = -Math.PI / 2;
+    rpgWarhead.position.set(0, 0, -0.82);
+    rpgGroup.add(rpgTube, rpgWarhead);
+    world.add(rpgGroup);
+
+    const flyingRocket = new THREE.Group();
+    const frHead = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.45, 10), new THREE.MeshStandardMaterial({ color: "#d97706", emissive: "#b45309", emissiveIntensity: 0.5 }));
+    frHead.rotation.x = -Math.PI / 2;
+    const frFlame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.75, 10), new THREE.MeshBasicMaterial({ color: "#ff9e2c", transparent: true, opacity: 0.9 }));
+    frFlame.rotation.x = Math.PI / 2;
+    frFlame.position.set(0, 0, 0.52);
+    flyingRocket.add(frHead, frFlame);
+    world.add(flyingRocket);
+
+    // 4) MASSIVE 152mm HOWITZER ARTILLERY
+    const howitzerGroup = new THREE.Group();
+    howitzerGroup.position.set(0, 0, 8.2);
+    // Heavy wheels
+    for (const sx of [-1.05, 1.05]) {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.28, 18), gunDarkMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(sx, 0.68, 0);
+      wheel.castShadow = true;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.32, 12), oliveMat);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(sx, 0.68, 0);
+      howitzerGroup.add(wheel, hub);
+    }
+    // Axle & Armored Gun Shield
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 10), oliveMat);
+    axle.rotation.z = Math.PI / 2;
+    axle.position.set(0, 0.68, 0);
+    const shield = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.35, 0.12), oliveMat);
+    shield.position.set(0, 1.25, -0.35);
+    shield.rotation.x = -0.18;
+    shield.castShadow = true;
+    // Split trail legs
+    for (const sx of [-0.65, 0.65]) {
+      const trail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.20, 2.8), oliveMat);
+      trail.position.set(sx * 1.25, 0.36, 1.35);
+      trail.rotation.set(-0.22, sx > 0 ? 0.26 : -0.26, 0);
+      trail.castShadow = true;
+      howitzerGroup.add(trail);
+    }
+    // Elevating Barrel Pivot
+    const barrelPivot = new THREE.Group();
+    barrelPivot.position.set(0, 1.32, 0);
+    const breech = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.95), oliveMat);
+    breech.position.set(0, 0, 0.38);
+    breech.castShadow = true;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.20, 4.1, 14), oliveMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0, -2.0);
+    barrel.castShadow = true;
+    const muzzleBrake = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.36, 0.52), gunDarkMat);
+    muzzleBrake.position.set(0, 0, -4.1);
+    barrelPivot.add(breech, barrel, muzzleBrake);
+    howitzerGroup.add(axle, shield, barrelPivot);
+    world.add(howitzerGroup);
+
+    // 40kg 152mm Shell + Brass Casing (prop held/loaded by Commander)
+    const shell152 = new THREE.Group();
+    const shellBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.62, 12), new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.4, metalness: 0.65 }));
+    shellBody.rotation.x = Math.PI / 2;
+    const shellTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 12), brassMat);
+    shellTip.rotation.x = -Math.PI / 2;
+    shellTip.position.set(0, 0, -0.45);
+    const shellCasing = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.42, 12), brassMat);
+    shellCasing.rotation.x = Math.PI / 2;
+    shellCasing.position.set(0, 0, 0.52);
+    shell152.add(shellBody, shellTip, shellCasing);
+    world.add(shell152);
+
+    // --- EXPLOSION FIREBALL, SHOCKWAVE & DEBRIS CHUNKS ---
+    const explosionGroup = new THREE.Group();
+    const fireCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.1, 2),
+      new THREE.MeshBasicMaterial({ color: "#fff3b0", transparent: true, opacity: 0.95 })
+    );
+    const fireOuter = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.65, 2),
+      new THREE.MeshBasicMaterial({ color: "#ff5c1a", transparent: true, opacity: 0.78 })
+    );
+    const smokeCloud = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(2.3, 2),
+      new THREE.MeshStandardMaterial({ color: "#3d3f44", roughness: 1.0, transparent: true, opacity: 0.65 })
+    );
+    const shockRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.5, 0.12, 8, 28),
+      new THREE.MeshBasicMaterial({ color: "#ffe5b4", transparent: true, opacity: 0.75 })
+    );
+    explosionGroup.add(fireCore, fireOuter, smokeCloud, shockRing);
+    explosionGroup.visible = false;
+    world.add(explosionGroup);
+
+    // Flying Concrete Debris Chunks (deterministic orbits on impact)
+    const debrisList = [];
+    const debRand = seededRandom(707);
+    for (let i = 0; i < 18; i++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.10 + debRand() * 0.14, 0), concreteMat);
+      m.castShadow = true;
+      world.add(m);
+      debrisList.push({
+        mesh: m,
+        vx: (debRand() - 0.5) * 6.5,
+        vy: 2.2 + debRand() * 5.2,
+        vz: 1.5 + debRand() * 6.0,
+        rx: (debRand() - 0.5) * 9,
+        ry: (debRand() - 0.5) * 9
+      });
+    }
+
+    // Atmospheric Dust & Ember Particles (THREE.Points)
+    const pCount = 180;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    const pBase = new Float32Array(pCount * 3);
+    const pRand = seededRandom(808);
+    for (let i = 0; i < pCount; i++) {
+      const x = (pRand() - 0.5) * 18;
+      const y = 0.2 + pRand() * 6.5;
+      const z = -4 + pRand() * 16;
+      pPos[i * 3] = pBase[i * 3] = x;
+      pPos[i * 3 + 1] = pBase[i * 3 + 1] = y;
+      pPos[i * 3 + 2] = pBase[i * 3 + 2] = z;
+    }
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pTex = makePainterlyTexture(64, (ctx, s) => {
+      const g = ctx.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+      g.addColorStop(0, "rgba(255,240,210,0.95)");
+      g.addColorStop(1, "rgba(255,240,210,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, s, s);
+    });
+    const dustPoints = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({ map: pTex, size: 0.16, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    world.add(dustPoints);
+
+    // --- ACTORS ---
+    const commander = createStickmanActor("commander", 1.86);
+    const engineer = createStickmanActor("engineer", 1.82);
+    world.add(commander.root, engineer.root);
+
+    // =========================================================================
+    // 7. WEB AUDIO PROSEDURAL SFX + MP3 VOICEOVER ENGINE (Auto-Unlock on Click)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        this.sfxFired = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.31 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        this.sfxFired.clear();
+        for (const a of this.clips.values()) {
+          a.pause();
+          a.currentTime = 0;
+        }
+      }
+      playBoom(strength = 1.0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(115 * strength, now);
+        osc.frequency.exponentialRampToValueAtTime(28, now + 0.45 * strength);
+        gain.gain.setValueAtTime(0.32 * strength, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55 * strength);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.58 * strength);
+      }
+      playPop(freq = 540) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) {
+              a.currentTime = 0;
+              a.play().catch(() => {});
+            }
+          }
+        }
+        const sfxEvents = [
+          { id: "ak", t: 4.1, fn: () => this.playPop(320) },
+          { id: "hmg", t: 6.9, fn: () => this.playBoom(0.55) },
+          { id: "rpg1", t: 13.7, fn: () => this.playBoom(0.95) },
+          { id: "rpg2", t: 19.6, fn: () => this.playBoom(1.0) },
+          { id: "howitzer", t: 31.35, fn: () => this.playBoom(1.45) },
+          { id: "collapse", t: 35.6, fn: () => this.playBoom(1.1) }
+        ];
+        for (const ev of sfxEvents) {
+          if (t >= ev.t && t < ev.t + 0.2 && !this.sfxFired.has(ev.id)) {
+            this.sfxFired.add(ev.id);
+            ev.fn();
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 8. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function setExplosion(visible, pos, progress, scaleMult = 1.0) {
+      explosionGroup.visible = visible && progress > 0 && progress < 1;
+      if (!explosionGroup.visible) return;
+      explosionGroup.position.copy(pos);
+      const p = clamp(progress, 0, 1);
+      const boom = easeOutQuart(Math.min(1, p * 2.2));
+      const fade = 1 - easeInQuad(Math.max(0, (p - 0.3) / 0.7));
+      fireCore.scale.setScalar(boom * 1.15 * scaleMult);
+      fireCore.material.opacity = fade * 0.95;
+      fireOuter.scale.setScalar(boom * 1.65 * scaleMult);
+      fireOuter.material.opacity = fade * 0.72;
+      smokeCloud.scale.setScalar((0.5 + p * 2.1) * scaleMult);
+      smokeCloud.position.y = p * 1.8 * scaleMult;
+      smokeCloud.material.opacity = fade * 0.6;
+      shockRing.scale.setScalar((0.4 + boom * 3.4) * scaleMult);
+      shockRing.material.opacity = (1 - p) * 0.75;
+    }
+
+    function setDebris(active, origin, localT, spread = 1.0) {
+      for (const d of debrisList) {
+        if (!active || localT <= 0 || localT > 2.2) {
+          d.mesh.visible = false;
+          continue;
+        }
+        d.mesh.visible = true;
+        const x = origin.x + d.vx * localT * spread;
+        const y = Math.max(0.12, origin.y + d.vy * localT - 4.9 * localT * localT);
+        const z = origin.z + d.vz * localT * spread;
+        d.mesh.position.set(x, y, z);
+        d.mesh.rotation.set(d.rx * localT, d.ry * localT, 0);
+      }
+    }
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Reset dynamic defaults
+      blastLight.intensity = 0;
+      muzzleLight.intensity = 0;
+      cutawayLight.intensity = 0;
+      wallMain.material.opacity = 1;
+      wallMain.material.transparent = false;
+      fiberCore.visible = false;
+      plasmaJet.visible = false;
+      akGroup.visible = false;
+      hmgGroup.visible = false;
+      rpgGroup.visible = false;
+      flyingRocket.visible = false;
+      howitzerGroup.visible = false;
+      shell152.visible = false;
+      explosionGroup.visible = false;
+      setDebris(false, new THREE.Vector3(), 0);
+      engineer.root.visible = true;
+      commander.root.visible = true;
+
+      // Progressive damage visibility
+      dmgAK.visible = t >= 4.2;
+      dmgHMG.visible = t >= 7.0;
+      dmgRPGCorner.visible = t >= 13.85;
+      dmgRPGCenter.visible = t >= 19.7;
+      dmgHowitzerGroup.visible = t >= 31.8;
+      craterRing.visible = t >= 38.6;
+
+      // Wall collapse angle (stands upright until s12 at 34.23s, then slams flat!)
+      let wallFall = 0;
+      if (t >= 34.8) {
+        const fp = easeInQuad(invLerp(34.8, 36.15, t));
+        wallFall = fp * (-Math.PI * 0.5);
+      }
+      wallPivot.rotation.x = wallFall;
+      wallPivot.position.y = t >= 36.15 ? 0.42 : 0;
+
+      // Default atmospheric lighting
+      dirLight.color.set("#ffe2b8");
+      dirLight.intensity = 2.9;
+      hemiLight.color.set("#9ec5e8");
+      hemiLight.intensity = 0.72;
+      scene.fog.color.set("#384452");
+
+      let fov = 48;
+      let trauma = 0;
+
+      // =======================================================================
+      // SHOT-BY-SHOT CHOREOGRAPHY (14 Tight Shots synced to VOICEOVER_CUES)
+      // =======================================================================
+      if (t < 3.35) {
+        // SHOT 1 (0.00–3.35): HOOK — Hero 152mm Howitzer foreground + Giant C140 Wall background (Frame 0 Poster!)
+        const p = easeInOutCubic(invLerp(0, 3.35, t));
+        howitzerGroup.visible = true;
+        barrelPivot.rotation.x = 0.08;
+        shell152.visible = true;
+        shell152.position.set(0.75, 1.25 + Math.sin(t * 5) * 0.04, 8.7);
+        shell152.rotation.set(0, -0.35, 0);
+
+        commander.root.position.set(1.25, 0, 8.8);
+        commander.setState("smirk", "point");
+        engineer.root.position.set(-2.2, 0, 1.6);
+        engineer.setState("neutral", "idle");
+
+        camPos.set(lerp(2.4, 1.35, p), lerp(2.15, 2.35, p), lerp(12.2, 9.6, p));
+        camLook.set(0, 1.85, lerp(3.5, 0.2, p));
+        fov = lerp(52, 46, p);
+      } else if (t < 6.20) {
+        // SHOT 2 (3.35–6.20): TEST 1 — AK-47 fires at C140, bullets bounce off with tiny dents
+        const p = easeInOutCubic(invLerp(3.35, 6.20, t));
+        akGroup.visible = true;
+        commander.root.position.set(-1.35, 0, 5.2);
+        commander.setState(t > 4.6 ? "shock" : "angry", "aim");
+        akGroup.position.set(-0.9, 1.15, 4.75);
+        akGroup.rotation.set(0, -0.18, 0);
+
+        engineer.root.position.set(2.1, 0, 1.4);
+        engineer.setState("smirk", "idle");
+
+        if (t >= 3.9 && t <= 4.7) {
+          const burst = Math.sin(t * 48) > 0;
+          muzzleLight.position.set(-0.85, 1.2, 4.1);
+          muzzleLight.intensity = burst ? 190 : 0;
+          trauma = 0.12;
+        }
+        camPos.set(lerp(-2.5, 0.45, p), lerp(1.75, 2.05, p), lerp(7.2, 3.2, p));
+        camLook.set(lerp(-0.4, 0, p), 1.9, 0.4);
+        fov = lerp(48, 40, p);
+      } else if (t < 8.78) {
+        // SHOT 3 (6.20–8.78): TEST 2 — 12.7mm Heavy Machine Gun on tripod hammers the wall
+        const p = easeInOutCubic(invLerp(6.20, 8.78, t));
+        hmgGroup.visible = true;
+        commander.root.position.set(0.25, 0, 8.65);
+        commander.setState(t > 7.5 ? "deadpan" : "angry", "aim");
+        engineer.root.position.set(-2.25, 0, 1.3);
+        engineer.setState("smirk", "point");
+
+        if (t >= 6.75 && t <= 7.8) {
+          const burst = Math.sin(t * 42) > 0;
+          muzzleLight.position.set(0.2, 1.0, 6.1);
+          muzzleLight.intensity = burst ? 260 : 0;
+          blastLight.position.set(0.1, 1.6, 0.9);
+          blastLight.intensity = burst ? 140 : 0;
+          trauma = 0.22;
+        }
+        camPos.set(lerp(2.1, -1.1, p), lerp(1.65, 1.9, p), lerp(9.9, 4.0, p));
+        camLook.set(0, 1.55, lerp(5.5, 0.4, p));
+        fov = 46;
+      } else if (t < 12.06) {
+        // SHOT 4 (8.78–12.06): 3D CUTAWAY #1 — 0.5m Steel Fiber Matrix Revealed Inside C140!
+        const p = easeInOutCubic(invLerp(8.78, 12.06, t));
+        fiberCore.visible = true;
+        wallMain.material.transparent = true;
+        wallMain.material.opacity = lerp(0.95, 0.25, Math.min(1, p * 2.2));
+        cutawayLight.position.set(0, 2.2, 2.8);
+        cutawayLight.intensity = 55;
+        cutawayLight.color.set("#38bdf8");
+        dirLight.intensity = 2.1;
+
+        engineer.root.position.set(2.15, 0, 1.35);
+        engineer.setState("smirk", "point");
+        commander.root.position.set(-2.15, 0, 1.45);
+        commander.setState("shock", "idle");
+
+        camPos.set(lerp(-1.6, 1.35, p), 2.15, lerp(6.8, 5.75, p));
+        camLook.set(0, 1.85, 0.15);
+        fov = lerp(48, 44, p);
+      } else if (t < 15.33) {
+        // SHOT 5 (12.06–15.33): TEST 3 — RPG Rocket Fired at Top-Right Corner!
+        const p = easeInOutCubic(invLerp(12.06, 15.33, t));
+        rpgGroup.visible = true;
+        commander.root.position.set(-0.9, 0, 8.2);
+        commander.setState("angry", "aim");
+        rpgGroup.position.set(-0.52, 1.48, 7.85);
+        rpgGroup.rotation.set(0.18, -0.22, 0);
+        engineer.root.visible = false;
+
+        if (t >= 13.05 && t < 13.85) {
+          const rp = invLerp(13.05, 13.85, t);
+          flyingRocket.visible = true;
+          flyingRocket.position.set(lerp(-0.5, 1.55, rp), lerp(1.5, 3.38, rp), lerp(7.0, 0.45, rp));
+          blastLight.position.copy(flyingRocket.position);
+          blastLight.intensity = 180;
+        }
+        if (t >= 13.85) {
+          const ep = invLerp(13.85, 15.33, t);
+          setExplosion(true, new THREE.Vector3(1.55, 3.38, 0.55), ep, 1.15);
+          setDebris(true, new THREE.Vector3(1.55, 3.38, 0.55), t - 13.85, 0.7);
+          blastLight.position.set(1.55, 3.38, 1.2);
+          blastLight.intensity = (1 - ep) * 320;
+          trauma = (1 - ep) * 0.45;
+        }
+        camPos.set(lerp(-2.2, 2.2, p), lerp(1.9, 2.6, p), lerp(10.6, 5.2, p));
+        camLook.set(lerp(-0.4, 1.1, p), lerp(1.8, 3.0, p), lerp(5.5, 0.3, p));
+        fov = 48;
+      } else if (t < 18.15) {
+        // SHOT 6 (15.33–18.15): RESULT TEST 3 — Close-Up on Chipped Corner, Wall Still Unscathed
+        const p = easeInOutCubic(invLerp(15.33, 18.15, t));
+        commander.root.position.set(1.4, 0, 2.2);
+        commander.setState("deadpan", "point");
+        engineer.root.position.set(-1.6, 0, 2.0);
+        engineer.setState("smirk", "idle");
+
+        camPos.set(lerp(2.2, 0.6, p), lerp(3.1, 2.3, p), lerp(3.4, 5.1, p));
+        camLook.set(lerp(1.4, 0.2, p), lerp(3.2, 2.1, p), 0.3);
+        fov = lerp(40, 48, p);
+      } else if (t < 20.76) {
+        // SHOT 7 (18.15–20.76): TEST 4 — RPG Special Shaped-Charge Direct Hit Center!
+        const p = easeInOutCubic(invLerp(18.15, 20.76, t));
+        rpgGroup.visible = true;
+        commander.root.position.set(0.2, 0, 8.1);
+        commander.setState("angry", "aim");
+        rpgGroup.position.set(0.5, 1.48, 7.75);
+        rpgGroup.rotation.set(0.04, 0.06, 0);
+        engineer.root.visible = false;
+
+        if (t >= 18.95 && t < 19.65) {
+          const rp = invLerp(18.95, 19.65, t);
+          flyingRocket.visible = true;
+          flyingRocket.position.set(lerp(0.45, 0, rp), lerp(1.52, 1.85, rp), lerp(7.0, 0.45, rp));
+        }
+        if (t >= 19.65) {
+          const ep = invLerp(19.65, 20.76, t);
+          setExplosion(true, new THREE.Vector3(0, 1.85, 0.55), ep, 1.25);
+          blastLight.position.set(0, 1.85, 1.4);
+          blastLight.intensity = (1 - ep) * 340;
+          trauma = (1 - ep) * 0.5;
+        }
+        camPos.set(lerp(1.8, 0.3, p), 1.95, lerp(10.2, 4.8, p));
+        camLook.set(0, 1.85, 0.4);
+        fov = 46;
+      } else if (t < 23.75) {
+        // SHOT 8 (20.76–23.75): 3D CUTAWAY #2 — Hot Plasma Gas Pierces Rear Tiny Hole, Structure Still Solid!
+        const p = easeInOutCubic(invLerp(20.76, 23.75, t));
+        fiberCore.visible = true;
+        wallMain.material.transparent = true;
+        wallMain.material.opacity = 0.32;
+        plasmaJet.visible = true;
+        const jetPulse = 0.85 + Math.sin(t * 28) * 0.15;
+        plasmaJet.scale.set(jetPulse, 1, jetPulse);
+        blastLight.position.set(0, 1.85, -1.2);
+        blastLight.intensity = 260;
+        cutawayLight.intensity = 150;
+
+        engineer.root.position.set(-2.0, 0, -1.6);
+        engineer.setState("smirk", "point");
+        commander.root.position.set(2.05, 0, -1.4);
+        commander.setState("shock", "idle");
+
+        // Orbit around side-rear cutaway to reveal exit hole
+        const ang = lerp(0.85, 2.35, p);
+        camPos.set(Math.sin(ang) * 4.8, 2.15, Math.cos(ang) * 4.8);
+        camLook.set(0, 1.85, -0.2);
+        fov = 44;
+      } else if (t < 27.40) {
+        // SHOT 9 (23.75–27.40): CLIMAX BUILD-UP — 152mm Howitzer Artillery Rolled Out!
+        const p = easeInOutCubic(invLerp(23.75, 27.40, t));
+        howitzerGroup.visible = true;
+        barrelPivot.rotation.x = 0.34;
+        commander.root.position.set(1.55, 0, 8.6);
+        commander.setState("smirk", "point");
+        engineer.root.position.set(-1.65, 0, 8.4);
+        engineer.setState("panic", "idle");
+
+        // Warm dramatic crisis shift
+        dirLight.color.set("#ffcb8c");
+        dirLight.intensity = 3.2;
+
+        camPos.set(lerp(3.4, -2.5, p), lerp(1.55, 2.25, p), lerp(12.2, 11.4, p));
+        camLook.set(0, 1.45, 7.2);
+        fov = lerp(52, 46, p);
+      } else if (t < 30.62) {
+        // SHOT 10 (27.40–30.62): 40kg Shell Loaded & Barrel Cranked Horizontal (Parallel to Ground!)
+        const p = easeInOutCubic(invLerp(27.40, 30.62, t));
+        howitzerGroup.visible = true;
+        // Barrel lowers smoothly from elevated (+0.34 rad) to dead-level horizontal (0.0 rad)!
+        barrelPivot.rotation.x = lerp(0.34, 0.0, easeOutQuart(invLerp(28.5, 30.2, t)));
+
+        shell152.visible = t < 29.1;
+        const loadP = easeInOutCubic(invLerp(27.5, 29.0, t));
+        shell152.position.set(lerp(0.65, 0, loadP), lerp(1.2, 1.32, loadP), lerp(9.35, 8.45, loadP));
+
+        commander.root.position.set(0.95, 0, 9.1);
+        commander.setState("angry", "aim");
+        engineer.root.position.set(-1.75, 0, 9.2);
+        engineer.setState("panic", "crouch");
+
+        camPos.set(lerp(2.4, 1.85, p), lerp(1.75, 1.65, p), lerp(10.6, 5.8, p));
+        camLook.set(0, 1.42, lerp(8.1, 6.2, p));
+        fov = lerp(46, 40, p);
+      } else if (t < 34.12) {
+        // SHOT 11 (30.62–34.12): FIRE!! 152mm Massive Explosion & Shockwave!
+        const p = invLerp(30.62, 34.12, t);
+        howitzerGroup.visible = true;
+        const fireT = t - 31.3;
+        // Recoil kickback
+        const recoil = fireT > 0 ? Math.exp(-fireT * 5.5) * 0.72 : 0;
+        barrelPivot.position.z = recoil;
+        barrelPivot.rotation.x = 0;
+
+        commander.root.position.set(1.2, 0, 9.2);
+        commander.setState(fireT > 0 ? "shock" : "angry", "crouch");
+        engineer.root.position.set(-1.75, 0, 9.2);
+        engineer.setState("panic", "crouch");
+
+        if (fireT >= 0 && fireT < 0.45) {
+          muzzleLight.position.set(0, 1.35, 4.0);
+          muzzleLight.intensity = (1 - fireT / 0.45) * 420;
+        }
+        if (fireT >= 0.18) {
+          const ep = invLerp(0.18, 2.75, fireT);
+          setExplosion(true, new THREE.Vector3(0, 1.9, 0.7), ep, 2.35);
+          setDebris(true, new THREE.Vector3(0, 1.9, 0.7), fireT - 0.18, 1.35);
+          blastLight.position.set(0, 2.2, 2.0);
+          blastLight.intensity = Math.max(0, 1 - ep) * 480;
+          trauma = Math.max(0, 1 - ep * 1.15) * 0.85;
+          scene.fog.color.set("#634b3b");
+        }
+        camPos.set(lerp(2.6, 0.8, easeOutQuart(p)), lerp(2.1, 2.7, p), lerp(11.4, 8.6, p));
+        camLook.set(0, 1.95, lerp(4.0, 0.5, easeOutQuart(p)));
+        fov = lerp(48, 56, easeOutQuart(p));
+      } else if (t < 37.26) {
+        // SHOT 12 (34.12–37.26): 15 MINUTES LATER — Massive C140 Slab Finally Topples!
+        const p = easeInOutCubic(invLerp(34.12, 37.26, t));
+        commander.root.position.set(-2.6, 0, 3.4);
+        commander.setState("smirk", "celebrate");
+        engineer.root.position.set(2.6, 0, 3.4);
+        engineer.setState("shock", "idle");
+
+        if (t >= 35.95 && t <= 37.2) {
+          const dp = invLerp(35.95, 37.2, t);
+          setExplosion(true, new THREE.Vector3(0, 0.45, -1.6), dp, 1.65);
+          fireCore.material.opacity = 0;
+          fireOuter.material.opacity = 0;
+          smokeCloud.material.opacity = (1 - dp) * 0.72;
+          trauma = (1 - dp) * 0.45;
+        }
+        camPos.set(lerp(-2.2, 2.5, p), lerp(2.4, 3.2, p), lerp(7.6, 6.2, p));
+        camLook.set(0, lerp(1.7, 0.65, p), lerp(0, -1.2, p));
+        fov = 48;
+      } else if (t < 40.45) {
+        // SHOT 13 (37.26–40.45): TWIST — Inspecting the Fallen Slab
+        const p = easeInOutCubic(invLerp(37.26, 40.45, t));
+        commander.root.position.set(0.85, 0.84, -1.85);
+        commander.setState("shock", "crouch");
+        engineer.root.position.set(-1.35, 0.84, -2.0);
+        engineer.setState("smirk", "point");
+
+        camPos.set(lerp(2.4, 0.9, p), lerp(3.4, 2.55, p), lerp(1.8, -0.1, p));
+        camLook.set(0, 0.95, -1.85);
+        fov = lerp(46, 40, p);
+      } else {
+        // SHOT 14 (40.45–43.44): PAYOFF — Close-Up on Fist-Sized Crater + Deadpan Commander Scale Comparison!
+        const p = easeOutBack(invLerp(40.45, 42.3, t));
+        commander.root.position.set(0.92, 0.84, -1.85);
+        commander.setState("deadpan", "crouch");
+        engineer.root.position.set(-1.15, 0.84, -2.05);
+        engineer.setState("smirk", "point");
+
+        // Subtle warm highlight on the fist-sized crater without blowing out concrete
+        craterRing.scale.setScalar(1 + Math.sin(t * 10) * 0.08);
+        cutawayLight.position.set(0, 2.2, -1.5);
+        cutawayLight.color.set("#ffd60a");
+        cutawayLight.intensity = 14;
+
+        camPos.set(lerp(1.75, 1.15, p), lerp(3.25, 2.65, p), lerp(1.35, 0.65, p));
+        camLook.set(0.18, 1.25, -1.85);
+        fov = lerp(44, 40, p);
+      }
+
+      // Handheld micro-bobbing + impact trauma shake
+      const bobX = Math.sin(t * 1.7) * 0.03 + Math.sin(t * 37) * trauma * 0.16;
+      const bobY = Math.cos(t * 2.3) * 0.025 + Math.cos(t * 43) * trauma * 0.16;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.4, camLook.y + bobY * 0.4, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      // Update stickman stepped 14 FPS animation & cylindrical billboarding
+      const hopC = t >= 34.12 && t < 37.26 ? Math.abs(Math.sin(t * 8)) * 0.24 : 0;
+      commander.updateVisual(t, camera.position, 1, 0, hopC);
+      engineer.updateVisual(t + 0.3, camera.position, 1, 0, 0);
+
+      // Update atmospheric dust drift deterministically
+      const posAttr = pGeo.attributes.position;
+      for (let i = 0; i < pCount; i++) {
+        posAttr.array[i * 3] = pBase[i * 3] + Math.sin(t * 0.6 + i) * 0.35;
+        posAttr.array[i * 3 + 1] = ((pBase[i * 3 + 1] + t * 0.18) % 6.5) + 0.2;
+      }
+      posAttr.needsUpdate = true;
+
+      // Update dynamic subtitle synced to timeline
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) {
+          activeSub = s.html;
+          break;
+        }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) {
+          void subEl.offsetWidth;
+          subEl.classList.add("pop");
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    // Frame 0 immediate poster render
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>

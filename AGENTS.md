@@ -13,6 +13,7 @@ Setiap kali pengguna memberikan **IDE CERITA** (teks premis, naskah, atau video 
 
 Projek ini memiliki skill khusus di `.agents/skills/`. Aktifkan skill yang relevan sebelum menulis kode:
 - **`shot-director`**: Gunakan saat merancang storyboard, *blocking*, *beat* waktu, dan spesifikasi gerakan kamera (*start frame → end frame*, kecepatan, *holds*, serta aturan safe-zone vertikal 9:16).
+- **`tight-dialogue-pacing`**: Gunakan saat menulis naskah dialog/narasi, menghasilkan audio `edge-tts`, memangkas jeda hening (*silence trimming*), dan menyusun `VOICEOVER_CUES` secara *audio-first* agar perbincangan padat dan bebas *gap kosong*.
 - **`threejs-fundamentals`, `threejs-lighting`, `threejs-materials`, `threejs-textures`, `threejs-animation`, `threejs-postprocessing`, `threejs-shaders`, `threejs-performance`**: Gunakan sebagai acuan API **Three.js `r186`** agar bebas dari API usang/deprecated.
 - **`rea-video` / `watch`**: Gunakan jika pengguna memberikan file video atau URL referensi untuk membedah struktur *hook*, ritme *cut*, dan *story beat* sebelum mereplikasinya ke dunia 2.5D.
 - **`webapp-testing`**: Gunakan setelah `index.html` selesai dibuat untuk memverifikasi render di browser headless (bebas `console.error`, kanvas tidak gelap/kosong, dan scrubbing timeline berjalan mulus).
@@ -139,9 +140,9 @@ Patuhi standar modern **Three.js `r186`** berikut tanpa pengecualian:
     - *Dramatic Crane / Pull-Back Reveal*: menjauh untuk menyingkap skala penuh **3D Cutaway**.
     - *Close-Up Reaction*: FOV menyempit (`38°–42°`) fokus ke ekspresi panik/menyeringai stickman.
   - Tambahkan *procedural handheld micro-bobbing* halus berbasis gelombang sinus multi-frekuensi (`sin(t * 1.7)`, `cos(t * 2.3)`) agar kamera terasa hidup, serta fungsi *camera trauma / impact shake* teredam saat alarm, benturan, atau plot twist terjadi.
-- **Kontrol Player & Audio Prosedural Ringan:**
-  - Sediakan HUD player minimalis yang tidak mengganggu area cerita: tombol **Play/Pause**, **Replay**, **Mute/Unmute SFX**, indikator waktu & nama babak/adegan (`00:24 / 00:58 • KLIMAKS`), serta **Scrubbing Bar** interaktif.
-  - Sertakan synthesizer **Web Audio API** prosedural ringan (tanpa file audio eksternal): suara *step/pop* halus, *whoosh* saat transisi cepat, *alarm pulse* saat krisis, dan *reveal chime/bass drop* saat plot twist—aktif otomatis saat pengguna menekan tombol interaksi (aman terhadap *browser autoplay policy*).
+- **Tanpa Menu HUD Play/Pause/Sound (Wajib Bersih):**
+  - **JANGAN men-generate menu kontrol player** di dalam `index.html` (tidak ada tombol Play/Pause, Replay, Mute/Unmute, Voice/Sound selector, audio-unlock overlay, maupun scrubbing bar).
+  - Tampilan viewport 9:16 hanya berisi kanvas 3D dan subtitle narasi dinamis (`#subtitle-zone`), langsung berjalan (*auto-play & loop*) saat dibuka. Audio voiceover/SFX prosedural (**Web Audio API** + MP3 `VOICEOVER_CUES`) tetap aktif otomatis saat ada interaksi pengguna di kanvas (klik/sentuh di mana saja) dan penuh saat dirender lewat `export_mp4.py`, sementara kontrol deterministik tetap diekspos di `window.__director = { seek, pause, play, getDuration }`.
 
 ---
 

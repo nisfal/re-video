@@ -12,6 +12,7 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Anak Ini Dianggap Bodoh Tiap Minggu... (Plot Twist Barber Shop) | [`tisu-kembalian-barbershop/`](./tisu-kembalian-barbershop/) | Buka `http://127.0.0.1:8123/tisu-kembalian-barbershop/` |
 | Benarkah Soda & Mentos Bikin Perut Meledak? (Eksperimen Sains) | [`soda-mentos-perut-meledak/`](./soda-mentos-perut-meledak/) | Buka `http://127.0.0.1:8123/soda-mentos-perut-meledak/` |
 | Cara Mengecat Tembok yang Benar (Tes Lakban!) | [`cara-ngecat-tembok-benar/`](./cara-ngecat-tembok-benar/) | Buka `http://127.0.0.1:8123/cara-ngecat-tembok-benar/` |
+| Seberapa Kuat Beton C140 Dihantam Meriam 152mm? | [`beton-c140-vs-meriam/`](./beton-c140-vs-meriam/) | Buka `http://127.0.0.1:8123/beton-c140-vs-meriam/` |
 
 ## Menjalankan Secara Lokal
 
