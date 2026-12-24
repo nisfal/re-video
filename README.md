@@ -16,6 +16,13 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Teknisi AC Sulap Lahan 15×15m Jadi 16 Kolam Nila RAS (Sukma Farm) | [`sukma-farm-ras-magelang/`](./sukma-farm-ras-magelang/) | Buka `http://127.0.0.1:8123/sukma-farm-ras-magelang/` |
 | Apakah Peluru dari Gigi Bisa Menghilangkan Jejak Forensik? | [`peluru-dari-gigi-forensik/`](./peluru-dari-gigi-forensik/) | Buka `http://127.0.0.1:8123/peluru-dari-gigi-forensik/` |
 | Modus Penipuan Segitiga COD Emas (Dilarang Ngobrol!) | [`modus-penipuan-segitiga-emas/`](./modus-penipuan-segitiga-emas/) | Buka `http://127.0.0.1:8123/modus-penipuan-segitiga-emas/` |
+| Apa Itu Malam Natal? (Kenapa Dimulai 24 Desember Malam?) | [`apa-itu-malam-natal/`](./apa-itu-malam-natal/) | Buka `http://127.0.0.1:8123/apa-itu-malam-natal/` |
+| Istilah Malam Natal Dunia: Vigili, Christmas Eve, Heilige Nacht & Nochebuena | [`istilah-malam-natal-dunia/`](./istilah-malam-natal-dunia/) | Buka `http://127.0.0.1:8123/istilah-malam-natal-dunia/` |
+| Kenapa Sinterklas Bajunya Merah, Padahal Dulunya Hijau? | [`sinterklas-baju-merah-vs-hijau/`](./sinterklas-baju-merah-vs-hijau/) | Buka `http://127.0.0.1:8123/sinterklas-baju-merah-vs-hijau/` |
+| Kenapa Hari Natal Jatuh Tanggal 25 Desember? | [`kenapa-natal-25-desember/`](./kenapa-natal-25-desember/) | Buka `http://127.0.0.1:8123/kenapa-natal-25-desember/` |
+| Kenapa Ada Pohon Cemara di Dalam Rumah Saat Natal? | [`kenapa-pohon-cemara-natal/`](./kenapa-pohon-cemara-natal/) | Buka `http://127.0.0.1:8123/kenapa-pohon-cemara-natal/` |
+| Hitungan Fisika: Seberapa Cepat Kereta Sinterklas (Mach 3.000)? | [`fisika-kereta-sinterklas/`](./fisika-kereta-sinterklas/) | Buka `http://127.0.0.1:8123/fisika-kereta-sinterklas/` |
+| Tradisi Natal Paling Unik di Dunia (KFC Jepang, Venezuela, Islandia) | [`tradisi-natal-unik-dunia/`](./tradisi-natal-unik-dunia/) | Buka `http://127.0.0.1:8123/tradisi-natal-unik-dunia/` |
 
 ## Menjalankan Secara Lokal
 

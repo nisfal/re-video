@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Apa Itu Malam Natal? (24 Desember Malam) — 2.5D Hybrid Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1d233a 0%, #070912 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #101526;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 56%, rgba(4, 6, 14, 0.52) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.8);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (42.25s Retention-First · Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 42.25;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.06,  end: 3.86 },
+      { id: "s2",  t: 3.96,  end: 7.51 },
+      { id: "s3",  t: 7.61,  end: 11.07 },
+      { id: "s4",  t: 11.17, end: 14.16 },
+      { id: "s5",  t: 14.26, end: 17.19 },
+      { id: "s6",  t: 17.29, end: 20.94 },
+      { id: "s7",  t: 21.04, end: 24.80 },
+      { id: "s8",  t: 25.02, end: 28.18 },
+      { id: "s9",  t: 28.28, end: 31.40 },
+      { id: "s10", t: 31.50, end: 34.78 },
+      { id: "s11", t: 34.88, end: 37.91 },
+      { id: "s12", t: 38.13, end: 41.80 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.06..3.86) — Hook
+      { t0: 0.00,  t1: 1.95,  html: 'KENAPA NATAL DIMULAI' },
+      { t0: 1.95,  t1: 3.91,  html: '<span class="hl">MALAM 24 DESEMBER?!</span>' },
+      // s2 (3.96..7.51)
+      { t0: 3.91,  t1: 5.75,  html: 'ITULAH <span class="hl">MALAM NATAL,</span>' },
+      { t0: 5.75,  t1: 7.56,  html: 'PEMBUKA <span class="hl-green">HARI NATAL!</span>' },
+      // s3 (7.61..11.07)
+      { t0: 7.56,  t1: 9.35,  html: 'KELUARGA BERKUMPUL,' },
+      { t0: 9.35,  t1: 11.12, html: '<span class="hl">LILIN</span> &amp; POHON NATAL!' },
+      // s4 (11.17..14.16)
+      { t0: 11.12, t1: 12.65, html: 'TAPI KENAPA DIMULAI' },
+      { t0: 12.65, t1: 14.21, html: 'SAAT <span class="hl-cyan">MATAHARI TERBENAM?</span>' },
+      // s5 (14.26..17.19)
+      { t0: 14.21, t1: 15.70, html: 'RAHASIANYA DI' },
+      { t0: 15.70, t1: 17.24, html: '<span class="hl">KALENDER KUNO!</span>' },
+      // s6 (17.29..20.94)
+      { t0: 17.24, t1: 19.10, html: 'HARI BARU DIMULAI' },
+      { t0: 19.10, t1: 20.99, html: 'SAAT <span class="hl">SENJA,</span> BUKAN 00:00!' },
+      // s7 (21.04..24.80) [BEAT]
+      { t0: 20.99, t1: 22.90, html: 'SENJA <span class="hl">24 DESEMBER</span> TIBA,' },
+      { t0: 22.90, t1: 24.91, html: '<span class="hl-green">HARI NATAL</span> SUDAH DIMULAI!' },
+      // s8 (25.02..28.18)
+      { t0: 24.91, t1: 26.60, html: 'MENGINGATKAN KISAH' },
+      { t0: 26.60, t1: 28.23, html: 'KELAHIRAN DI <span class="hl">MALAM HARI!</span>' },
+      // s9 (28.28..31.40)
+      { t0: 28.23, t1: 29.85, html: '<span class="hl-cyan">MISA MALAM NATAL</span>' },
+      { t0: 29.85, t1: 31.45, html: '&amp; LILIN MENYALA <span class="hl">SERENTAK!</span>' },
+      // s10 (31.50..34.78)
+      { t0: 31.45, t1: 33.15, html: 'MAKAN MALAM KELUARGA' },
+      { t0: 33.15, t1: 34.83, html: '&amp; <span class="hl-red">TUKAR KADO!</span>' },
+      // s11 (34.88..37.91) [BEAT]
+      { t0: 34.83, t1: 36.40, html: 'SIMBOL <span class="hl-green">DAMAI</span>' },
+      { t0: 36.40, t1: 38.02, html: '&amp; <span class="hl">KASIH HANGAT!</span>' },
+      // s12 (38.13..41.80) — Payoff
+      { t0: 38.02, t1: 39.95, html: 'BERSYUKUR &amp; BERKUMPUL' },
+      { t0: 39.95, t1: 42.25, html: 'BERSAMA <span class="hl">ORANG TERSAYANG!</span>' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutQuart = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#141c33");
+    scene.fog = new THREE.FogExp2("#141c33", 0.015);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    const dirLight = new THREE.DirectionalLight("#ffd9a0", 2.4);
+    dirLight.position.set(8, 14, 10);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 12;
+    dirLight.shadow.camera.bottom = -12;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#2c1e16", 0.68);
+    scene.add(hemiLight);
+
+    const warmGlow = new THREE.PointLight("#ffae42", 220, 22, 2);
+    warmGlow.position.set(0, 3.2, 1.5);
+    scene.add(warmGlow);
+
+    const starLight = new THREE.PointLight("#ffe680", 0, 26, 2);
+    starLight.position.set(-24, 5.2, -1.5);
+    scene.add(starLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makeTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) {
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(rx, ry);
+      }
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const woodFloorTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(161);
+      ctx.fillStyle = "#5c3c24";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#6e492d" : "#4a2f1c";
+        ctx.globalAlpha = 0.35;
+        ctx.fillRect(0, rand() * h, w, 4 + rand() * 14);
+      }
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = "#2e1b0e";
+      ctx.lineWidth = 4;
+      for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+    }, 4, 4);
+
+    const cozyWallTex = makeTex(512, 512, (ctx, w, h) => {
+      const rand = seededRandom(272);
+      ctx.fillStyle = "#2a2338";
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 500; i++) {
+        ctx.fillStyle = rand() > 0.5 ? "#352c47" : "#211b2c";
+        ctx.globalAlpha = 0.3;
+        ctx.fillRect(rand() * w, rand() * h, 24 + rand() * 48, 12 + rand() * 20);
+      }
+      ctx.globalAlpha = 1;
+    }, 3, 2);
+
+    const cal24Tex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fffbeb";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#dc2626";
+      ctx.fillRect(0, 0, w, 68);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 32px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DESEMBER", w / 2, 46);
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "900 108px 'Arial Black', sans-serif";
+      ctx.fillText("24", w / 2, 174);
+      ctx.fillStyle = "#b45309";
+      ctx.font = "800 24px sans-serif";
+      ctx.fillText("MALAM NATAL", w / 2, 228);
+    });
+
+    const cal25Tex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fef9c3";
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(0, 0, w, 68);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 32px 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("DESEMBER", w / 2, 46);
+      ctx.fillStyle = "#14532d";
+      ctx.font = "900 108px 'Arial Black', sans-serif";
+      ctx.fillText("25", w / 2, 174);
+      ctx.fillStyle = "#b45309";
+      ctx.font = "900 24px sans-serif";
+      ctx.fillText("HARI NATAL!", w / 2, 228);
+    });
+
+    const ruleBannerTex = makeTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.92)";
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a";
+      ctx.lineWidth = 7;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "800 26px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MODERN: 00:00 TENGAH MALAM", w / 2, 54);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 34px 'Arial Black', sans-serif";
+      ctx.fillText("KUNO: SENJA 18:00!", w / 2, 122);
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(role, expr = "neutral", pose = "idle") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256, headY = 178, bodyTop = 272, bodyBot = 512;
+
+      // Legs
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 42, 620, cx - 38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 42, 620, cx + 38, 734); ctx.stroke();
+
+      // Arms
+      ctx.lineWidth = 20;
+      if (pose === "candle") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 365, cx + 135, 395); ctx.stroke();
+        // Glowing candle in hand
+        ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#111318"; ctx.lineWidth = 6;
+        ctx.fillRect(cx + 124, 330, 26, 75); ctx.strokeRect(cx + 124, 330, 26, 75);
+        ctx.fillStyle = "#ffd60a";
+        ctx.beginPath(); ctx.ellipse(cx + 137, 305, 14, 24, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (pose === "point") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 102, 415, cx - 86, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 130, 310, cx + 195, 285); ctx.stroke();
+      } else if (pose === "warm") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 125, 275, cx - 138, 195); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 125, 275, cx + 138, 195); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 106, 415, cx + 86, 492); ctx.stroke();
+      }
+
+      // Cozy Winter Sweater Capsule
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "guide" ? "#dc2626" : "#1d4ed8";
+      ctx.fill();
+      // Scarf around neck
+      ctx.fillStyle = role === "guide" ? "#16a34a" : "#facc15";
+      ctx.beginPath(); ctx.roundRect(cx - 66, bodyTop - 6, 132, 36, 14); ctx.fill();
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58); ctx.stroke();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(cx, headY, 90, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      // Winter Beanie
+      if (role === "guide") {
+        ctx.fillStyle = "#dc2626";
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 12;
+        ctx.beginPath(); ctx.arc(cx, headY - 26, 90, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath(); ctx.roundRect(cx - 96, headY - 40, 192, 26, 12); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, headY - 122, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Face Expressions
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 30, exR = cx + 30, ey = headY - 4;
+
+      if (expr === "warm" || expr === "smirk") {
+        ctx.beginPath(); ctx.arc(exL, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 28, headY + 30); ctx.quadraticCurveTo(cx, headY + 60, cx + 28, headY + 30); ctx.stroke();
+      } else if (expr === "curious") {
+        ctx.beginPath(); ctx.arc(exL, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(exR - 16, ey - 24); ctx.quadraticCurveTo(exR, ey - 38, exR + 18, ey - 22); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, headY + 38, 12, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 46, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createActor(role, height = 1.85) {
+      const states = {};
+      for (const e of ["neutral", "warm", "curious"]) {
+        for (const p of ["idle", "point", "candle", "warm"]) {
+          states[`${e}_${p}`] = createStickmanTexture(role, e, p);
+        }
+      }
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0);
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5 });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+      let cur = "neutral_idle";
+      return {
+        root,
+        setState(e, p = "idle") {
+          const k = `${e}_${p}`;
+          if (k !== cur && states[k]) {
+            cur = k; mat.map = states[k]; depthMat.map = states[k];
+            mat.needsUpdate = true; depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const s = 1 + Math.sin(st * 4.2) * 0.014;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. WORLD STAGES: COZY LIVING ROOM, 3D SUNSET CALENDAR, CHAPEL CANDLES
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // --- STAGE 1: COZY CHRISTMAS EVE ROOM (x = 0) ---
+    const roomStage = new THREE.Group();
+    world.add(roomStage);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshStandardMaterial({ map: woodFloorTex, roughness: 0.82 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    roomStage.add(floor);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 7, 0.4), new THREE.MeshStandardMaterial({ map: cozyWallTex, roughness: 0.9 }));
+    backWall.position.set(0, 3.5, -4.2);
+    roomStage.add(backWall);
+
+    // Stylized 3D Christmas Tree + Ornaments + Glowing Star
+    const treeGroup = new THREE.Group();
+    treeGroup.position.set(0, 0, -1.5);
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.7, 10), new THREE.MeshStandardMaterial({ color: "#5c3a21", roughness: 0.9 }));
+    trunk.position.y = 0.35;
+    const pineMat = new THREE.MeshStandardMaterial({ color: "#15803d", roughness: 0.82 });
+    const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.35, 1.5, 10), pineMat); c1.position.y = 1.3; c1.castShadow = true;
+    const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.3, 10), pineMat); c2.position.y = 2.2; c2.castShadow = true;
+    const c3 = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.1, 10), pineMat); c3.position.y = 3.0; c3.castShadow = true;
+    const starTop = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: "#ffd60a" }));
+    starTop.position.y = 3.65;
+    treeGroup.add(trunk, c1, c2, c3, starTop);
+
+    // Glowing ornaments
+    const ornColors = ["#ef4444", "#ffd60a", "#38bdf8", "#f472b6"];
+    for (let i = 0; i < 16; i++) {
+      const tier = i % 3;
+      const a = i * 1.45;
+      const rad = [1.05, 0.78, 0.48][tier];
+      const oy = [1.05, 1.95, 2.75][tier];
+      const ball = new THREE.Mesh(
+        new THREE.SphereGeometry(0.095, 10, 10),
+        new THREE.MeshStandardMaterial({ color: ornColors[i % 4], emissive: ornColors[i % 4], emissiveIntensity: 0.5, roughness: 0.25 })
+      );
+      ball.position.set(Math.cos(a) * rad, oy, Math.sin(a) * rad);
+      treeGroup.add(ball);
+    }
+    roomStage.add(treeGroup);
+
+    // Wrapped Gift Boxes around the Tree
+    const giftSpecs = [
+      { pos: [-1.15, 0.26, -0.45], size: [0.55, 0.52, 0.55], col: "#dc2626" },
+      { pos: [ 1.10, 0.22, -0.55], size: [0.62, 0.44, 0.48], col: "#2563eb" },
+      { pos: [-0.45, 0.20, -0.15], size: [0.44, 0.40, 0.44], col: "#eab308" }
+    ];
+    for (const g of giftSpecs) {
+      const box = new THREE.Mesh(new THREE.BoxGeometry(...g.size), new THREE.MeshStandardMaterial({ color: g.col, roughness: 0.6 }));
+      box.position.set(...g.pos);
+      box.castShadow = true;
+      roomStage.add(box);
+    }
+
+    // Hero Floating Calendar "24 DESEMBER" (Hook Frame 0!)
+    const cal24Board = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.08), new THREE.MeshBasicMaterial({ map: cal24Tex }));
+    cal24Board.position.set(0, 2.55, 0.85);
+    roomStage.add(cal24Board);
+
+    // --- STAGE 2: 3D SUNSET & ANCIENT CALENDAR CUTAWAY (x = 24, s5–s7) ---
+    const sunStage = new THREE.Group();
+    sunStage.position.set(24, 0, 0);
+    world.add(sunStage);
+
+    const horizonGround = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.92 }));
+    horizonGround.rotation.x = -Math.PI / 2;
+    sunStage.add(horizonGround);
+
+    // Setting Golden Sun & Rising Crescent Moon
+    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 20), new THREE.MeshBasicMaterial({ color: "#fb923c" }));
+    const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), new THREE.MeshBasicMaterial({ color: "#fef08a" }));
+    sunStage.add(sunMesh, moonMesh);
+
+    // Flipping Calendar Block: 24 DES (front) -> 25 DES (back)!
+    const flipCal = new THREE.Group();
+    flipCal.position.set(0, 1.55, 0.2);
+    const f24 = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: cal24Tex }));
+    f24.position.z = 0.05;
+    const f25 = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: cal25Tex }));
+    f25.rotation.y = Math.PI;
+    f25.position.z = -0.05;
+    flipCal.add(f24, f25);
+    sunStage.add(flipCal);
+
+    const ruleBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.74), new THREE.MeshBasicMaterial({ map: ruleBannerTex }));
+    ruleBanner.position.set(0, 2.95, -0.2);
+    sunStage.add(ruleBanner);
+
+    // --- STAGE 3: CHAPEL & STAR OF BETHLEHEM + CANDLES (x = -24, s8–s9) ---
+    const chapelStage = new THREE.Group();
+    chapelStage.position.set(-24, 0, 0);
+    world.add(chapelStage);
+
+    const chapelGround = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: "#1e2538", roughness: 0.92 }));
+    chapelGround.rotation.x = -Math.PI / 2;
+    chapelStage.add(chapelGround);
+
+    // Stylized Chapel Silhouette with Glowing Arch Window
+    const chapelBody = new THREE.Mesh(new THREE.BoxGeometry(3.2, 2.6, 2.2), new THREE.MeshStandardMaterial({ color: "#3b3545", roughness: 0.85 }));
+    chapelBody.position.set(0, 1.3, -2.5);
+    const chapelRoof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.8, 4), new THREE.MeshStandardMaterial({ color: "#7f1d1d", roughness: 0.85 }));
+    chapelRoof.rotation.y = Math.PI / 4;
+    chapelRoof.position.set(0, 3.5, -2.5);
+    const stainedWin = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.5), new THREE.MeshBasicMaterial({ color: "#fde68a" }));
+    stainedWin.position.set(0, 1.45, -1.38);
+    chapelStage.add(chapelBody, chapelRoof, stainedWin);
+
+    // Star of Bethlehem + Volumetric Light Beam
+    const bethStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshBasicMaterial({ color: "#fffbeb" }));
+    bethStar.position.set(0, 5.1, -2.2);
+    const rayTex = makeTex(256, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,245,190,0.38)");
+      g.addColorStop(0.7, "rgba(255,245,190,0.10)");
+      g.addColorStop(1, "rgba(255,245,190,0.0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const starRay = new THREE.Mesh(
+      new THREE.ConeGeometry(2.4, 5.5, 16, 1, true),
+      new THREE.MeshBasicMaterial({ map: rayTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+    );
+    starRay.position.set(0, 2.5, -2.2);
+    chapelStage.add(bethStar, starRay);
+
+    // Row of Glowing Christmas Eve Candles
+    const candleFlames = [];
+    for (let i = -2; i <= 2; i++) {
+      const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.65, 12), new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.5 }));
+      wax.position.set(i * 0.55, 0.32, 0.4);
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), new THREE.MeshBasicMaterial({ color: "#ffd60a" }));
+      flame.scale.set(0.8, 1.5, 0.8);
+      flame.position.set(i * 0.55, 0.78, 0.4);
+      chapelStage.add(wax, flame);
+      candleFlames.push(flame);
+    }
+
+    // Gentle Snow / Golden Light Particles across all stages
+    const pCount = 220;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    const pBase = new Float32Array(pCount * 3);
+    const pRand = seededRandom(888);
+    for (let i = 0; i < pCount; i++) {
+      const stageOffset = (i % 3 === 0) ? 0 : (i % 3 === 1 ? 24 : -24);
+      pPos[i * 3] = pBase[i * 3] = stageOffset + (pRand() - 0.5) * 10;
+      pPos[i * 3 + 1] = pBase[i * 3 + 1] = 0.2 + pRand() * 6.5;
+      pPos[i * 3 + 2] = pBase[i * 3 + 2] = (pRand() - 0.5) * 10;
+    }
+    pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
+    const pTex = makeTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2);
+      g.addColorStop(0, "rgba(255,248,225,0.95)");
+      g.addColorStop(1, "rgba(255,248,225,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    });
+    const snowParticles = new THREE.Points(
+      pGeo,
+      new THREE.PointsMaterial({ map: pTex, size: 0.14, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    world.add(snowParticles);
+
+    // --- ACTORS ---
+    const guide = createActor("guide", 1.86);
+    const curious = createActor("curious", 1.78);
+    world.add(guide.root, curious.root);
+
+    // =========================================================================
+    // 7. WEB AUDIO + MP3 VOICEOVER ENGINE (Auto-Unlock on Click, Zero HUD)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.27 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 8. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Gentle candle & star shimmer
+      starTop.rotation.y = t * 1.4;
+      bethStar.rotation.y = t * 1.2;
+      for (let i = 0; i < candleFlames.length; i++) {
+        candleFlames[i].scale.y = 1.4 + Math.sin(t * 14 + i) * 0.22;
+      }
+
+      cal24Board.visible = false;
+      warmGlow.intensity = 220;
+      starLight.intensity = 0;
+      let fov = 48;
+
+      if (t < 3.91) {
+        // S1 (0.00–3.91): HOOK — Glowing Calendar "24 DESEMBER" + Christmas Tree + Curious Question!
+        const p = easeInOutCubic(invLerp(0, 3.91, t));
+        cal24Board.visible = true;
+        cal24Board.position.y = 2.45 + Math.sin(t * 3.5) * 0.06;
+        guide.root.position.set(-1.25, 0, 0.7);
+        guide.setState("warm", "point");
+        curious.root.position.set(1.25, 0, 0.75);
+        curious.setState("curious", "idle");
+
+        camPos.set(lerp(0.6, -0.3, p), lerp(2.15, 2.25, p), lerp(5.8, 4.9, p));
+        camLook.set(0, 1.9, -0.3);
+        fov = lerp(52, 46, p);
+      } else if (t < 14.21) {
+        // S2–S4 (3.91–14.21): Cozy Christmas Eve Gathering, Candles & Tree + "Why at Sunset?"
+        const p = easeInOutCubic(invLerp(3.91, 14.21, t));
+        cal24Board.visible = t < 7.56;
+        guide.root.position.set(-1.35, 0, 0.55);
+        guide.setState("warm", "candle");
+        curious.root.position.set(1.35, 0, 0.6);
+        curious.setState(t > 11.12 ? "curious" : "warm", t > 11.12 ? "point" : "candle");
+
+        camPos.set(lerp(-1.5, 1.4, p), lerp(2.1, 2.35, p), lerp(5.4, 4.8, p));
+        camLook.set(0, 1.75, -0.8);
+        fov = 48;
+      } else if (t < 24.91) {
+        // S5–S7 (14.21–24.91): 3D CUTAWAY [BEAT] — Sun Sets at 18:00 -> Calendar Flips 24 DES to 25 DES!
+        const p = easeInOutCubic(invLerp(14.21, 24.91, t));
+        const sunDrop = easeInOutCubic(invLerp(17.24, 21.8, t));
+        sunMesh.position.set(lerp(-1.8, -0.3, sunDrop), lerp(2.8, -0.55, sunDrop), -2.5);
+        moonMesh.position.set(lerp(1.6, 1.15, sunDrop), lerp(-0.5, 2.55, sunDrop), -2.5);
+        flipCal.rotation.y = easeInOutCubic(invLerp(21.0, 22.8, t)) * Math.PI;
+        warmGlow.position.set(24, 3.0, 2.0);
+        warmGlow.intensity = lerp(240, 110, sunDrop);
+
+        guide.root.position.set(22.4, 0, 1.0);
+        guide.setState("warm", "point");
+        curious.root.position.set(25.6, 0, 1.0);
+        curious.setState(t > 21.5 ? "warm" : "curious", "idle");
+
+        camPos.set(24 + lerp(-0.8, 0.8, p), 2.1, lerp(6.2, 5.5, p));
+        camLook.set(24, 1.85, -0.4);
+        fov = 48;
+      } else if (t < 31.45) {
+        // S8–S9 (24.91–31.45): Nativity Star of Bethlehem + Christmas Eve Candlelight Mass!
+        const p = easeInOutCubic(invLerp(24.91, 31.45, t));
+        starLight.intensity = 260;
+        warmGlow.position.set(-24, 2.2, 2.0);
+        warmGlow.intensity = 170;
+
+        guide.root.position.set(-25.4, 0, 1.3);
+        guide.setState("warm", "candle");
+        curious.root.position.set(-22.6, 0, 1.3);
+        curious.setState("warm", "candle");
+
+        camPos.set(-24 + lerp(0.9, -0.9, p), lerp(2.3, 2.6, p), lerp(5.8, 5.0, p));
+        camLook.set(-24, 2.05, -1.5);
+        fov = 50;
+      } else {
+        // S10–S12 (31.45–42.25): PAYOFF — Warm Family Celebration, Gifts, Peace & Love!
+        const p = easeInOutCubic(invLerp(31.45, 42.25, t));
+        warmGlow.position.set(0, 3.2, 1.5);
+        warmGlow.intensity = 240;
+
+        guide.root.position.set(-1.25, 0, 0.7);
+        guide.setState("warm", t > 34.8 ? "warm" : "candle");
+        curious.root.position.set(1.25, 0, 0.7);
+        curious.setState("warm", t > 34.8 ? "warm" : "candle");
+
+        camPos.set(lerp(-0.6, 0, p), lerp(2.1, 2.45, p), lerp(5.2, 6.2, p));
+        camLook.set(0, 1.85, -0.8);
+        fov = lerp(46, 52, p);
+      }
+
+      // Gentle handheld drift
+      const bobX = Math.sin(t * 1.4) * 0.025;
+      const bobY = Math.cos(t * 1.9) * 0.02;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const joyHop = t >= 38.0 ? Math.abs(Math.sin(t * 6)) * 0.10 : 0;
+      guide.updateVisual(t, camera.position, joyHop);
+      curious.updateVisual(t + 0.3, camera.position, joyHop);
+
+      // Gentle falling snow / golden motes
+      const posAttr = pGeo.attributes.position;
+      for (let i = 0; i < pCount; i++) {
+        posAttr.array[i * 3] = pBase[i * 3] + Math.sin(t * 0.8 + i) * 0.28;
+        posAttr.array[i * 3 + 1] = ((pBase[i * 3 + 1] - t * 0.45) % 6.5 + 6.5) % 6.5 + 0.15;
+      }
+      posAttr.needsUpdate = true;
+
+      // Update dynamic subtitle
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) { activeSub = s.html; break; }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) { void subEl.offsetWidth; subEl.classList.add("pop"); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>

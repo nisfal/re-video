@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Christmas Eve, Vigili Natal, Heilige Nacht & Nochebuena — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1d2238 0%, #070912 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #0f1526;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    @media (max-aspect-ratio: 9/16) {
+      #stage-shell {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+    }
+
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+
+    #vignette {
+      pointer-events: none;
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at center, transparent 56%, rgba(4, 6, 14, 0.52) 100%);
+      z-index: 2;
+    }
+
+    #subtitle-zone {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 14%;
+      text-align: center;
+      pointer-events: none;
+      z-index: 6;
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: #ffffff;
+      -webkit-text-stroke: 2.4px #090a0d;
+      paint-order: stroke fill;
+      text-shadow:
+        0 4px 0 #090a0d,
+        0 8px 18px rgba(0, 0, 0, 0.8);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // =========================================================================
+    // 1. TIMELINE CONSTANTS (38.25s Retention-First · Packed via pack_voiceover.py)
+    // =========================================================================
+    const DURATION = 38.25;
+
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.06,  end: 2.74 },
+      { id: "s2",  t: 2.84,  end: 5.97 },
+      { id: "s3",  t: 6.07,  end: 9.45 },
+      { id: "s4",  t: 9.55,  end: 12.96 },
+      { id: "s5",  t: 13.06, end: 16.51 },
+      { id: "s6",  t: 16.61, end: 19.33 },
+      { id: "s7",  t: 19.55, end: 22.72 },
+      { id: "s8",  t: 22.82, end: 25.31 },
+      { id: "s9",  t: 25.41, end: 28.57 },
+      { id: "s10", t: 28.67, end: 31.49 },
+      { id: "s11", t: 31.71, end: 35.04 },
+      { id: "s12", t: 35.14, end: 37.80 }
+    ];
+
+    const SUBTITLES = [
+      // s1 (0.06..2.74) — 3-Second Hook!
+      { t0: 0.00,  t1: 1.35,  html: 'BANYAK <span class="hl">NAMA UNIK</span>' },
+      { t0: 1.35,  t1: 2.79,  html: 'MALAM NATAL <span class="hl-cyan">DI DUNIA!</span>' },
+      // s2 (2.84..5.97)
+      { t0: 2.79,  t1: 4.40,  html: '24 DESEMBER MALAM:' },
+      { t0: 4.40,  t1: 6.02,  html: '<span class="hl">MALAM SEBELUM NATAL!</span>' },
+      // s3 (6.07..9.45)
+      { t0: 6.02,  t1: 7.75,  html: 'INGGRIS: <span class="hl-cyan">CHRISTMAS EVE,</span>' },
+      { t0: 7.75,  t1: 9.50,  html: 'PETANG MENJELANG <span class="hl">HARI BESAR!</span>' },
+      // s4 (9.55..12.96)
+      { t0: 9.50,  t1: 11.20, html: 'DALAM <span class="hl-cyan">LITURGI GEREJA,</span>' },
+      { t0: 11.20, t1: 13.01, html: 'DISEBUT <span class="hl">VIGILI NATAL!</span>' },
+      // s5 (13.06..16.51)
+      { t0: 13.01, t1: 14.75, html: 'BAHASA LATIN <span class="hl">VIGILIA:</span>' },
+      { t0: 14.75, t1: 16.56, html: '<span class="hl-green">BERJAGA SAMBIL BERDOA!</span>' },
+      // s6 (16.61..19.33) [BEAT]
+      { t0: 16.56, t1: 18.00, html: 'UMAT BERJAGA KHIDMAT' },
+      { t0: 18.00, t1: 19.44, html: 'MENANTI <span class="hl">KELAHIRAN!</span>' },
+      // s7 (19.55..22.72)
+      { t0: 19.44, t1: 21.15, html: 'JERMAN: <span class="hl">HEILIGE NACHT,</span>' },
+      { t0: 21.15, t1: 22.77, html: 'ARTINYA <span class="hl-cyan">MALAM SUCI!</span>' },
+      // s8 (22.82..25.31)
+      { t0: 22.77, t1: 24.05, html: 'LAHIRKAN LAGU KLASIK' },
+      { t0: 24.05, t1: 25.36, html: '<span class="hl">MALAM KUDUS</span> MENDUNIA!' },
+      // s9 (25.41..28.57)
+      { t0: 25.36, t1: 27.00, html: 'SPANYOL &amp; AMERIKA LATIN:' },
+      { t0: 27.00, t1: 28.62, html: '<span class="hl-red">NOCHEBUENA!</span>' },
+      // s10 (28.67..31.49) [BEAT]
+      { t0: 28.62, t1: 30.10, html: 'ARTINYA <span class="hl">MALAM YANG BAIK,</span>' },
+      { t0: 30.10, t1: 31.60, html: 'MAKAN MALAM <span class="hl-green">SEKELUARGA!</span>' },
+      // s11 (31.71..35.04)
+      { t0: 31.60, t1: 33.35, html: 'BEDA NEGARA, <span class="hl-cyan">BEDA BAHASA,</span>' },
+      { t0: 33.35, t1: 35.09, html: 'DOA KHIDMAT HINGGA <span class="hl">PERJAMUAN!</span>' },
+      // s12 (35.14..37.80) — Payoff
+      { t0: 35.09, t1: 36.55, html: 'SATU MAKNA SAMA:' },
+      { t0: 36.55, t1: 38.25, html: '<span class="hl">MALAM PENUH DAMAI!</span>' }
+    ];
+
+    // =========================================================================
+    // 2. MATH & EASING
+    // =========================================================================
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+    const easeInOutCubic = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const easeOutBack = (x) => {
+      const c1 = 1.70158, c3 = c1 + 1;
+      const t = clamp(x, 0, 1);
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    };
+
+    function seededRandom(seed) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    // =========================================================================
+    // 3. THREE.JS r186 RENDERER, SCENE, CAMERA & LIGHTING
+    // =========================================================================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#11192e");
+    scene.fog = new THREE.FogExp2("#11192e", 0.015);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    const dirLight = new THREE.DirectionalLight("#ffe0b2", 2.5);
+    dirLight.position.set(9, 14, 11);
+    dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.camera.left = -12;
+    dirLight.shadow.camera.right = 12;
+    dirLight.shadow.camera.top = 12;
+    dirLight.shadow.camera.bottom = -12;
+    dirLight.shadow.camera.near = 2;
+    dirLight.shadow.camera.far = 42;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.bias = -0.0001;
+    dirLight.shadow.radius = 2.5;
+    scene.add(dirLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#231c2b", 0.72);
+    scene.add(hemiLight);
+
+    const stageLight = new THREE.PointLight("#ffbe55", 200, 24, 2);
+    stageLight.position.set(0, 3.2, 2.2);
+    scene.add(stageLight);
+
+    // =========================================================================
+    // 4. PROCEDURAL PAINTERLY TEXTURES (CanvasTexture + SRGBColorSpace)
+    // =========================================================================
+    function makeTex(w, h, drawFn) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      return tex;
+    }
+
+    const globeTex = makeTex(512, 256, (ctx, w, h) => {
+      const rand = seededRandom(171);
+      ctx.fillStyle = "#0c4a6e";
+      ctx.fillRect(0, 0, w, h);
+      // Stylized painterly continents
+      ctx.fillStyle = "#16a34a";
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.ellipse(40 + rand() * (w - 80), 40 + rand() * (h - 80), 22 + rand() * 52, 16 + rand() * 34, rand(), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Golden latitude/longitude lines
+      ctx.strokeStyle = "rgba(255,214,10,0.28)";
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= w; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y <= h; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    });
+
+    function makeCardTex(title, subtitle, borderCol, titleCol) {
+      return makeTex(512, 170, (ctx, w, h) => {
+        ctx.fillStyle = "rgba(15,23,42,0.94)";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = borderCol;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.fillStyle = titleCol;
+        ctx.font = "900 44px 'Arial Black', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(title, w / 2, 74);
+        ctx.fillStyle = "#f1f5f9";
+        ctx.font = "800 20px sans-serif";
+        ctx.fillText(subtitle, w / 2, 130);
+      });
+    }
+
+    const cardEveTex = makeCardTex("CHRISTMAS EVE", "PETANG MENJELANG HARI BESAR", "#38bdf8", "#38bdf8");
+    const cardVigiliTex = makeCardTex("VIGILI NATAL", "LATIN: VIGILIA • BERJAGA & BERDOA", "#ffd60a", "#ffd60a");
+    const cardHeiligeTex = makeCardTex("HEILIGE NACHT", "JERMAN • MALAM SUCI (STILLE NACHT)", "#a78bfa", "#c4b5fd");
+    const cardNocheTex = makeCardTex("NOCHEBUENA", "SPANYOL • MALAM YANG BAIK", "#ef4444", "#fca5a5");
+
+    const noteTex = makeTex(128, 128, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#ffd60a";
+      ctx.font = "900 96px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("♪", 64, 96);
+    });
+
+    // =========================================================================
+    // 5. 2D HYBRID STICKMAN ENGINE (512x768 + Custom Depth Silhouette)
+    // =========================================================================
+    function createStickmanTexture(role, expr = "neutral", pose = "idle") {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 768;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, 512, 768);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      const cx = 256, headY = 178, bodyTop = 272, bodyBot = 512;
+
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx - 24, bodyBot - 6); ctx.quadraticCurveTo(cx - 42, 620, cx - 38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 24, bodyBot - 6); ctx.quadraticCurveTo(cx + 42, 620, cx + 38, 734); ctx.stroke();
+
+      ctx.lineWidth = 20;
+      if (pose === "candle") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 365, cx + 135, 395); ctx.stroke();
+        ctx.fillStyle = "#fef3c7"; ctx.strokeStyle = "#111318"; ctx.lineWidth = 6;
+        ctx.fillRect(cx + 124, 330, 26, 75); ctx.strokeRect(cx + 124, 330, 26, 75);
+        ctx.fillStyle = "#ffd60a";
+        ctx.beginPath(); ctx.ellipse(cx + 137, 305, 14, 24, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (pose === "point") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 102, 415, cx - 86, 488); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 130, 310, cx + 195, 285); ctx.stroke();
+      } else if (pose === "celebrate") {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 332); ctx.quadraticCurveTo(cx - 125, 275, cx - 138, 195); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 125, 275, cx + 138, 195); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 106, 415, cx - 86, 492); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 106, 415, cx + 86, 492); ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58);
+      ctx.fillStyle = role === "host" ? "#991b1b" : "#0f766e";
+      ctx.fill();
+      ctx.fillStyle = role === "host" ? "#ffd60a" : "#fb923c";
+      ctx.beginPath(); ctx.roundRect(cx - 66, bodyTop - 6, 132, 34, 14); ctx.fill();
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 58); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, 90, 0, Math.PI * 2);
+      ctx.fillStyle = "#f8f9fa";
+      ctx.fill();
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111318";
+      ctx.stroke();
+
+      if (role === "host") {
+        // Round scholar glasses
+        ctx.strokeStyle = "#111318"; ctx.lineWidth = 9;
+        ctx.beginPath(); ctx.arc(cx - 32, headY - 6, 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx + 32, headY - 6, 26, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 6, headY - 6); ctx.lineTo(cx + 6, headY - 6); ctx.stroke();
+      }
+
+      ctx.fillStyle = "#111318";
+      ctx.strokeStyle = "#111318";
+      ctx.lineWidth = 10;
+      const exL = cx - 32, exR = cx + 32, ey = headY - 6;
+      if (expr === "warm") {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 26, headY + 30); ctx.quadraticCurveTo(cx, headY + 58, cx + 26, headY + 30); ctx.stroke();
+      } else if (expr === "curious") {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(cx, headY + 38, 12, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(exL, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(exR, ey, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 20, headY + 36); ctx.quadraticCurveTo(cx, headY + 46, cx + 22, headY + 34); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createActor(role, height = 1.85) {
+      const states = {};
+      for (const e of ["neutral", "warm", "curious"]) {
+        for (const p of ["idle", "point", "candle", "celebrate"]) {
+          states[`${e}_${p}`] = createStickmanTexture(role, e, p);
+        }
+      }
+      const w = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(w, height);
+      geo.translate(0, height / 2, 0);
+      const initTex = states["neutral_idle"];
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const depthMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5 });
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+      let cur = "neutral_idle";
+      return {
+        root,
+        setState(e, p = "idle") {
+          const k = `${e}_${p}`;
+          if (k !== cur && states[k]) {
+            cur = k; mat.map = states[k]; depthMat.map = states[k];
+            mat.needsUpdate = true; depthMat.needsUpdate = true;
+          }
+        },
+        updateVisual(t, camPos, hop = 0) {
+          const st = Math.floor(t * 14) / 14;
+          const s = 1 + Math.sin(st * 4.2) * 0.014;
+          mesh.scale.set(1 / Math.sqrt(s), s, 1);
+          mesh.position.y = Math.max(0, hop);
+          root.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // =========================================================================
+    // 6. WORLD STAGES: GLOBE, VIGILI ALTAR, HEILIGE NACHT ALPS, NOCHEBUENA FEAST
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // --- STAGE 1: 3D GLOBE & CHRISTMAS EVE (x = 0) ---
+    const globeStage = new THREE.Group();
+    world.add(globeStage);
+
+    const gFloor = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshStandardMaterial({ color: "#172038", roughness: 0.9 }));
+    gFloor.rotation.x = -Math.PI / 2;
+    gFloor.receiveShadow = true;
+    globeStage.add(gFloor);
+
+    const globeMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 28, 20),
+      new THREE.MeshStandardMaterial({ map: globeTex, roughness: 0.55, metalness: 0.15 })
+    );
+    globeMesh.position.set(0, 1.85, -0.8);
+    globeMesh.castShadow = true;
+    globeStage.add(globeMesh);
+
+    const cardEve = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.70), new THREE.MeshBasicMaterial({ map: cardEveTex }));
+    cardEve.position.set(0, 3.25, -0.2);
+    globeStage.add(cardEve);
+
+    // --- STAGE 2: VIGILI NATAL LITURGY ALTAR (x = 24, s4–s6) ---
+    const vigiliStage = new THREE.Group();
+    vigiliStage.position.set(24, 0, 0);
+    world.add(vigiliStage);
+
+    const vFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#1e1b2e", roughness: 0.9 }));
+    vFloor.rotation.x = -Math.PI / 2;
+    vigiliStage.add(vFloor);
+
+    const altar = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.0, 1.2), new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.65 }));
+    altar.position.set(0, 0.5, -1.2);
+    const altarCloth = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.25, 1.28), new THREE.MeshStandardMaterial({ color: "#991b1b", roughness: 0.8 }));
+    altarCloth.position.set(0, 0.95, -1.2);
+    vigiliStage.add(altar, altarCloth);
+
+    // Giant Paschal / Vigil Candle + 2 Side Candles
+    const vigiliFlames = [];
+    for (const [cx, ch, cr] of [[-0.85, 0.75, 0.09], [0, 1.25, 0.14], [0.85, 0.75, 0.09]]) {
+      const wax = new THREE.Mesh(new THREE.CylinderGeometry(cr, cr, ch, 14), new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.45 }));
+      wax.position.set(cx, 1.05 + ch / 2, -1.2);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(cr * 0.9, 10, 10), new THREE.MeshBasicMaterial({ color: "#ffd60a" }));
+      fl.scale.set(0.8, 1.6, 0.8);
+      fl.position.set(cx, 1.15 + ch, -1.2);
+      vigiliStage.add(wax, fl);
+      vigiliFlames.push(fl);
+    }
+
+    const cardVigili = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.74), new THREE.MeshBasicMaterial({ map: cardVigiliTex }));
+    cardVigili.position.set(0, 3.1, -0.6);
+    vigiliStage.add(cardVigili);
+
+    // --- STAGE 3: HEILIGE NACHT — GERMAN ALPS & SILENT NIGHT MUSIC (x = -24, s7–s8) ---
+    const germanStage = new THREE.Group();
+    germanStage.position.set(-24, 0, 0);
+    world.add(germanStage);
+
+    const snowGround = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: "#dbeafe", roughness: 0.92 }));
+    snowGround.rotation.x = -Math.PI / 2;
+    germanStage.add(snowGround);
+
+    // Snowy Alpine Peaks & Pine Trees
+    const peakMat = new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.88 });
+    const pineMat = new THREE.MeshStandardMaterial({ color: "#14532d", roughness: 0.85 });
+    for (const [mx, mh, mz] of [[-2.4, 3.6, -4.5], [0.4, 4.4, -5.2], [2.8, 3.2, -4.2]]) {
+      const peak = new THREE.Mesh(new THREE.ConeGeometry(2.2, mh, 6), peakMat);
+      peak.position.set(mx, mh / 2, mz);
+      germanStage.add(peak);
+    }
+    for (const [tx, tz] of [[-1.6, -1.8], [1.6, -1.6], [0, -2.4]]) {
+      const tree = new THREE.Mesh(new THREE.ConeGeometry(0.65, 2.0, 8), pineMat);
+      tree.position.set(tx, 1.0, tz);
+      germanStage.add(tree);
+    }
+
+    // Floating Golden Musical Notes ("Stille Nacht, Heilige Nacht")
+    const notes = [];
+    for (let i = 0; i < 6; i++) {
+      const n = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: noteTex, transparent: true, side: THREE.DoubleSide }));
+      germanStage.add(n);
+      notes.push({ mesh: n, phase: i * 1.1, x0: -1.4 + i * 0.56 });
+    }
+
+    const cardHeilige = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.74), new THREE.MeshBasicMaterial({ map: cardHeiligeTex }));
+    cardHeilige.position.set(0, 3.05, -0.5);
+    germanStage.add(cardHeilige);
+
+    // --- STAGE 4: NOCHEBUENA — SPANISH / LATIN FAMILY FEAST (z = -26, s9–s10) ---
+    const feastStage = new THREE.Group();
+    feastStage.position.set(0, 0, -26);
+    world.add(feastStage);
+
+    const fFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#451a03", roughness: 0.88 }));
+    fFloor.rotation.x = -Math.PI / 2;
+    feastStage.add(fFloor);
+
+    const feastTable = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.3), new THREE.MeshStandardMaterial({ color: "#b91c1c", roughness: 0.78 }));
+    feastTable.position.set(0, 0.45, -0.6);
+    feastStage.add(feastTable);
+
+    // Golden Feast Dishes + Warm Centerpiece
+    const dishMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3 });
+    const foodMat = new THREE.MeshStandardMaterial({ color: "#d97706", roughness: 0.55 });
+    for (const dx of [-0.8, 0, 0.8]) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.08, 14), dishMat);
+      plate.position.set(dx, 0.94, -0.6);
+      const roast = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), foodMat);
+      roast.scale.set(1.2, 0.7, 1.0);
+      roast.position.set(dx, 1.05, -0.6);
+      feastStage.add(plate, roast);
+    }
+
+    const cardNoche = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.74), new THREE.MeshBasicMaterial({ map: cardNocheTex }));
+    cardNoche.position.set(0, 2.95, -0.4);
+    feastStage.add(cardNoche);
+
+    // --- ACTORS ---
+    const host = createActor("host", 1.86);
+    const traveler = createActor("traveler", 1.78);
+    world.add(host.root, traveler.root);
+
+    // =========================================================================
+    // 7. WEB AUDIO + MP3 VOICEOVER ENGINE (Auto-Unlock on Click, Zero HUD)
+    // =========================================================================
+    class AudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.mode = "ardi";
+        this.enabled = false;
+        this.clips = new Map();
+        this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`);
+          a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.26 : 1.0;
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+        this.enabled = true;
+      }
+      reset() {
+        this.triggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+      }
+    }
+
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // =========================================================================
+    // 8. DETERMINISTIC RENDERER: renderAtTime(t)
+    // =========================================================================
+    let lastSubHtml = "";
+    const camPos = new THREE.Vector3();
+    const camLook = new THREE.Vector3();
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+
+      // Animate rotating globe, candle flicker, floating music notes
+      globeMesh.rotation.y = t * 0.7;
+      for (let i = 0; i < vigiliFlames.length; i++) {
+        vigiliFlames[i].scale.y = 1.5 + Math.sin(t * 14 + i) * 0.22;
+      }
+      for (const n of notes) {
+        n.mesh.position.set(n.x0 + Math.sin(t * 2 + n.phase) * 0.15, 1.5 + ((t * 0.7 + n.phase) % 1.4), -0.8);
+      }
+
+      cardEve.visible = false;
+      let fov = 48;
+
+      if (t < 9.50) {
+        // S1–S3 (0.00–9.50): HOOK + CHRISTMAS EVE — Rotating 3D Globe & Christmas Eve Definition!
+        const p = easeInOutCubic(invLerp(0, 9.50, t));
+        cardEve.visible = t >= 2.79;
+        stageLight.position.set(0, 3.2, 2.5);
+        stageLight.color.set("#38bdf8");
+        stageLight.intensity = 180;
+
+        host.root.position.set(-1.3, 0, 0.75);
+        host.setState("warm", "point");
+        traveler.root.position.set(1.3, 0, 0.75);
+        traveler.setState(t < 2.79 ? "curious" : "warm", "idle");
+
+        camPos.set(lerp(0.6, -0.5, p), lerp(2.15, 2.35, p), lerp(5.8, 5.2, p));
+        camLook.set(0, 2.0, -0.6);
+        fov = lerp(50, 46, p);
+      } else if (t < 19.44) {
+        // S4–S6 (9.50–19.44): VIGILI NATAL [BEAT] — Candlelight Altar & Vigil Prayer!
+        const p = easeInOutCubic(invLerp(9.50, 19.44, t));
+        stageLight.position.set(24, 3.0, 1.5);
+        stageLight.color.set("#ffd60a");
+        stageLight.intensity = 220;
+
+        host.root.position.set(22.65, 0, 0.8);
+        host.setState("warm", "candle");
+        traveler.root.position.set(25.35, 0, 0.8);
+        traveler.setState("warm", "candle");
+
+        camPos.set(24 + lerp(-0.8, 0.8, p), 2.15, lerp(5.6, 5.0, p));
+        camLook.set(24, 1.95, -0.8);
+        fov = 48;
+      } else if (t < 25.36) {
+        // S7–S8 (19.44–25.36): HEILIGE NACHT (Germany) — Snowy Alps & "Silent Night" Notes!
+        const p = easeInOutCubic(invLerp(19.44, 25.36, t));
+        stageLight.position.set(-24, 3.4, 2.0);
+        stageLight.color.set("#c4b5fd");
+        stageLight.intensity = 200;
+
+        host.root.position.set(-25.3, 0, 0.9);
+        host.setState("warm", "point");
+        traveler.root.position.set(-22.7, 0, 0.9);
+        traveler.setState("warm", "candle");
+
+        camPos.set(-24 + lerp(0.7, -0.7, p), 2.15, lerp(5.6, 5.0, p));
+        camLook.set(-24, 1.95, -0.8);
+        fov = 48;
+      } else if (t < 31.60) {
+        // S9–S10 (25.36–31.60): NOCHEBUENA [BEAT] — Warm Spanish/Latin Family Feast!
+        const p = easeInOutCubic(invLerp(25.36, 31.60, t));
+        stageLight.position.set(0, 3.0, -23.5);
+        stageLight.color.set("#ff9e42");
+        stageLight.intensity = 240;
+
+        host.root.position.set(-1.35, 0, -25.1);
+        host.setState("warm", "celebrate");
+        traveler.root.position.set(1.35, 0, -25.1);
+        traveler.setState("warm", "celebrate");
+
+        camPos.set(lerp(-0.7, 0.7, p), 2.15, lerp(-20.4, -21.0, p));
+        camLook.set(0, 1.8, -26.5);
+        fov = 48;
+      } else {
+        // S11–S12 (31.60–38.25): PAYOFF — Back to World Globe: Different Languages, One Peaceful Night!
+        const p = easeInOutCubic(invLerp(31.60, 38.25, t));
+        cardEve.visible = true;
+        stageLight.position.set(0, 3.4, 2.5);
+        stageLight.color.set("#ffd60a");
+        stageLight.intensity = 230;
+
+        host.root.position.set(-1.25, 0, 0.8);
+        host.setState("warm", "candle");
+        traveler.root.position.set(1.25, 0, 0.8);
+        traveler.setState("warm", "celebrate");
+
+        camPos.set(0, lerp(2.1, 2.4, p), lerp(5.2, 6.1, p));
+        camLook.set(0, 1.95, -0.6);
+        fov = lerp(46, 52, p);
+      }
+
+      const bobX = Math.sin(t * 1.4) * 0.025;
+      const bobY = Math.cos(t * 1.9) * 0.02;
+      camera.position.set(camPos.x + bobX, camPos.y + bobY, camPos.z);
+      camera.lookAt(camLook.x + bobX * 0.3, camLook.y + bobY * 0.3, camLook.z);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      const joyHop = t >= 31.6 ? Math.abs(Math.sin(t * 6.5)) * 0.12 : 0;
+      host.updateVisual(t, camera.position, 0);
+      traveler.updateVisual(t + 0.3, camera.position, joyHop);
+
+      let activeSub = "";
+      for (let i = 0; i < SUBTITLES.length; i++) {
+        const s = SUBTITLES[i];
+        if (t >= s.t0 && t < s.t1) { activeSub = s.html; break; }
+      }
+      if (activeSub !== lastSubHtml) {
+        lastSubHtml = activeSub;
+        subEl.innerHTML = activeSub;
+        subEl.classList.remove("pop");
+        if (activeSub) { void subEl.offsetWidth; subEl.classList.add("pop"); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. THREE.TIMER LOOP & DETERMINISTIC DIRECTOR API
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    let playing = true;
+    let currentTime = 0;
+
+    window.__director = {
+      seek(sec) {
+        currentTime = clamp(Number(sec) || 0, 0, DURATION);
+        renderAtTime(currentTime);
+      },
+      pause() {
+        playing = false;
+        audio.reset();
+      },
+      play() {
+        playing = true;
+        audio.unlock();
+      },
+      getDuration() {
+        return DURATION;
+      }
+    };
+
+    renderAtTime(0);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) {
+        currentTime += dt;
+        if (currentTime >= DURATION) {
+          currentTime = 0;
+          audio.reset();
+        }
+        audio.sync(currentTime, true);
+        renderAtTime(currentTime);
+      }
+    });
+  </script>
+</body>
+</html>

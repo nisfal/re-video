@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Kenapa Hari Natal Jatuh Tanggal 25 Desember? — 2.5D Short Film</title>
+  <style>
+    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #161e36 0%, #050811 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
+    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#0b1120; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
+    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
+    #gl-canvas { display:block; width:100%; height:100%; }
+    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
+    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
+    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
+    #subtitle-text.pop { transform:scale(1.09); }
+    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DURATION = 35.69;
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.06, end: 3.42 },
+      { id: "s2", t: 3.52, end: 6.92 },
+      { id: "s3", t: 7.02, end: 10.98 },
+      { id: "s4", t: 11.08, end: 14.00 },
+      { id: "s5", t: 14.10, end: 16.92 },
+      { id: "s6", t: 17.14, end: 20.52 },
+      { id: "s7", t: 20.62, end: 24.41 },
+      { id: "s8", t: 24.51, end: 28.01 },
+      { id: "s9", t: 28.23, end: 31.52 },
+      { id: "s10", t: 31.62, end: 35.27 }
+    ];
+    const SUBTITLES = [
+      { t0: 0.00, t1: 1.70, html: 'TAK ADA TANGGAL TERTULIS,' },
+      { t0: 1.70, t1: 3.47, html: 'KENAPA <span class="hl">25 DESEMBER?!</span>' },
+      { t0: 3.47, t1: 5.20, html: 'CATATAN KUNO TAK SEBUT' },
+      { t0: 5.20, t1: 6.97, html: '<span class="hl-red">TANGGAL PASTI!</span>' },
+      { t0: 6.97, t1: 9.00, html: '3 ABAD PERTAMA,' },
+      { t0: 9.00, t1: 11.03, html: '25 DES <span class="hl-cyan">BELUM DIRAYAKAN!</span>' },
+      { t0: 11.03, t1: 12.55, html: 'KENAPA AKHIRNYA DIPILIH' },
+      { t0: 12.55, t1: 14.05, html: '<span class="hl">25 DESEMBER?</span>' },
+      { t0: 14.05, t1: 15.50, html: 'RAHASIA <span class="hl-cyan">ASTRONOMI</span>' },
+      { t0: 15.50, t1: 17.03, html: '&amp; <span class="hl">WINTER SOLSTICE!</span>' },
+      { t0: 17.03, t1: 18.80, html: 'MALAM TERPANJANG BERAKHIR,' },
+      { t0: 18.80, t1: 20.57, html: 'MATAHARI <span class="hl">KEMBALI TERBIT!</span>' },
+      { t0: 20.57, t1: 22.50, html: 'ROMAWI: <span class="hl">SOL INVICTUS,</span>' },
+      { t0: 22.50, t1: 24.46, html: 'MATAHARI <span class="hl-red">TAK TERKALAHKAN!</span>' },
+      { t0: 24.46, t1: 26.25, html: 'GEREJA AWAL MENETAPKAN' },
+      { t0: 26.25, t1: 28.12, html: 'SIMBOL <span class="hl">TERANG DUNIA!</span>' },
+      { t0: 28.12, t1: 29.85, html: 'TRADISI 9 BULAN' },
+      { t0: 29.85, t1: 31.57, html: 'DARI <span class="hl-cyan">25 MARET!</span>' },
+      { t0: 31.57, t1: 33.40, html: 'BUKAN SEKADAR TANGGAL,' },
+      { t0: 33.40, t1: 35.69, html: 'SIMBOL <span class="hl-green">HARAPAN &amp; TERANG!</span>' }
+    ];
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a)*clamp(t,0,1);
+    const invLerp = (a,b,v) => clamp((v-a)/(b-a),0,1);
+    const easeInOutCubic = x => x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#0b1224");
+    scene.fog = new THREE.FogExp2("#0b1224", 0.012);
+    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    handleResize(); window.addEventListener("resize", handleResize);
+
+    scene.add(new THREE.HemisphereLight("#93c5fd", "#1e1b4b", 0.72));
+    const sunLight = new THREE.PointLight("#ffd60a", 280, 32, 2);
+    sunLight.position.set(0, 2.2, -1.5); scene.add(sunLight);
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const cal25Tex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fffbeb"; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(0,0,w,68);
+      ctx.fillStyle = "#fff"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("DESEMBER", w/2, 46);
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 110px 'Arial Black', sans-serif"; ctx.fillText("25", w/2, 178);
+      ctx.fillStyle = "#b45309"; ctx.font = "900 22px sans-serif"; ctx.fillText("HARI NATAL", w/2, 228);
+    });
+
+    const solTex = makeTex(512, 150, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 38px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("WINTER SOLSTICE", w/2, 66);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 22px sans-serif"; ctx.fillText("SOL INVICTUS • TERANG KEMBALI", w/2, 118);
+    });
+
+    // 3D Astronomy Cutaway: Golden Sun + Orbit Ring + Tilted Earth
+    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 20), new THREE.MeshBasicMaterial({ color: "#ffd60a" }));
+    sunMesh.position.set(0, 2.2, -1.5); scene.add(sunMesh);
+
+    const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(2.35, 0.03, 8, 48), new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.55 }));
+    orbitRing.rotation.x = Math.PI/2.2; orbitRing.position.set(0, 2.2, -1.5); scene.add(orbitRing);
+
+    const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 16), new THREE.MeshStandardMaterial({ color: "#2563eb", emissive: "#0c4a6e", emissiveIntensity: 0.4, roughness: 0.5 }));
+    scene.add(earthMesh);
+
+    const calBoard = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.08), new THREE.MeshBasicMaterial({ map: cal25Tex }));
+    calBoard.position.set(0, 1.55, 0.8); scene.add(calBoard);
+
+    const solBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 0.68), new THREE.MeshBasicMaterial({ map: solTex }));
+    solBanner.position.set(0, 3.35, -0.5); scene.add(solBanner);
+
+    // Stickman Astronomer
+    const astroTex = makeTex(512, 768, (ctx) => {
+      ctx.lineCap = "round"; const cx = 256, headY = 178, bt = 272, bb = 512;
+      ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx-24, bb); ctx.lineTo(cx-38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+24, bb); ctx.lineTo(cx+38, 734); ctx.stroke();
+      ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(cx-52, 336); ctx.lineTo(cx-100, 480); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+52, 336); ctx.lineTo(cx+180, 270); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(cx-64, bt, 128, bb-bt, 58); ctx.fillStyle = "#1e3a8a"; ctx.fill(); ctx.lineWidth = 18; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, headY, 90, 0, Math.PI*2); ctx.fillStyle = "#f8f9fa"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#111318"; ctx.beginPath(); ctx.arc(cx-30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx+30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx-22, headY+34); ctx.quadraticCurveTo(cx, headY+54, cx+24, headY+32); ctx.stroke();
+    });
+    const aGeo = new THREE.PlaneGeometry(1.15, 1.72); aGeo.translate(0, 0.86, 0);
+    const astroMesh = new THREE.Mesh(aGeo, new THREE.MeshStandardMaterial({ map: astroTex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide }));
+    astroMesh.position.set(-1.35, 0, 1.1); scene.add(astroMesh);
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshStandardMaterial({ color: "#131c31", roughness: 0.92 }));
+    floor.rotation.x = -Math.PI/2; scene.add(floor);
+
+    class AudioEngine {
+      constructor() {
+        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/${this.mode}/${c.id}.mp3`); a.preload = "auto";
+          a.playbackRate = this.mode === "gadis" ? 1.31 : 1.0; this.clips.set(c.id, a);
+        }
+      }
+      unlock() { this.enabled = true; }
+      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+
+    let lastSub = "";
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const ang = t * 0.95;
+      earthMesh.position.set(Math.cos(ang) * 2.35, 2.2 + Math.sin(ang) * 0.35, -1.5 + Math.sin(ang) * 2.1);
+      earthMesh.rotation.y = t * 2.0;
+      sunMesh.scale.setScalar(1 + Math.sin(t * 4) * 0.04);
+
+      calBoard.visible = t < 14.05 || t >= 28.12;
+      calBoard.rotation.y = Math.sin(t * 1.6) * 0.28;
+      solBanner.visible = t >= 14.05;
+
+      const p = easeInOutCubic(invLerp(0, DURATION, t));
+      camera.position.set(Math.sin(t * 0.5) * 0.8, 2.0 + Math.cos(t * 0.7) * 0.15, lerp(5.4, 6.2, p));
+      camera.lookAt(0, 1.95, -0.8);
+      astroMesh.rotation.y = Math.atan2(camera.position.x - astroMesh.position.x, camera.position.z - astroMesh.position.z);
+
+      let sub = "";
+      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
+      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      renderer.render(scene, camera);
+    }
+
+    const timer = new THREE.Timer(); timer.connect(document);
+    let playing = true, curTime = 0;
+    window.__director = {
+      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; audio.reset(); },
+      play() { playing = true; audio.unlock(); },
+      getDuration() { return DURATION; }
+    };
+    renderAtTime(0);
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+    });
+  </script>
+</body>
+</html>
