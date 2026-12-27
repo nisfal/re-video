@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Kenapa Tahun Baru 1 Januari, Dulu Bulan Maret? — 2.5D Short Film</title>
+  <style>
+    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #261e2c 0%, #09080f 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
+    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#15121d; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
+    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
+    #gl-canvas { display:block; width:100%; height:100%; }
+    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
+    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
+    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
+    #subtitle-text.pop { transform:scale(1.09); }
+    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DURATION = 32.55;
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.06, end: 2.98 },
+      { id: "s2", t: 3.08, end: 6.15 },
+      { id: "s3", t: 6.25, end: 8.69 },
+      { id: "s4", t: 8.79, end: 13.18 },
+      { id: "s5", t: 13.40, end: 16.09 },
+      { id: "s6", t: 16.19, end: 19.34 },
+      { id: "s7", t: 19.44, end: 22.59 },
+      { id: "s8", t: 22.81, end: 26.32 },
+      { id: "s9", t: 26.42, end: 29.19 },
+      { id: "s10", t: 29.29, end: 32.13 }
+    ];
+    const SUBTITLES = [
+      { t0: 0.00, t1: 1.50, html: 'TAHUN BARU DULU' },
+      { t0: 1.50, t1: 3.03, html: 'BUKAN JANUARI, TAPI <span class="hl-red">MARET?!</span>' },
+      { t0: 3.03, t1: 4.60, html: 'KALENDER ROMAWI KUNO' },
+      { t0: 4.60, t1: 6.20, html: 'CUMA <span class="hl">10 BULAN!</span>' },
+      { t0: 6.20, t1: 7.45, html: 'BUKTINYA MASIH ADA' },
+      { t0: 7.45, t1: 8.74, html: 'DI <span class="hl-cyan">NAMA BULAN!</span>' },
+      { t0: 8.74, t1: 11.00, html: '<span class="hl">SEPT=7, OKT=8,</span>' },
+      { t0: 11.00, t1: 13.29, html: '<span class="hl-cyan">NOV=9, DES=10!</span>' },
+      { t0: 13.29, t1: 14.70, html: 'KALENDER 10 BULAN' },
+      { t0: 14.70, t1: 16.14, html: '<span class="hl-red">KACAU &amp; MELESET!</span>' },
+      { t0: 16.14, t1: 17.75, html: '<span class="hl">JULIUS CAESAR</span> MENAMBAH' },
+      { t0: 17.75, t1: 19.39, html: '<span class="hl-green">JANUARI &amp; FEBRUARI!</span>' },
+      { t0: 19.39, t1: 21.00, html: '1 JANUARI MENGHORMATI' },
+      { t0: 21.00, t1: 22.70, html: '<span class="hl">DEWA JANUS!</span>' },
+      { t0: 22.70, t1: 24.55, html: 'BERWAJAH DUA: <span class="hl-cyan">MASA LALU</span>' },
+      { t0: 24.55, t1: 26.37, html: '&amp; <span class="hl">MASA DEPAN!</span>' },
+      { t0: 26.37, t1: 27.80, html: 'TUTUP LEMBARAN LAMA,' },
+      { t0: 27.80, t1: 29.24, html: 'AWAL <span class="hl-green">YANG BARU!</span>' },
+      { t0: 29.24, t1: 30.70, html: 'ITULAH KENAPA DESEMBER' },
+      { t0: 30.70, t1: 32.55, html: 'JADI BULAN <span class="hl">KE-12!</span>' }
+    ];
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a)*clamp(t,0,1);
+    const invLerp = (a,b,v) => clamp((v-a)/(b-a),0,1);
+    const easeInOutCubic = x => x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#1b1626");
+    scene.fog = new THREE.FogExp2("#1b1626", 0.015);
+    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 120);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    handleResize(); window.addEventListener("resize", handleResize);
+
+    scene.add(new THREE.DirectionalLight("#ffe4be", 2.7));
+    scene.add(new THREE.HemisphereLight("#c4b5fd", "#292524", 0.72));
+    const goldLight = new THREE.PointLight("#ffd60a", 180, 22, 2);
+    goldLight.position.set(0, 3.0, 2.2); scene.add(goldLight);
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ color: "#332c3d", roughness: 0.9 }));
+    ground.rotation.x = -Math.PI/2; scene.add(ground);
+
+    // Roman Marble Columns
+    const marbleMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.65 });
+    for (const sx of [-2.2, 2.2]) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 14), marbleMat);
+      col.position.set(sx, 2.2, -2.2); scene.add(col);
+    }
+
+    const calMarTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fef2f2"; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = "#b91c1c"; ctx.fillRect(0,0,w,68);
+      ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("MARET", w/2, 46);
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 108px 'Arial Black', sans-serif"; ctx.fillText("1", w/2, 176);
+      ctx.fillStyle = "#b91c1c"; ctx.font = "800 22px sans-serif"; ctx.fillText("TAHUN BARU KUNO", w/2, 228);
+    });
+    const calJanTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#fef9c3"; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = "#15803d"; ctx.fillRect(0,0,w,68);
+      ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("JANUARI", w/2, 46);
+      ctx.fillStyle = "#14532d"; ctx.font = "900 108px 'Arial Black', sans-serif"; ctx.fillText("1", w/2, 176);
+      ctx.fillStyle = "#b45309"; ctx.font = "900 22px sans-serif"; ctx.fillText("DEWA JANUS!", w/2, 228);
+    });
+
+    const flipCal = new THREE.Group(); flipCal.position.set(0, 1.55, 0.2);
+    const fM = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: calMarTex })); fM.position.z = 0.05;
+    const fJ = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: calJanTex })); fJ.rotation.y = Math.PI; fJ.position.z = -0.05;
+    flipCal.add(fM, fJ); scene.add(flipCal);
+
+    function makeBanner(title, sub, col) {
+      const tex = makeTex(512, 150, (ctx, w, h) => {
+        ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
+        ctx.fillStyle = col; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText(title, w/2, 66);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px sans-serif"; ctx.fillText(sub, w/2, 118);
+      });
+      return new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.68), new THREE.MeshBasicMaterial({ map: tex }));
+    }
+    const banLatin = makeBanner("SEPT=7 • OKT=8", "NOV=9 • DESEMBER=10!", "#38bdf8"); banLatin.position.set(0, 2.95, -0.3);
+    const banJanus = makeBanner("DEWA JANUS", "◄ MASA LALU | MASA DEPAN ►", "#ffd60a"); banJanus.position.set(0, 2.95, -0.3);
+    scene.add(banLatin, banJanus);
+
+    // Stickman Julius Caesar (white toga + golden laurel wreath)
+    const caesarTex = makeTex(512, 768, (ctx) => {
+      ctx.lineCap = "round"; const cx = 256, headY = 178, bt = 272, bb = 512;
+      ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx-24, bb); ctx.lineTo(cx-38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+24, bb); ctx.lineTo(cx+38, 734); ctx.stroke();
+      ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(cx-52, 336); ctx.lineTo(cx-100, 480); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+52, 336); ctx.lineTo(cx+175, 265); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(cx-64, bt, 128, bb-bt, 58); ctx.fillStyle = "#f8fafc"; ctx.fill(); ctx.lineWidth = 18; ctx.stroke();
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(cx-60, 320, 120, 32); // Roman red sash
+      ctx.beginPath(); ctx.arc(cx, headY, 90, 0, Math.PI*2); ctx.fillStyle = "#f8f9fa"; ctx.fill(); ctx.stroke();
+      // Gold laurel crown
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.arc(cx, headY-35, 86, Math.PI*1.1, Math.PI*1.9); ctx.stroke();
+      ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318"; ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(cx-30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx+30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx-22, headY+34); ctx.quadraticCurveTo(cx, headY+54, cx+24, headY+32); ctx.stroke();
+    });
+    const aGeo = new THREE.PlaneGeometry(1.18, 1.78); aGeo.translate(0, 0.89, 0);
+    const caesar = new THREE.Mesh(aGeo, new THREE.MeshStandardMaterial({ map: caesarTex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide }));
+    caesar.position.set(-1.3, 0, 0.8); scene.add(caesar);
+
+    class AudioEngine {
+      constructor() {
+        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() { this.enabled = true; }
+      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+
+    let lastSub = "";
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      banLatin.visible = t >= 6.20 && t < 19.39;
+      banJanus.visible = t >= 19.39;
+      flipCal.rotation.y = easeInOutCubic(invLerp(17.0, 19.5, t)) * Math.PI;
+      camera.position.set(Math.sin(t * 0.6) * 0.7, 2.0, lerp(5.0, 5.6, invLerp(0, DURATION, t)));
+      camera.lookAt(0, 1.85, -0.3);
+      caesar.rotation.y = Math.atan2(camera.position.x - caesar.position.x, camera.position.z - caesar.position.z);
+
+      let sub = "";
+      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
+      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      renderer.render(scene, camera);
+    }
+
+    const timer = new THREE.Timer(); timer.connect(document);
+    let playing = true, curTime = 0;
+    window.__director = {
+      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; audio.reset(); },
+      play() { playing = true; audio.unlock(); },
+      getDuration() { return DURATION; }
+    };
+    renderAtTime(0);
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+    });
+  </script>
+</body>
+</html>

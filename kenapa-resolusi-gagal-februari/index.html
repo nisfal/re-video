@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Kenapa 80% Resolusi Tahun Baru Gagal Sebelum Februari? — 2.5D Short Film</title>
+  <style>
+    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #1e1c30 0%, #070810 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
+    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#121322; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
+    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
+    #gl-canvas { display:block; width:100%; height:100%; }
+    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
+    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
+    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
+    #subtitle-text.pop { transform:scale(1.09); }
+    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DURATION = 33.28;
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.06, end: 3.05 },
+      { id: "s2", t: 3.15, end: 6.65 },
+      { id: "s3", t: 6.75, end: 9.45 },
+      { id: "s4", t: 9.55, end: 13.11 },
+      { id: "s5", t: 13.21, end: 15.98 },
+      { id: "s6", t: 16.20, end: 19.09 },
+      { id: "s7", t: 19.19, end: 22.22 },
+      { id: "s8", t: 22.44, end: 25.66 },
+      { id: "s9", t: 25.76, end: 29.32 },
+      { id: "s10", t: 29.42, end: 32.86 }
+    ];
+    const SUBTITLES = [
+      { t0: 0.00, t1: 1.55, html: '<span class="hl-red">80% RESOLUSI</span> GAGAL' },
+      { t0: 1.55, t1: 3.10, html: 'SEBELUM <span class="hl">FEBRUARI?!</span>' },
+      { t0: 3.10, t1: 4.90, html: '1 JANUARI <span class="hl-green">SEMANGAT GYM,</span>' },
+      { t0: 4.90, t1: 6.70, html: '14 JANUARI <span class="hl-red">REBAHAN!</span>' },
+      { t0: 6.70, t1: 8.10, html: 'BIANG KEROKNYA:' },
+      { t0: 8.10, t1: 9.50, html: '<span class="hl-red">JEBAKAN DOPAMIN</span> OTAK!' },
+      { t0: 9.50, t1: 11.30, html: 'TULIS RESOLUSI BESAR,' },
+      { t0: 11.30, t1: 13.16, html: 'OTAK MERASA <span class="hl">SUDAH SUKSES!</span>' },
+      { t0: 13.16, t1: 14.60, html: 'PADAHAL BELUM ADA' },
+      { t0: 14.60, t1: 16.09, html: '<span class="hl-red">AKSI NYATA!</span>' },
+      { t0: 16.09, t1: 17.65, html: 'TARGET EKSTREM BIKIN' },
+      { t0: 17.65, t1: 19.14, html: 'OTAK <span class="hl-red">KAGET &amp; LELAH!</span>' },
+      { t0: 19.14, t1: 20.70, html: 'BOLOS SATU HARI,' },
+      { t0: 20.70, t1: 22.33, html: 'LANGSUNG <span class="hl-red">MENYERAH!</span>' },
+      { t0: 22.33, t1: 24.00, html: 'SOLUSINYA:' },
+      { t0: 24.00, t1: 25.71, html: '<span class="hl-green">ATURAN 1% PER HARI!</span>' },
+      { t0: 25.71, t1: 27.50, html: 'MULAI SUPER KECIL:' },
+      { t0: 27.50, t1: 29.37, html: '<span class="hl-cyan">5 MENIT</span> ATAU <span class="hl">2 HALAMAN!</span>' },
+      { t0: 29.37, t1: 31.15, html: 'KEBIASAAN KECIL KONSISTEN' },
+      { t0: 31.15, t1: 33.28, html: 'JAUH <span class="hl-green">LEBIH KUAT!</span>' }
+    ];
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a)*clamp(t,0,1);
+    const invLerp = (a,b,v) => clamp((v-a)/(b-a),0,1);
+
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#141526");
+    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 120);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    handleResize(); window.addEventListener("resize", handleResize);
+
+    scene.add(new THREE.DirectionalLight("#ffe4be", 2.5));
+    scene.add(new THREE.HemisphereLight("#bae6fd", "#1e1b4b", 0.78));
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ color: "#23253a", roughness: 0.9 }));
+    floor.rotation.x = -Math.PI/2; scene.add(floor);
+
+    // 3D Barbell + Sofa + Rising 1% Micro-Habit Stairs
+    const barbell = new THREE.Group(); barbell.position.set(0, 1.8, 0.2);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 10), new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.8 })); bar.rotation.z = Math.PI/2;
+    const wL = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 14), new THREE.MeshStandardMaterial({ color: "#ef4444" })); wL.rotation.z = Math.PI/2; wL.position.x = -0.95;
+    const wR = wL.clone(); wR.position.x = 0.95;
+    barbell.add(bar, wL, wR); scene.add(barbell);
+
+    const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.75, 1.0), new THREE.MeshStandardMaterial({ color: "#7f1d1d", roughness: 0.85 }));
+    sofa.position.set(0, 0.38, -0.3); scene.add(sofa);
+
+    const stairsGroup = new THREE.Group();
+    for (let i = 0; i < 6; i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.32*(i+1), 0.7), new THREE.MeshStandardMaterial({ color: "#22c55e", emissive: "#15803d", emissiveIntensity: 0.35 }));
+      step.position.set(-1.4 + i*0.58, 0.16*(i+1), -0.4);
+      stairsGroup.add(step);
+    }
+    scene.add(stairsGroup);
+
+    function makeBanner(title, sub, col) {
+      const tex = makeTex(512, 150, (ctx, w, h) => {
+        ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
+        ctx.fillStyle = col; ctx.font = "900 36px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText(title, w/2, 66);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px sans-serif"; ctx.fillText(sub, w/2, 118);
+      });
+      return new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.68), new THREE.MeshBasicMaterial({ map: tex }));
+    }
+    const banTrap = makeBanner("JEBAKAN DOPAMIN!", "OTAK MERASA SUKSES TANPA AKSI", "#ff4d4f"); banTrap.position.set(0, 3.05, -0.4);
+    const banRule = makeBanner("ATURAN 1% / HARI", "KECIL TAPI KONSISTEN!", "#4ade80"); banRule.position.set(0, 3.05, -0.4);
+    scene.add(banTrap, banRule);
+
+    // Stickman
+    const stTex = makeTex(512, 768, (ctx) => {
+      ctx.lineCap = "round"; const cx = 256, headY = 178, bt = 272, bb = 512;
+      ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.moveTo(cx-24, bb); ctx.lineTo(cx-38, 734); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+24, bb); ctx.lineTo(cx+38, 734); ctx.stroke();
+      ctx.lineWidth = 20;
+      ctx.beginPath(); ctx.moveTo(cx-52, 336); ctx.lineTo(cx-120, 210); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx+52, 336); ctx.lineTo(cx+120, 210); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(cx-64, bt, 128, bb-bt, 58); ctx.fillStyle = "#2563eb"; ctx.fill(); ctx.lineWidth = 18; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, headY, 90, 0, Math.PI*2); ctx.fillStyle = "#f8f9fa"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#111318"; ctx.beginPath(); ctx.arc(cx-30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx+30, headY-6, 11, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx-22, headY+34); ctx.quadraticCurveTo(cx, headY+54, cx+24, headY+32); ctx.stroke();
+    });
+    const aGeo = new THREE.PlaneGeometry(1.15, 1.72); aGeo.translate(0, 0.86, 0);
+    const actor = new THREE.Mesh(aGeo, new THREE.MeshStandardMaterial({ map: stTex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide }));
+    scene.add(actor);
+
+    class AudioEngine {
+      constructor() {
+        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() { this.enabled = true; }
+      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+
+    let lastSub = "";
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const gymPhase = t < 4.9;
+      const couchPhase = t >= 4.9 && t < 22.33;
+      const habitPhase = t >= 22.33;
+
+      barbell.visible = gymPhase;
+      barbell.position.y = 1.75 + Math.sin(t * 7) * 0.22;
+      sofa.visible = couchPhase;
+      stairsGroup.visible = habitPhase;
+      banTrap.visible = t >= 6.7 && t < 22.33;
+      banRule.visible = habitPhase;
+
+      if (couchPhase) {
+        actor.position.set(0, 0.95, 0.1);
+        actor.rotation.z = Math.PI / 2; // Lying flat on sofa!
+      } else if (habitPhase) {
+        const hp = invLerp(22.33, 32.8, t);
+        actor.position.set(lerp(-1.4, 1.4, hp), lerp(0.32, 1.9, hp), 0.35);
+        actor.rotation.z = 0;
+      } else {
+        actor.position.set(0, 0, 0.4);
+        actor.rotation.z = 0;
+      }
+
+      camera.position.set(Math.sin(t * 0.5) * 0.6, 2.0, 5.2);
+      camera.lookAt(0, 1.7, -0.2);
+
+      let sub = "";
+      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
+      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      renderer.render(scene, camera);
+    }
+
+    const timer = new THREE.Timer(); timer.connect(document);
+    let playing = true, curTime = 0;
+    window.__director = {
+      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; audio.reset(); },
+      play() { playing = true; audio.unlock(); },
+      getDuration() { return DURATION; }
+    };
+    renderAtTime(0);
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+    });
+  </script>
+</body>
+</html>

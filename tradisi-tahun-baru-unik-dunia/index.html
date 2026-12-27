@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Tradisi Tahun Baru Paling Unik di Dunia — 2.5D Short Film</title>
+  <style>
+    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #24192a 0%, #08070f 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
+    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#14121f; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
+    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
+    #gl-canvas { display:block; width:100%; height:100%; }
+    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
+    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
+    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
+    #subtitle-text.pop { transform:scale(1.09); }
+    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DURATION = 32.12;
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.06, end: 2.64 },
+      { id: "s2", t: 2.74, end: 5.68 },
+      { id: "s3", t: 5.78, end: 8.79 },
+      { id: "s4", t: 8.89, end: 12.21 },
+      { id: "s5", t: 12.43, end: 15.39 },
+      { id: "s6", t: 15.49, end: 18.63 },
+      { id: "s7", t: 18.73, end: 22.05 },
+      { id: "s8", t: 22.15, end: 25.40 },
+      { id: "s9", t: 25.62, end: 28.70 },
+      { id: "s10", t: 28.80, end: 31.70 }
+    ];
+    const SUBTITLES = [
+      { t0: 0.00, t1: 1.35, html: 'KENAPA ORANG SPANYOL' },
+      { t0: 1.35, t1: 2.69, html: 'MAKAN <span class="hl-green">12 ANGGUR?!</span>' },
+      { t0: 2.69, t1: 4.20, html: 'TRADISI TAHUN BARU DUNIA' },
+      { t0: 4.20, t1: 5.73, html: 'JAUH <span class="hl">LEBIH UNIK!</span>' },
+      { t0: 5.73, t1: 7.25, html: 'TELAN 1 ANGGUR TIAP' },
+      { t0: 7.25, t1: 8.84, html: '<span class="hl">DENTANG LONCENG</span> 12 MALAM!' },
+      { t0: 8.84, t1: 10.55, html: 'HABIS TEPAT WAKTU,' },
+      { t0: 10.55, t1: 12.32, html: 'SETAHUN PENUH <span class="hl-green">BERUNTUNG!</span>' },
+      { t0: 12.32, t1: 13.90, html: '<span class="hl-red">DENMARK:</span> PECAHKAN PIRING' },
+      { t0: 13.90, t1: 15.44, html: 'DI DEPAN <span class="hl">PINTU TEMAN!</span>' },
+      { t0: 15.44, t1: 17.05, html: 'MAKIN BANYAK PECAHAN,' },
+      { t0: 17.05, t1: 18.68, html: 'MAKIN BANYAK <span class="hl-cyan">SAHABAT!</span>' },
+      { t0: 18.68, t1: 20.40, html: '<span class="hl">KOLOMBIA:</span> LARI KELILING' },
+      { t0: 20.40, t1: 22.10, html: 'SERET <span class="hl-cyan">KOPER KOSONG!</span>' },
+      { t0: 22.10, t1: 23.75, html: 'SIMBOL HARAPAN BANYAK' },
+      { t0: 23.75, t1: 25.51, html: '<span class="hl-green">LIBURAN SERU!</span>' },
+      { t0: 25.51, t1: 27.15, html: 'ANGGUR, PIRING PECAH,' },
+      { t0: 27.15, t1: 28.75, html: 'HINGGA <span class="hl">KOPER KOSONG!</span>' },
+      { t0: 28.75, t1: 30.25, html: 'BEDA BUDAYA, SEMUA' },
+      { t0: 30.25, t1: 32.12, html: 'RAYAKAN <span class="hl">HARAPAN BARU!</span>' }
+    ];
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#181426");
+    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 140);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    handleResize(); window.addEventListener("resize", handleResize);
+
+    scene.add(new THREE.DirectionalLight("#ffe4be", 2.6));
+    scene.add(new THREE.HemisphereLight("#bae6fd", "#292524", 0.78));
+    const accent = new THREE.PointLight("#4ade80", 180, 22, 2);
+    accent.position.set(0, 3.0, 2.2); scene.add(accent);
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+    function makeBanner(title, sub, col) {
+      const tex = makeTex(512, 150, (ctx, w, h) => {
+        ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
+        ctx.fillStyle = col; ctx.font = "900 38px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText(title, w/2, 66);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px sans-serif"; ctx.fillText(sub, w/2, 118);
+      });
+      return new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.68), new THREE.MeshBasicMaterial({ map: tex }));
+    }
+
+    // STAGE 1: SPAIN 12 GRAPES (x = 0)
+    const esStage = new THREE.Group(); scene.add(esStage);
+    const esFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#2b1c26", roughness: 0.9 })); esFloor.rotation.x = -Math.PI/2; esStage.add(esFloor);
+    const grapes = new THREE.Group(); grapes.position.set(0, 1.5, -0.3);
+    const gMat = new THREE.MeshStandardMaterial({ color: "#4ade80", roughness: 0.3 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const g = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), gMat);
+      g.position.set(Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0);
+      grapes.add(g);
+    }
+    esStage.add(grapes);
+    const banES = makeBanner("SPANYOL", "12 ANGGUR JAM 12 MALAM!", "#4ade80"); banES.position.set(0, 2.95, -0.4); esStage.add(banES);
+
+    // STAGE 2: DENMARK BROKEN PLATES (x = 24)
+    const dkStage = new THREE.Group(); dkStage.position.set(24, 0, 0); scene.add(dkStage);
+    const dkFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#2c2420", roughness: 0.9 })); dkFloor.rotation.x = -Math.PI/2; dkStage.add(dkFloor);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.4, 2.5, 0.16), new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.85 })); door.position.set(0, 1.25, -1.2); dkStage.add(door);
+    const shards = [];
+    for (let i = 0; i < 10; i++) {
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 6), new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3 }));
+      sh.position.set((i-4.5)*0.22, 0.15 + (i%3)*0.15, -0.5 + (i%2)*0.3); sh.rotation.set(i, i*0.5, 0); dkStage.add(sh); shards.push(sh);
+    }
+    const banDK = makeBanner("DENMARK", "PECAHKAN PIRING DI PINTU!", "#ff4d4f"); banDK.position.set(0, 2.95, -0.4); dkStage.add(banDK);
+
+    // STAGE 3: COLOMBIA SUITCASE RUN (x = -24)
+    const coStage = new THREE.Group(); coStage.position.set(-24, 0, 0); scene.add(coStage);
+    const coFloor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.9 })); coFloor.rotation.x = -Math.PI/2; coStage.add(coFloor);
+    const suitcase = new THREE.Group();
+    const sCase = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.45), new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.45 })); sCase.position.y = 0.65;
+    const sHandle = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.45, 0.08), new THREE.MeshStandardMaterial({ color: "#111827" })); sHandle.position.y = 1.4;
+    suitcase.add(sCase, sHandle); coStage.add(suitcase);
+    const banCO = makeBanner("KOLOMBIA", "LARI BAWA KOPER KOSONG!", "#38bdf8"); banCO.position.set(0, 2.95, -0.4); coStage.add(banCO);
+
+    class AudioEngine {
+      constructor() {
+        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() { this.enabled = true; }
+      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+
+    let lastSub = "";
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      grapes.rotation.z = t * 1.1;
+      suitcase.position.x = Math.sin(t * 3.0) * 0.85;
+      suitcase.rotation.z = Math.cos(t * 3.0) * 0.12;
+
+      let cx = 0;
+      if (t < 12.32) { cx = 0; accent.color.set("#4ade80"); }
+      else if (t < 18.68) { cx = 24; accent.color.set("#ff4d4f"); }
+      else if (t < 28.75) { cx = -24; accent.color.set("#38bdf8"); }
+      else { cx = 0; accent.color.set("#ffd60a"); }
+
+      accent.position.set(cx, 3.0, 2.2);
+      camera.position.set(cx + Math.sin(t * 0.6) * 0.55, 1.95, 5.1);
+      camera.lookAt(cx, 1.7, -0.4);
+
+      let sub = "";
+      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
+      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      renderer.render(scene, camera);
+    }
+
+    const timer = new THREE.Timer(); timer.connect(document);
+    let playing = true, curTime = 0;
+    window.__director = {
+      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; audio.reset(); },
+      play() { playing = true; audio.unlock(); },
+      getDuration() { return DURATION; }
+    };
+    renderAtTime(0);
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+    });
+  </script>
+</body>
+</html>

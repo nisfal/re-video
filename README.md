@@ -23,6 +23,11 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Kenapa Ada Pohon Cemara di Dalam Rumah Saat Natal? | [`kenapa-pohon-cemara-natal/`](./kenapa-pohon-cemara-natal/) | Buka `http://127.0.0.1:8123/kenapa-pohon-cemara-natal/` |
 | Hitungan Fisika: Seberapa Cepat Kereta Sinterklas (Mach 3.000)? | [`fisika-kereta-sinterklas/`](./fisika-kereta-sinterklas/) | Buka `http://127.0.0.1:8123/fisika-kereta-sinterklas/` |
 | Tradisi Natal Paling Unik di Dunia (KFC Jepang, Venezuela, Islandia) | [`tradisi-natal-unik-dunia/`](./tradisi-natal-unik-dunia/) | Buka `http://127.0.0.1:8123/tradisi-natal-unik-dunia/` |
+| Kenapa Tahun Baru 1 Januari, Padahal Dulu Bulan Maret? | [`kenapa-tahun-baru-1-januari/`](./kenapa-tahun-baru-1-januari/) | Buka `http://127.0.0.1:8123/kenapa-tahun-baru-1-januari/` |
+| Rahasia Kimia Warna-Warni Kembang Api Tahun Baru | [`rahasia-warna-kembang-api/`](./rahasia-warna-kembang-api/) | Buka `http://127.0.0.1:8123/rahasia-warna-kembang-api/` |
+| Negara Pertama & Terakhir Tahun Baru (26 Jam Nonstop!) | [`negara-pertama-tahun-baru/`](./negara-pertama-tahun-baru/) | Buka `http://127.0.0.1:8123/negara-pertama-tahun-baru/` |
+| Kenapa 80% Resolusi Tahun Baru Gagal Sebelum Februari? | [`kenapa-resolusi-gagal-februari/`](./kenapa-resolusi-gagal-februari/) | Buka `http://127.0.0.1:8123/kenapa-resolusi-gagal-februari/` |
+| Tradisi Tahun Baru Paling Unik di Dunia (Spanyol, Denmark, Kolombia) | [`tradisi-tahun-baru-unik-dunia/`](./tradisi-tahun-baru-unik-dunia/) | Buka `http://127.0.0.1:8123/tradisi-tahun-baru-unik-dunia/` |
 
 ## Menjalankan Secara Lokal
 

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Rahasia Kimia Warna-Warni Kembang Api Tahun Baru — 2.5D Short Film</title>
+  <style>
+    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #121830 0%, #04060e 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
+    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#080c1a; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
+    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
+    #gl-canvas { display:block; width:100%; height:100%; }
+    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
+    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
+    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
+    #subtitle-text.pop { transform:scale(1.09); }
+    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+  </style>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+
+    const DURATION = 32.55;
+    const VOICEOVER_CUES = [
+      { id: "s1", t: 0.06, end: 2.47 },
+      { id: "s2", t: 2.57, end: 5.65 },
+      { id: "s3", t: 5.75, end: 8.87 },
+      { id: "s4", t: 8.97, end: 11.97 },
+      { id: "s5", t: 12.19, end: 15.71 },
+      { id: "s6", t: 15.81, end: 19.38 },
+      { id: "s7", t: 19.48, end: 22.79 },
+      { id: "s8", t: 23.01, end: 25.96 },
+      { id: "s9", t: 26.06, end: 28.97 },
+      { id: "s10", t: 29.07, end: 32.13 }
+    ];
+    const SUBTITLES = [
+      { t0: 0.00, t1: 1.25, html: 'BUBUK MESIU HITAM,' },
+      { t0: 1.25, t1: 2.52, html: 'KOK BISA <span class="hl">WARNA-WARNI?!</span>' },
+      { t0: 2.52, t1: 4.10, html: 'BELAH BOLA KEMBANG API,' },
+      { t0: 4.10, t1: 5.70, html: 'ISINYA <span class="hl-cyan">BUKAN BIASA!</span>' },
+      { t0: 5.70, t1: 7.30, html: 'PULUHAN BUTIRAN KECIL' },
+      { t0: 7.30, t1: 8.92, html: 'CAMPURAN <span class="hl">GARAM LOGAM!</span>' },
+      { t0: 8.92, t1: 10.45, html: 'SUMBU TUNDA TERBAKAR' },
+      { t0: 10.45, t1: 12.08, html: 'SAMPAI <span class="hl-cyan">PUNCAK LANGIT!</span>' },
+      { t0: 12.08, t1: 13.90, html: 'PANAS EKSTREM MEMICU' },
+      { t0: 13.90, t1: 15.76, html: 'ELEKTRON <span class="hl">BERCAHAYA!</span>' },
+      { t0: 15.76, t1: 17.60, html: '<span class="hl-red">STRONSIUM = MERAH,</span>' },
+      { t0: 17.60, t1: 19.43, html: '<span class="hl">NATRIUM = KUNING!</span>' },
+      { t0: 19.43, t1: 21.15, html: '<span class="hl-green">BARIUM = HIJAU,</span>' },
+      { t0: 21.15, t1: 22.90, html: '<span class="hl-cyan">TEMBAGA = BIRU!</span>' },
+      { t0: 22.90, t1: 24.45, html: 'BIRU PALING SULIT,' },
+      { t0: 24.45, t1: 26.01, html: 'MUDAH RUSAK <span class="hl-red">KEPANASAN!</span>' },
+      { t0: 26.01, t1: 27.50, html: 'SUSUNAN BUTIRAN ATUR' },
+      { t0: 27.50, t1: 29.02, html: 'BENTUK <span class="hl">HATI &amp; LINGKARAN!</span>' },
+      { t0: 29.02, t1: 30.60, html: 'KEMBANG API ADALAH' },
+      { t0: 30.60, t1: 32.55, html: '<span class="hl-cyan">PERTUNJUKAN KIMIA</span> LANGIT!' }
+    ];
+
+    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+    const lerp = (a,b,t) => a + (b-a)*clamp(t,0,1);
+    const invLerp = (a,b,v) => clamp((v-a)/(b-a),0,1);
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x,0,1), 4);
+
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#070b18");
+    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 120);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+    }
+    handleResize(); window.addEventListener("resize", handleResize);
+
+    scene.add(new THREE.HemisphereLight("#93c5fd", "#1e1b4b", 0.8));
+    const burstLight = new THREE.PointLight("#ffd60a", 240, 26, 2);
+    burstLight.position.set(0, 2.2, 2.0); scene.add(burstLight);
+
+    function makeTex(w, h, fn) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      fn(c.getContext("2d"), w, h);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    }
+
+    // 3D Cutaway Aerial Firework Shell (open hemisphere + glowing metal salt pellets)
+    const shellGroup = new THREE.Group(); shellGroup.position.set(0, 1.85, 0);
+    const outerShell = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 22, 16, 0, Math.PI),
+      new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.7, side: THREE.DoubleSide })
+    );
+    outerShell.rotation.y = Math.PI;
+    const coreCharge = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), new THREE.MeshBasicMaterial({ color: "#ff8c2b" }));
+    shellGroup.add(outerShell, coreCharge);
+
+    const pelletColors = ["#ef4444", "#ffd60a", "#4ade80", "#38bdf8"];
+    const pellets = [];
+    for (let i = 0; i < 28; i++) {
+      const phi = Math.acos(1 - 2 * (i + 0.5) / 28);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      const dx = Math.sin(phi) * Math.cos(theta), dy = Math.cos(phi), dz = Math.sin(phi) * Math.sin(theta);
+      const col = pelletColors[i % 4];
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), new THREE.MeshBasicMaterial({ color: col }));
+      shellGroup.add(m);
+      pellets.push({ mesh: m, dx, dy, dz });
+    }
+    scene.add(shellGroup);
+
+    const chemTex = makeTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
+      ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillStyle = "#ff4d4f"; ctx.fillText("Sr: MERAH   •   Na: KUNING", w/2, 64);
+      ctx.fillStyle = "#4ade80"; ctx.fillText("Ba: HIJAU   •   Cu: BIRU", w/2, 124);
+    });
+    const chemBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.72), new THREE.MeshBasicMaterial({ map: chemTex }));
+    chemBoard.position.set(0, 3.35, -0.4); scene.add(chemBoard);
+
+    class AudioEngine {
+      constructor() {
+        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() { this.enabled = true; }
+      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          }
+        }
+      }
+    }
+    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+
+    let lastSub = "";
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const isBurst = t >= 12.1 || t < 2.5;
+      const cycle = isBurst ? ((t % 3.2) / 3.2) : 0;
+      const rad = isBurst ? lerp(0.55, 2.35, easeOutQuart(cycle)) : 0.75;
+      outerShell.visible = !isBurst;
+      coreCharge.scale.setScalar(1 + Math.sin(t * 20) * 0.15);
+      for (const p of pellets) {
+        p.mesh.position.set(p.dx * rad, p.dy * rad, p.dz * rad);
+        p.mesh.scale.setScalar(isBurst ? Math.max(0.2, 1.2 - cycle) : 1.0);
+      }
+      shellGroup.rotation.y = t * 0.7;
+      chemBoard.visible = t >= 15.7;
+      burstLight.color.set(pelletColors[Math.floor(t * 1.2) % 4]);
+
+      camera.position.set(Math.sin(t * 0.5) * 0.6, 2.0, 5.2);
+      camera.lookAt(0, 1.95, 0);
+
+      let sub = "";
+      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
+      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      renderer.render(scene, camera);
+    }
+
+    const timer = new THREE.Timer(); timer.connect(document);
+    let playing = true, curTime = 0;
+    window.__director = {
+      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; audio.reset(); },
+      play() { playing = true; audio.unlock(); },
+      getDuration() { return DURATION; }
+    };
+    renderAtTime(0);
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
+      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+    });
+  </script>
+</body>
+</html>
