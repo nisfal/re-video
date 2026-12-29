@@ -12,6 +12,7 @@ Setiap kali pengguna memberikan **IDE CERITA** (teks premis, naskah, atau video 
 ## 0. INTEGRASI SKILL WORKSPACE (WAJIB DIGUNAKAN)
 
 Projek ini memiliki skill khusus di `.agents/skills/`. Aktifkan skill yang relevan sebelum menulis kode:
+- **`shorts-retention-hook`**: **WAJIB** aktifkan sebelum merancang premis/naskah untuk menerapkan **Tes Mute 0–1 Detik** (anomali/momen paling seru di detik pertama tanpa perlu suara), aturan **Konsep 1 Detik yang Konsisten (77% pengaruh)**, durasi alami tanpa padding (`25–42 detik`), serta **anti-mass-production** (multi-stage bercerita, bukan presentasi datar 1 ruangan).
 - **`shot-director`**: Gunakan saat merancang storyboard, *blocking*, *beat* waktu, dan spesifikasi gerakan kamera (*start frame → end frame*, kecepatan, *holds*, serta aturan safe-zone vertikal 9:16).
 - **`tight-dialogue-pacing`**: Gunakan saat menulis naskah dialog/narasi, menghasilkan audio `edge-tts`, memangkas jeda hening (*silence trimming*), dan menyusun `VOICEOVER_CUES` secara *audio-first* agar perbincangan padat dan bebas *gap kosong*.
 - **`threejs-fundamentals`, `threejs-lighting`, `threejs-materials`, `threejs-textures`, `threejs-animation`, `threejs-postprocessing`, `threejs-shaders`, `threejs-performance`**: Gunakan sebagai acuan API **Three.js `r186`** agar bebas dari API usang/deprecated.
@@ -22,10 +23,11 @@ Jika pengguna belum mengisi ide cerita (atau masih berupa placeholder `[ISI IDE 
 
 ---
 
-## 1. STRUKTUR NASKAH & RITME (DURASI WAJIB 30–45 DETIK)
+## 1. STRUKTUR NASKAH & RITME (TES MUTE 0–1 DETIK & DURASI PADAT 25–42 DETIK)
 
-- **Perkuat 3 Detik Pertama (Target *Tetap Menonton* > 50–60%):** Langsung mulai pada `0–3 detik` pertama dengan visual mengejutkan, anomali aksi, atau pertanyaan tajam yang memancing rasa penasaran tanpa pembukaan/basa-basi yang bertele-tele (*Frame 0* wajib sudah terkomposisi sebagai *poster/thumbnail*, tidak boleh layar hitam).
-- **Padatkan Durasi ke 30–45 Detik:** Penonton lebih betah menonton sampai habis pada durasi singkat. Pangkas bagian yang kurang penting, detail berulang, dan jeda kosong agar alur cerita atau eksperimen terasa cepat dan padat (**10–14 shot cepat**, *cut* atau transisi kamera setiap **2–3,5 detik**).
+- **Lolos Tes Mute 0–1 Detik (Anti-Stuck 1.000 Views):** Bayangkan penonton menonton **detik 0–1 tanpa suara (di-mute)**. *Frame 0* wajib langsung memperlihatkan **momen paling aneh, menegangkan, atau kontras secara visual** (*in medias res*) sehingga penonton langsung paham konflik dan penasaran dalam 1 detik—penjelasan menyusul setelahnya. Jangan pernah membuka dengan layar hitam, intro tenang, atau narator berceramah di depan papan teks.
+- **Konsep 1 Detik & Anti-Template Massal (Monetisasi Aman):** Setiap video wajib berbentuk **cerita dengan tokoh yang berakting** (minimal **3–4 stage/lokasi 3D berbeda** + ekspresi karakter berubah-ubah + interaksi prop nyata), bukan 1 diorama statis bergaya presentasi/ensiklopedia agar bebas dari penolakan monetisasi *mass-produced content*.
+- **Durasi Alami & Padat (`25–42 Detik`, Tanpa Padding):** Sesuaikan durasi murni dengan kepadatan cerita—jangan pernah memanjangkan durasi secara artifisial ke 45–60 detik. Pangkas detail berulang dan jeda kosong (**10–14 shot cepat**, *cut* setiap **2–3,5 detik**).
 
 Pecah ide cerita menjadi **5 babak utama** dengan kurva tensi berikut:
 
@@ -158,7 +160,7 @@ Setiap kali menghasilkan aplikasi dari ide cerita pengguna, berikan **tiga bagia
 2. **File `index.html` Lengkap & Mandiri (Zero Placeholders):**
    - Tulis langsung ke folder judul baru (`<slug-judul>/index.html` beserta `<slug-judul>/audio/` bila disertai voiceover) di workspace projek.
    - 100% *self-contained*: semua geometri, tekstur *painterly*, sprite karakter + ekspresi, partikel, pencahayaan, timeline kamera, subtitle, dan Web Audio SFX di-generate secara prosedural tanpa aset eksternal selain CDN `three@0.186.0`.
-   - **Verifikasi Sebelum Selesai:** Jalankan pemeriksaan browser/Playwright (`webapp-testing` atau subagent browser) pada `index.html` dengan menguji `window.__director.seek(t)` di beberapa titik babak (`Hook`, `Setup`, `Klimaks`, `Twist/Cutaway`, `Payoff`) untuk memastikan **0 error di console**, bayangan siluet karakter tampil benar, subtitle berganti sinkron, dan komposisi 9:16 terbaca jelas.
+   - **Verifikasi Sebelum Selesai:** Jalankan pemeriksaan browser/Playwright (`webapp-testing` atau subagent browser) pada `index.html` dengan menguji `window.__director.seek(t)` di beberapa titik babak (`Hook`, `Setup`, `Klimaks`, `Twist/Cutaway`, `Payoff`) untuk memastikan **0 error di console**, **lolos Tes Mute 0–1 detik pada screenshot Frame 0/Hook**, bayangan siluet karakter tampil benar, subtitle berganti sinkron, dan komposisi 9:16 terbaca jelas.
 3. **Paket Metadata SEO Siap Upload:**
    Sertakan otomatis paket `Titles`, `Description`, `Hashtags`, dan `Pinned Comment` sesuai aturan pada bagian **Social Media SEO & Metadata Rules** di bawah.
 
