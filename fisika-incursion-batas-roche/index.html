@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Fisika Incursion & Batas Roche (18.000 KM) — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --orange: #fb923c;
+      --text: #f8f9fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1d1429 0%, #05050a 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw; max-height: 100vh;
+      background: #0b0a14;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    @media (max-aspect-ratio: 9 / 16) {
+      #stage-shell { width: 100vw; height: 100vh; border-radius: 0; }
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+    #vignette {
+      pointer-events: none; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 54%, rgba(4, 6, 14, 0.58) 100%);
+      z-index: 2;
+    }
+    #subtitle-zone {
+      position: absolute; left: 6%; right: 6%; bottom: 14.5%;
+      text-align: center; pointer-events: none; z-index: 6;
+      min-height: 76px; display: flex; align-items: center; justify-content: center;
+    }
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12; font-weight: 900; letter-spacing: 0.02em;
+      text-transform: uppercase; color: #fff;
+      -webkit-text-stroke: 2.5px #090a0d; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #090a0d, 0 8px 18px rgba(0, 0, 0, 0.85);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-orange { color: var(--orange); }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ==================== 1. DETERMINISTIC TIMELINE & AUDIO-FIRST CUES ====================
+    const DURATION = 37.95;
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 2.53 },
+      { id: "s2",  t: 2.63,  end: 5.30 },
+      { id: "s3",  t: 5.40,  end: 9.36 },
+      { id: "s4",  t: 9.46,  end: 11.78 },
+      { id: "s5",  t: 11.88, end: 14.78 },
+      { id: "s6",  t: 15.02, end: 18.16 },
+      { id: "s7",  t: 18.26, end: 21.39 },
+      { id: "s8",  t: 21.49, end: 24.09 },
+      { id: "s9",  t: 24.19, end: 27.84 },
+      { id: "s10", t: 27.94, end: 31.01 },
+      { id: "s11", t: 31.25, end: 34.28 },
+      { id: "s12", t: 34.38, end: 37.55 }
+    ];
+
+    const SUBTITLES = [
+      { t0: 0.00,  t1: 1.25,  html: 'LAGI NGOPI PAGI,' },
+      { t0: 1.25,  t1: 2.58,  html: '<span class="hl-red">BUMI KEDUA</span> DI LANGIT!' },
+      { t0: 2.58,  t1: 3.90,  html: 'RAKA TENANG SAJA,' },
+      { t0: 3.90,  t1: 5.35,  html: 'DIKIRA <span class="hl">BELUM TABRAKAN!</span>' },
+      { t0: 5.35,  t1: 7.20,  html: 'ALARM OBSERVATORIUM <span class="hl-red">MERAH!</span>' },
+      { t0: 7.20,  t1: 9.41,  html: 'JARAK TINGGAL <span class="hl">18.000 KM!</span>' },
+      { t0: 9.41,  t1: 10.60, html: 'DR. NARA TERIAK:' },
+      { t0: 10.60, t1: 11.83, html: '<span class="hl-red">TAK SEMPAT</span> TABRAKAN!' },
+      { t0: 11.83, t1: 13.30, html: 'GELAS RAKA <span class="hl">MELAYANG!</span>' },
+      { t0: 13.30, t1: 14.95, html: '<span class="hl-cyan">AIR LAUT</span> NAIK KE LANGIT!' },
+      { t0: 14.95, t1: 16.55, html: '<span class="hl-cyan">MEGA TSUNAMI</span> MENJULANG,' },
+      { t0: 16.55, t1: 18.21, html: 'ASPAL KOTA <span class="hl-red">RETAK!</span>' },
+      { t0: 18.21, t1: 19.80, html: 'INILAH <span class="hl">BATAS ROCHE!</span>' },
+      { t0: 19.80, t1: 21.44, html: 'GRAVITASI <span class="hl-red">MEROBEK PLANET!</span>' },
+      { t0: 21.44, t1: 22.80, html: 'GAYA PASANG SURUTNYA' },
+      { t0: 22.80, t1: 24.14, html: 'KALAHKAN <span class="hl-orange">KERAK BUMI!</span>' },
+      { t0: 24.14, t1: 25.95, html: 'BENUA <span class="hl-red">TERKELUPAS,</span>' },
+      { t0: 25.95, t1: 27.89, html: 'ATMOSFER JADI <span class="hl-cyan">JEMBATAN CAHAYA!</span>' },
+      { t0: 27.89, t1: 29.45, html: 'SEBELUM BERSENTUHAN,' },
+      { t0: 29.45, t1: 31.18, html: 'KEDUA BUMI <span class="hl-red">HANCUR BERKEPING!</span>' },
+      { t0: 31.18, t1: 32.75, html: 'JADI <span class="hl-orange">CINCIN BATU MEMBARA,</span>' },
+      { t0: 32.75, t1: 34.33, html: 'PERSIS <span class="hl">CINCIN SATURNUS!</span>' },
+      { t0: 34.33, t1: 35.95, html: 'INCURSION NYATA:' },
+      { t0: 35.95, t1: 37.95, html: '<span class="hl-red">KIAMAT GRAVITASI!</span>' }
+    ];
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-5, b - a), 0, 1);
+    const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(clamp(x, 0, 1) - 1, 3) + c1 * Math.pow(clamp(x, 0, 1) - 1, 2); };
+
+    // ==================== 2. RENDERER, SCENE, CAMERA (THREE.JS r186) ====================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#263554");
+    scene.fog = new THREE.FogExp2("#263554", 0.018);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 180);
+    const camTarget = new THREE.Vector3(0, 1.5, 0);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540;
+      const h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // ==================== 3. GLOBAL LIGHTING (ZERO MID-TIMELINE ADD/REMOVE) ====================
+    const keyLight = new THREE.DirectionalLight("#ffe4b8", 2.8);
+    keyLight.position.set(7, 11, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 36;
+    keyLight.shadow.camera.left = -9;
+    keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9;
+    keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.normalBias = 0.02;
+    keyLight.shadow.bias = -0.0001;
+    keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#2b2538", 0.72);
+    scene.add(hemiLight);
+
+    const accentPoint = new THREE.PointLight("#ff3b30", 0, 28, 2);
+    accentPoint.position.set(0, 4.2, 2.5);
+    scene.add(accentPoint);
+
+    const accentPoint2 = new THREE.PointLight("#38bdf8", 0, 24, 2);
+    accentPoint2.position.set(-2.5, 2.2, 2.0);
+    scene.add(accentPoint2);
+
+    // ==================== 4. PAINTERLY PROCEDURAL TEXTURE HELPERS ====================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+    function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      drawFn(ctx, w, h);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      if (repeatX > 1 || repeatY > 1) {
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.anisotropy = maxAniso;
+      }
+      return tex;
+    }
+
+    function paintBrushStrokes(ctx, w, h, colors, count, minW, maxW, alpha = 0.14) {
+      let seed = 1337;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = rand() * w, y = rand() * h;
+        const bw = minW + rand() * (maxW - minW);
+        const bh = 6 + rand() * 18;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((rand() - 0.5) * 0.6);
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const asphaltTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#333945"; ctx.fillRect(0, 0, w, h);
+      paintBrushStrokes(ctx, w, h, ["#272c36", "#424a59", "#1f242e", "#525b6d"], 280, 22, 90, 0.22);
+      // Stylized yellow hazard curb line & road dashes
+      ctx.fillStyle = "#eab308"; ctx.fillRect(0, 18, w, 16);
+      ctx.fillStyle = "#e2e8f0";
+      for (let x = 20; x < w; x += 96) ctx.fillRect(x, h * 0.54, 52, 14);
+      // Edge grunge
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(0,0,0,0.28)"); g.addColorStop(0.2, "rgba(0,0,0,0)");
+      g.addColorStop(0.85, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.35)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    }, 3, 2);
+
+    const concreteWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#4b5563"; ctx.fillRect(0, 0, w, h);
+      paintBrushStrokes(ctx, w, h, ["#374151", "#6b7280", "#2f3745", "#9ca3af"], 220, 28, 110, 0.18);
+      ctx.strokeStyle = "#1f2937"; ctx.lineWidth = 6;
+      for (let y = 0; y < h; y += 128) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      for (let x = 0; x < w; x += 128) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      // Rivets
+      ctx.fillStyle = "#111827";
+      for (let y = 16; y < h; y += 128) for (let x = 16; x < w; x += 128) {
+        ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      }
+    }, 2, 2);
+
+    const labFloorTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? "#243247" : "#1b2638";
+        ctx.fillRect(x * 128, y * 128, 128, 128);
+      }
+      paintBrushStrokes(ctx, w, h, ["#334155", "#0f172a", "#475569"], 160, 18, 70, 0.16);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 5;
+      for (let i = 0; i <= 512; i += 128) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+    }, 3, 3);
+
+    const buildingTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#3b475e"; ctx.fillRect(0, 0, w, h);
+      paintBrushStrokes(ctx, w, h, ["#2c3547", "#4d5d7a", "#242c3b"], 180, 20, 80, 0.2);
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
+        const lit = ((r * 7 + c * 13) % 3) !== 0;
+        ctx.fillStyle = lit ? "#fde68a" : "#1e293b";
+        ctx.fillRect(28 + c * 120, 28 + r * 80, 74, 48);
+        ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 5;
+        ctx.strokeRect(28 + c * 120, 28 + r * 80, 74, 48);
+      }
+    });
+
+    const earthPainterlyTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+      const ocean = ctx.createLinearGradient(0, 0, 0, h);
+      ocean.addColorStop(0, "#0c4a6e"); ocean.addColorStop(0.5, "#0284c7"); ocean.addColorStop(1, "#0c4a6e");
+      ctx.fillStyle = ocean; ctx.fillRect(0, 0, w, h);
+      paintBrushStrokes(ctx, w, h, ["#38bdf8", "#0369a1", "#075985"], 260, 40, 140, 0.16);
+      // Continents
+      const landColors = ["#15803d", "#22c55e", "#ca8a04", "#166534"];
+      const blobs = [
+        [180, 175, 110, 72], [320, 230, 85, 65], [510, 165, 140, 85],
+        [660, 280, 95, 78], [840, 190, 115, 68], [460, 355, 80, 50]
+      ];
+      blobs.forEach(([x, y, rx, ry], i) => {
+        ctx.fillStyle = landColors[i % landColors.length];
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0.25 * (i % 3 - 1), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#14532d"; ctx.lineWidth = 8; ctx.stroke();
+      });
+      // Clouds
+      ctx.fillStyle = "rgba(248, 250, 252, 0.42)";
+      for (let i = 0; i < 18; i++) {
+        ctx.beginPath();
+        ctx.ellipse((i * 113) % w, 60 + (i * 59) % (h - 120), 65 + (i % 4) * 28, 16 + (i % 3) * 8, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    const earthAltTex = makeCanvasTex(1024, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#7f1d1d"; ctx.fillRect(0, 0, w, h);
+      paintBrushStrokes(ctx, w, h, ["#b91c1c", "#991b1b", "#ef4444", "#450a0a"], 300, 40, 140, 0.25);
+      const blobs = [[200, 200, 120, 80], [490, 170, 150, 90], [790, 260, 130, 85]];
+      blobs.forEach(([x, y, rx, ry]) => {
+        ctx.fillStyle = "#f97316";
+        ctx.beginPath(); ctx.ellipse(x, y, rx, ry, -0.2, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#450a0a"; ctx.lineWidth = 9; ctx.stroke();
+      });
+      ctx.fillStyle = "rgba(254, 215, 170, 0.32)";
+      for (let i = 0; i < 14; i++) {
+        ctx.beginPath();
+        ctx.ellipse((i * 149) % w, 70 + (i * 63) % (h - 140), 75, 18, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    const cutawayDiscTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      const cx = w / 2, cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+      // Atmosphere rim
+      ctx.beginPath(); ctx.arc(cx, cy, 250, 0, Math.PI * 2); ctx.fillStyle = "#38bdf8"; ctx.fill();
+      // Crust
+      ctx.beginPath(); ctx.arc(cx, cy, 236, 0, Math.PI * 2); ctx.fillStyle = "#57534e"; ctx.fill();
+      // Upper Mantle
+      ctx.beginPath(); ctx.arc(cx, cy, 212, 0, Math.PI * 2); ctx.fillStyle = "#b91c1c"; ctx.fill();
+      paintBrushStrokes(ctx, w, h, ["#ea580c", "#dc2626", "#9a3412"], 120, 18, 55, 0.22);
+      // Clip circle again for crisp layers
+      ctx.globalCompositeOperation = "destination-in";
+      ctx.beginPath(); ctx.arc(cx, cy, 250, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+      // Lower Mantle / Outer Core
+      ctx.beginPath(); ctx.arc(cx, cy, 135, 0, Math.PI * 2); ctx.fillStyle = "#f97316"; ctx.fill();
+      // Inner Core
+      ctx.beginPath(); ctx.arc(cx, cy, 68, 0, Math.PI * 2); ctx.fillStyle = "#fef08a"; ctx.fill();
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(cx, cy, 236, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx, cy, 212, 0, Math.PI * 2); ctx.stroke();
+    });
+
+    const godRayTex = makeCanvasTex(128, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,255,255,0.65)");
+      g.addColorStop(0.55, "rgba(255,255,255,0.20)");
+      g.addColorStop(1, "rgba(255,255,255,0.0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = makeCanvasTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255,255,255,1)");
+      g.addColorStop(0.4, "rgba(255,255,255,0.6)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    // ==================== 5. 2D HYBRID STICKMAN ENGINE (5 EXPRESSIONS + SILHOUETTE SHADOW) ====================
+    function drawStickmanTexture(cfg, expr, pose) {
+      return makeCanvasTex(512, 768, (ctx) => {
+        ctx.clearRect(0, 0, 512, 768);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        const cx = 256, headY = 178, bodyTop = 276, bodyBot = 516;
+
+        // Legs (stepped pose)
+        ctx.strokeStyle = "#111318";
+        ctx.lineWidth = 22;
+        if (pose === "runA") {
+          ctx.beginPath(); ctx.moveTo(cx - 18, bodyBot); ctx.quadraticCurveTo(cx - 75, 620, cx - 108, 728); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 18, bodyBot); ctx.quadraticCurveTo(cx + 85, 610, cx + 112, 692); ctx.stroke();
+        } else if (pose === "runB") {
+          ctx.beginPath(); ctx.moveTo(cx - 18, bodyBot); ctx.quadraticCurveTo(cx - 15, 625, cx + 22, 730); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 18, bodyBot); ctx.quadraticCurveTo(cx - 50, 615, cx - 64, 718); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 26, bodyBot); ctx.quadraticCurveTo(cx - 34, 625, cx - 44, 738); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 26, bodyBot); ctx.quadraticCurveTo(cx + 34, 625, cx + 44, 738); ctx.stroke();
+        }
+
+        // Arms
+        ctx.lineWidth = 20;
+        if (pose === "pointUp") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 110, 415, cx - 95, 488); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 255, cx + 178, 165); ctx.stroke();
+        } else if (pose === "panicHands") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 145, 270, cx - 122, 178); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 145, 270, cx + 122, 178); ctx.stroke();
+        } else if (pose === "holdCup") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 340); ctx.quadraticCurveTo(cx - 98, 420, cx - 82, 488); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 340); ctx.quadraticCurveTo(cx + 115, 375, cx + 158, 338); ctx.stroke();
+        } else if (pose === "runA" || pose === "runB") {
+          const swing = pose === "runA" ? 1 : -1;
+          ctx.beginPath(); ctx.moveTo(cx - 52, 338); ctx.quadraticCurveTo(cx - 118, 340 - swing * 45, cx - 140, 285 - swing * 40); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 338); ctx.quadraticCurveTo(cx + 118, 340 + swing * 45, cx + 145, 285 + swing * 40); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 102, 420, cx - 88, 495); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 102, 420, cx + 88, 495); ctx.stroke();
+        }
+
+        // Pill Torso
+        ctx.beginPath();
+        ctx.roundRect(cx - 64, bodyTop, 128, bodyBot - bodyTop, 56);
+        ctx.fillStyle = cfg.bodyColor; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Outfit details
+        if (cfg.role === "scientist") {
+          ctx.fillStyle = "#0ea5e9";
+          ctx.beginPath(); ctx.moveTo(cx, bodyTop + 16); ctx.lineTo(cx - 16, bodyTop + 120); ctx.lineTo(cx, bodyTop + 145); ctx.lineTo(cx + 16, bodyTop + 120); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 7; ctx.stroke();
+          // Pocket + pen
+          ctx.strokeRect(cx + 18, bodyTop + 78, 30, 34);
+        } else if (cfg.role === "raka") {
+          // Jacket zipper line
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.moveTo(cx, bodyTop + 14); ctx.lineTo(cx, bodyBot - 14); ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath(); ctx.arc(cx, headY, 84, 0, Math.PI * 2);
+        ctx.fillStyle = "#f8f9fa"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Accessories (Cap / Glasses)
+        if (cfg.hat) {
+          ctx.fillStyle = cfg.hatColor || "#dc2626";
+          ctx.beginPath(); ctx.arc(cx, headY - 12, 84, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+          ctx.lineWidth = 14; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 30, headY - 20); ctx.lineTo(cx + 128, headY - 10); ctx.lineWidth = 18; ctx.stroke();
+        }
+        if (cfg.glasses) {
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 9;
+          ctx.strokeRect(cx - 56, headY - 26, 44, 30);
+          ctx.strokeRect(cx + 12, headY - 26, 44, 30);
+          ctx.beginPath(); ctx.moveTo(cx - 12, headY - 11); ctx.lineTo(cx + 12, headY - 11); ctx.stroke();
+        }
+
+        // Facial Expressions (5 crisp states)
+        ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318";
+        if (expr === "neutral") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(cx - 20, headY + 30); ctx.lineTo(cx + 22, headY + 30); ctx.stroke();
+        } else if (expr === "smirk") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(cx - 42, headY - 26); ctx.lineTo(cx - 14, headY - 20); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 14, headY - 26); ctx.lineTo(cx + 42, headY - 32); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 10, headY + 42, cx + 36, headY + 18); ctx.stroke();
+        } else if (expr === "shock") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 5, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (expr === "panic") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 26, headY - 12, 6, 0, Math.PI * 2); ctx.arc(cx + 30, headY - 12, 6, 0, Math.PI * 2); ctx.fill();
+          // Wavy screaming mouth
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 26, 24, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+          // Sweat drops
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.moveTo(cx + 96, headY - 48); ctx.quadraticCurveTo(cx + 114, headY - 14, cx + 96, headY - 6); ctx.quadraticCurveTo(cx + 78, headY - 14, cx + 96, headY - 48); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(cx - 98, headY - 30); ctx.quadraticCurveTo(cx - 112, headY - 2, cx - 98, headY + 4); ctx.quadraticCurveTo(cx - 84, headY - 2, cx - 98, headY - 30); ctx.fill();
+        } else if (expr === "angry") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 4, 10, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 4, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(cx - 48, headY - 30); ctx.lineTo(cx - 12, headY - 16); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 48, headY - 30); ctx.lineTo(cx + 12, headY - 16); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 38); ctx.quadraticCurveTo(cx, headY + 20, cx + 24, headY + 38); ctx.stroke();
+        }
+      });
+    }
+
+    function createStickman(cfg, height = 1.75) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height);
+      geo.translate(0, height / 2, 0); // Pivot exactly at feet!
+
+      const cache = new Map();
+      const getTex = (expr, pose) => {
+        const key = `${expr}|${pose}`;
+        if (!cache.has(key)) cache.set(key, drawStickmanTexture(cfg, expr, pose));
+        return cache.get(key);
+      };
+
+      const initTex = getTex("neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({
+        map: initTex, alphaTest: 0.5, transparent: false,
+        roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide
+      });
+      const depthMat = new THREE.MeshDepthMaterial({
+        depthPacking: THREE.RGBADepthPacking, map: initTex, alphaTest: 0.5
+      });
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.customDepthMaterial = depthMat;
+
+      const root = new THREE.Group();
+      root.add(mesh);
+
+      // Hand socket for 3D props (coffee cup, tablet, etc.)
+      const handSocket = new THREE.Object3D();
+      handSocket.position.set(width * 0.31, height * 0.56, 0.06);
+      mesh.add(handSocket);
+
+      let curKey = "neutral|idle";
+      return {
+        root, mesh, handSocket,
+        setPose(expr, pose) {
+          const key = `${expr}|${pose}`;
+          if (key !== curKey) {
+            curKey = key;
+            const tex = getTex(expr, pose);
+            mat.map = tex;
+            depthMat.map = tex;
+          }
+        },
+        billboardY(camPos) {
+          mesh.rotation.y = Math.atan2(camPos.x - root.position.x, camPos.z - root.position.z);
+        }
+      };
+    }
+
+    // ==================== 6. STAGE A: DERMAGA & KOTA PESISIR ====================
+    const stageCity = new THREE.Group();
+    scene.add(stageCity);
+
+    // Asphalt Pier Deck
+    const pierFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(18, 0.6, 10),
+      new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88, metalness: 0.06 })
+    );
+    pierFloor.position.set(0, -0.3, 1.5);
+    pierFloor.receiveShadow = true;
+    stageCity.add(pierFloor);
+
+    // Glowing lava/quake cracks on pier (revealed in Shot 6)
+    const crackGroup = new THREE.Group();
+    const crackMat = new THREE.MeshStandardMaterial({ color: "#fb923c", emissive: "#ff3b30", emissiveIntensity: 1.8, roughness: 0.4 });
+    [[-1.6, 1.2, 1.9, 0.14, 0.3], [0.4, 2.1, 2.4, 0.16, -0.4], [1.9, 0.8, 1.8, 0.12, 0.55]].forEach(([x, z, len, w, rot]) => {
+      const c = new THREE.Mesh(new THREE.BoxGeometry(len, 0.04, w), crackMat);
+      c.position.set(x, 0.01, z); c.rotation.y = rot;
+      crackGroup.add(c);
+    });
+    stageCity.add(crackGroup);
+
+    // Pier Guardrail posts
+    const railMat = new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.55, metalness: 0.45 });
+    for (let x = -7; x <= 7; x += 2.0) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), railMat);
+      post.position.set(x, 0.47, -3.2); post.castShadow = true; post.receiveShadow = true;
+      stageCity.add(post);
+    }
+    const railBar = new THREE.Mesh(new THREE.BoxGeometry(14.5, 0.1, 0.1), railMat);
+    railBar.position.set(0, 0.88, -3.2); railBar.castShadow = true;
+    stageCity.add(railBar);
+
+    // Street Lamp
+    const lampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 4.4, 10), new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.6, roughness: 0.4 }));
+    lampPole.position.set(-3.1, 2.2, -2.5); lampPole.castShadow = true;
+    stageCity.add(lampPole);
+    const lampHead = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.18, 0.28), new THREE.MeshStandardMaterial({ color: "#475569", emissive: "#fde047", emissiveIntensity: 0.7 }));
+    lampHead.position.set(-2.75, 4.35, -2.5);
+    stageCity.add(lampHead);
+
+    // Coastal City Skyline Buildings (Left & Right Framing)
+    const bldgMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.82, metalness: 0.08 });
+    [
+      [-6.8, 3.2, -5.5, 2.8, 6.4, 2.8],
+      [-4.2, 2.4, -7.2, 2.4, 4.8, 2.4],
+      [6.4, 3.8, -6.0, 2.9, 7.6, 2.9],
+      [4.1, 2.3, -8.2, 2.2, 4.6, 2.2]
+    ].forEach(([x, y, z, w, h, d]) => {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bldgMat);
+      b.position.set(x, y - 0.3, z); b.castShadow = true; b.receiveShadow = true;
+      stageCity.add(b);
+    });
+
+    // Parked Stylized Sedan Car
+    const carGroup = new THREE.Group();
+    const carBody = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.58, 0.95), new THREE.MeshStandardMaterial({ color: "#0284c7", roughness: 0.45, metalness: 0.35 }));
+    carBody.position.y = 0.45; carBody.castShadow = true; carBody.receiveShadow = true;
+    const carCabin = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 0.84), new THREE.MeshStandardMaterial({ color: "#bae6fd", roughness: 0.25, metalness: 0.2 }));
+    carCabin.position.set(-0.1, 0.92, 0); carCabin.castShadow = true;
+    carGroup.add(carBody, carCabin);
+    carGroup.position.set(-3.4, 0, 2.2); carGroup.rotation.y = 0.28;
+    stageCity.add(carGroup);
+
+    // Ocean Surface behind pier
+    const oceanMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(55, 36),
+      new THREE.MeshStandardMaterial({ color: "#0369a1", roughness: 0.32, metalness: 0.18 })
+    );
+    oceanMesh.rotation.x = -Math.PI / 2;
+    oceanMesh.position.set(0, -0.55, -21);
+    stageCity.add(oceanMesh);
+
+    // Rising Mega-Tsunami Wall (lifts toward sky in Shot 5-6!)
+    const tsunamiGroup = new THREE.Group();
+    const waveBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.6, 3.8, 18, 20, 1, false, 0, Math.PI),
+      new THREE.MeshStandardMaterial({ color: "#0284c7", emissive: "#0c4a6e", emissiveIntensity: 0.35, roughness: 0.25, metalness: 0.15, side: THREE.DoubleSide })
+    );
+    waveBody.rotation.z = Math.PI / 2;
+    const waveFoam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.65, 0.65, 18.2, 14),
+      new THREE.MeshStandardMaterial({ color: "#e0f2fe", emissive: "#7dd3fc", emissiveIntensity: 0.45, roughness: 0.6 })
+    );
+    waveFoam.rotation.z = Math.PI / 2;
+    waveFoam.position.set(0, 2.4, 1.3);
+    tsunamiGroup.add(waveBody, waveFoam);
+    tsunamiGroup.position.set(0, -4.5, -10.5);
+    stageCity.add(tsunamiGroup);
+
+    // Giant Second Earth Looming in the City Sky
+    const skyEarthGroup = new THREE.Group();
+    const skyEarth = new THREE.Mesh(
+      new THREE.SphereGeometry(5.6, 36, 28),
+      new THREE.MeshStandardMaterial({ map: earthAltTex, roughness: 0.55, metalness: 0.05 })
+    );
+    const skyEarthHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(5.95, 28, 22),
+      new THREE.MeshBasicMaterial({ color: "#fb7185", transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false })
+    );
+    skyEarthGroup.add(skyEarth, skyEarthHalo);
+    skyEarthGroup.position.set(0.2, 9.2, -26);
+    stageCity.add(skyEarthGroup);
+
+    // Volumetric Sky Beam (God Ray from Second Earth)
+    const skyRay = new THREE.Mesh(
+      new THREE.ConeGeometry(5.2, 16, 20, 1, true),
+      new THREE.MeshBasicMaterial({ map: godRayTex, color: "#fca5a5", transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    skyRay.position.set(0.2, 5.2, -14);
+    stageCity.add(skyRay);
+
+    // Floating anti-gravity debris pebbles on pier
+    const floatRocks = [];
+    const pebbleMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.85 });
+    for (let i = 0; i < 16; i++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.08 + (i % 3) * 0.04, 0), pebbleMat);
+      m.castShadow = true;
+      stageCity.add(m);
+      floatRocks.push({ mesh: m, x: -2.8 + (i * 0.37) % 5.6, z: -1.8 + (i * 0.61) % 3.6, speed: 0.7 + (i % 4) * 0.35 });
+    }
+
+    // Characters in Stage A: Raka + Bima
+    const raka = createStickman({ role: "raka", bodyColor: "#f97316", hat: true, hatColor: "#ef4444" }, 1.78);
+    stageCity.add(raka.root);
+
+    const bima = createStickman({ role: "bima", bodyColor: "#2563eb", glasses: true }, 1.72);
+    stageCity.add(bima.root);
+
+    // 3D Coffee Mug Prop (starts in Raka's hand, floats upward in Shot 5!)
+    const coffeeCup = new THREE.Group();
+    const cupBody = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.24, 14), new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.3 }));
+    const cupLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 14), new THREE.MeshStandardMaterial({ color: "#451a03", roughness: 0.2 }));
+    cupLiquid.position.y = 0.11;
+    coffeeCup.add(cupBody, cupLiquid);
+    stageCity.add(coffeeCup);
+
+    // ==================== 7. STAGE B: RUANG OBSERVATORIUM & RADAR ====================
+    const stageLab = new THREE.Group();
+    scene.add(stageLab);
+
+    const labFloor = new THREE.Mesh(
+      new THREE.PlaneGeometry(14, 14),
+      new THREE.MeshStandardMaterial({ map: labFloorTex, roughness: 0.8, metalness: 0.1 })
+    );
+    labFloor.rotation.x = -Math.PI / 2;
+    labFloor.receiveShadow = true;
+    stageLab.add(labFloor);
+
+    const labBackWall = new THREE.Mesh(
+      new THREE.BoxGeometry(11, 6.2, 0.4),
+      new THREE.MeshStandardMaterial({ map: concreteWallTex, roughness: 0.85 })
+    );
+    labBackWall.position.set(0, 3.1, -3.2);
+    labBackWall.receiveShadow = true;
+    stageLab.add(labBackWall);
+
+    // Large Emissive Radar Monitor Screen
+    const radarScreenTex = makeCanvasTex(512, 340, (ctx, w, h) => {
+      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      // Radar rings
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)"; ctx.lineWidth = 3;
+      [42, 82, 122].forEach(r => { ctx.beginPath(); ctx.arc(145, 185, r, 0, Math.PI * 2); ctx.stroke(); });
+      // Two colliding dots
+      ctx.fillStyle = "#38bdf8"; ctx.beginPath(); ctx.arc(110, 185, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(180, 185, 22, 0, Math.PI * 2); ctx.fill();
+      // Warning text
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(26, 24, w - 52, 46);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 26px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("PERINGATAN: BATAS ROCHE!", w / 2, 56);
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 36px 'Arial Black', sans-serif"; ctx.fillText("18.000 KM", 268, 162);
+      ctx.fillStyle = "#f87171"; ctx.font = "800 18px sans-serif"; ctx.fillText("STATUS: KERAK ROBEK", 268, 208);
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("GRAVITASI: EKSTREM", 268, 244);
+    });
+    const radarScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 2.1),
+      new THREE.MeshStandardMaterial({ map: radarScreenTex, emissiveMap: radarScreenTex, emissive: "#ffffff", emissiveIntensity: 0.95, roughness: 0.98, metalness: 0.0 })
+    );
+    radarScreen.position.set(0, 2.55, -2.92);
+    stageLab.add(radarScreen);
+
+    // Radar Console Desk + Blinking Buttons
+    const consoleDesk = new THREE.Mesh(
+      new THREE.BoxGeometry(3.8, 1.05, 1.15),
+      new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.65, metalness: 0.35 })
+    );
+    consoleDesk.position.set(0, 0.52, -1.65); consoleDesk.castShadow = true; consoleDesk.receiveShadow = true;
+    stageLab.add(consoleDesk);
+
+    const btnRed = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 0.12, 16), new THREE.MeshStandardMaterial({ color: "#ef4444", emissive: "#ff2d20", emissiveIntensity: 1.4 }));
+    btnRed.position.set(0.85, 1.1, -1.55);
+    stageLab.add(btnRed);
+
+    // Rotating Red Siren Lamp + Volumetric Cone
+    const sirenFixture = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.35, 14), new THREE.MeshStandardMaterial({ color: "#dc2626", emissive: "#ff1e1e", emissiveIntensity: 2.0 }));
+    sirenFixture.position.set(0, 4.35, -2.5);
+    stageLab.add(sirenFixture);
+
+    const sirenRay = new THREE.Mesh(
+      new THREE.ConeGeometry(2.6, 5.5, 18, 1, true),
+      new THREE.MeshBasicMaterial({ map: godRayTex, color: "#ff3b30", transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    sirenRay.position.set(0, 2.0, -2.5);
+    stageLab.add(sirenRay);
+
+    // Character in Stage B: Dr. Nara
+    const nara = createStickman({ role: "scientist", bodyColor: "#f1f5f9", glasses: true }, 1.76);
+    stageLab.add(nara.root);
+
+    // ==================== 8. STAGE C: 3D CUTAWAY BATAS ROCHE ====================
+    const stageCutaway = new THREE.Group();
+    scene.add(stageCutaway);
+
+    // Cutaway Earth (True Rear Hemisphere + Unobstructed Front Cross-Section Disc)
+    const earthCutGroup = new THREE.Group();
+    const earthShell = new THREE.Mesh(
+      new THREE.SphereGeometry(1.18, 32, 24, Math.PI, Math.PI),
+      new THREE.MeshStandardMaterial({ map: earthPainterlyTex, roughness: 0.65 })
+    );
+    const cutFace = new THREE.Mesh(
+      new THREE.CircleGeometry(1.18, 40),
+      new THREE.MeshStandardMaterial({ map: cutawayDiscTex, emissiveMap: cutawayDiscTex, emissive: "#ffffff", emissiveIntensity: 0.72, roughness: 0.92, side: THREE.DoubleSide })
+    );
+    cutFace.position.z = 0.02;
+    earthCutGroup.add(earthShell, cutFace);
+    earthCutGroup.position.set(-1.35, 1.85, 0);
+    stageCutaway.add(earthCutGroup);
+
+    // Peeling Continental Crust Chunks (rugged dark rock with magma rim!)
+    const crustPlates = [];
+    const crustMat = new THREE.MeshStandardMaterial({ color: "#3f3834", emissive: "#9a3412", emissiveIntensity: 0.45, roughness: 0.9 });
+    for (let i = 0; i < 11; i++) {
+      const ang = -0.85 + (i / 10) * 1.7;
+      const p = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + (i % 3) * 0.03, 0), crustMat);
+      stageCutaway.add(p);
+      crustPlates.push({ mesh: p, ang, r0: 1.16 });
+    }
+
+    // Second Earth on Right Side of Cutaway
+    const earthB_Cut = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 32, 24),
+      new THREE.MeshStandardMaterial({ map: earthAltTex, roughness: 0.5 })
+    );
+    earthB_Cut.position.set(1.85, 1.85, -0.1);
+    stageCutaway.add(earthB_Cut);
+
+    // Glowing Red Roche Limit Ring (18.000 KM)
+    const rocheRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.62, 0.045, 12, 56),
+      new THREE.MeshBasicMaterial({ color: "#ff3b30" })
+    );
+    rocheRing.position.set(-1.35, 1.85, 0.05);
+    stageCutaway.add(rocheRing);
+
+    // Holographic Distance Label Board (clean, small, readable above cutaway)
+    const rocheLabelTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.92)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ff3b30"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("BATAS ROCHE: 18.000 KM", w / 2, 58);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 18px sans-serif";
+      ctx.fillText("GAYA PASANG SURUT > IKATAN KERAK BUMI", w / 2, 102);
+    });
+    const rocheLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 0.70), new THREE.MeshBasicMaterial({ map: rocheLabelTex }));
+    rocheLabel.position.set(0.15, 3.85, 0.1);
+    stageCutaway.add(rocheLabel);
+
+    // Tidal Light Bridge (Atmosphere & Ocean siphoning across Roche Limit!)
+    const tidalDrops = [];
+    const tidalMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending });
+    for (let i = 0; i < 36; i++) {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.055 + (i % 3) * 0.025, 8, 8), tidalMat);
+      stageCutaway.add(drop);
+      tidalDrops.push({ mesh: drop, phase: i / 36, offsetY: ((i % 5) - 2) * 0.12 });
+    }
+
+    // ==================== 9. STAGE D: ORBIT KIAMAT GRAVITASI (FIERY SATURN RING) ====================
+    const stageOrbit = new THREE.Group();
+    scene.add(stageOrbit);
+
+    // Molten Core Remnant
+    const moltenCore = new THREE.Mesh(
+      new THREE.SphereGeometry(0.72, 28, 22),
+      new THREE.MeshStandardMaterial({ color: "#f97316", emissive: "#ea580c", emissiveIntensity: 1.5, roughness: 0.45 })
+    );
+    moltenCore.position.set(0, 1.8, 0);
+    stageOrbit.add(moltenCore);
+
+    // Shattering Halves (visible at start of Shot 10 before exploding into ring!)
+    const shatterA = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 18), new THREE.MeshStandardMaterial({ map: earthPainterlyTex, roughness: 0.6 }));
+    const shatterB = new THREE.Mesh(new THREE.SphereGeometry(0.92, 24, 18), new THREE.MeshStandardMaterial({ map: earthAltTex, roughness: 0.6 }));
+    stageOrbit.add(shatterA, shatterB);
+
+    // 110 Glowing Rock Debris Ring (Saturn-like fiery ring!)
+    const ringDebris = [];
+    const hotRockMat = new THREE.MeshStandardMaterial({ color: "#fb923c", emissive: "#dc2626", emissiveIntensity: 0.95, roughness: 0.65 });
+    const darkRockMat = new THREE.MeshStandardMaterial({ color: "#78716c", emissive: "#9a3412", emissiveIntensity: 0.4, roughness: 0.85 });
+    for (let i = 0; i < 110; i++) {
+      const m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.055 + (i % 5) * 0.028, 0), i % 3 === 0 ? hotRockMat : darkRockMat);
+      stageOrbit.add(m);
+      ringDebris.push({
+        mesh: m,
+        ang: (i / 110) * Math.PI * 2,
+        rad: 1.15 + (i % 9) * 0.21,
+        yOff: ((i % 7) - 3) * 0.06,
+        spd: 0.55 + (i % 4) * 0.14
+      });
+    }
+
+    // Ring Glow Halo
+    const ringGlow = new THREE.Mesh(
+      new THREE.RingGeometry(1.05, 3.1, 64),
+      new THREE.MeshBasicMaterial({ color: "#fb923c", transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false })
+    );
+    ringGlow.position.set(0, 1.8, 0);
+    ringGlow.rotation.x = Math.PI / 2.25;
+    stageOrbit.add(ringGlow);
+
+    // ==================== 10. ATMOSPHERIC PARTICLES (STARS / EMBERS / DUST) ====================
+    const ptCount = 260;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 18 - 9;
+      ptPos[i * 3 + 1] = ((Math.sin(i * 78.233) * 19341.23) % 1 + 1) * 6;
+      ptPos[i * 3 + 2] = (Math.sin(i * 45.164) * 9182.11 % 1) * 18 - 11;
+    }
+    const ptGeo = new THREE.BufferGeometry();
+    ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
+    const ptMat = new THREE.PointsMaterial({ map: softDotTex, size: 0.16, color: "#fef3c7", transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false });
+    const particles = new THREE.Points(ptGeo, ptMat);
+    scene.add(particles);
+
+    // ==================== 11. AUDIO ENGINE (ARDI VOICEOVER + PROCEDURAL WEB AUDIO SFX) ====================
+    class AudioEngine {
+      constructor() {
+        this.enabled = false;
+        this.ctx = null;
+        this.clips = new Map();
+        this.triggered = new Set();
+        this.sfxTriggered = new Set();
+        for (const c of VOICEOVER_CUES) {
+          const a = new Audio(`audio/ardi/${c.id}.mp3`);
+          a.preload = "auto";
+          this.clips.set(c.id, a);
+        }
+      }
+      unlock() {
+        this.enabled = true;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      }
+      reset() {
+        this.triggered.clear();
+        this.sfxTriggered.clear();
+        for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; }
+      }
+      playTone(freqStart, freqEnd, dur, type = "sine", vol = 0.08) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + dur);
+      }
+      sync(t, isPlaying) {
+        if (!this.enabled || !isPlaying) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
+            this.triggered.add(c.id);
+            const a = this.clips.get(c.id);
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+        const fireSfx = (key, at, fn) => {
+          if (t >= at && t < at + 0.22 && !this.sfxTriggered.has(key)) { this.sfxTriggered.add(key); fn(); }
+        };
+        fireSfx("alarm", 5.42, () => this.playTone(720, 480, 0.45, "sawtooth", 0.06));
+        fireSfx("float", 11.90, () => this.playTone(220, 660, 0.55, "triangle", 0.07));
+        fireSfx("quake", 15.05, () => this.playTone(95, 35, 0.85, "sawtooth", 0.11));
+        fireSfx("shatter", 27.96, () => this.playTone(140, 28, 1.1, "sawtooth", 0.12));
+      }
+    }
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // ==================== 12. DETERMINISTIC STORY DIRECTOR (renderAtTime) ====================
+    let lastSubHtml = "";
+    function setSubtitle(t) {
+      let html = "";
+      for (const s of SUBTITLES) { if (t >= s.t0 && t < s.t1) { html = s.html; break; } }
+      if (html !== lastSubHtml) {
+        lastSubHtml = html;
+        subEl.innerHTML = html;
+        subEl.classList.remove("pop");
+        void subEl.offsetWidth;
+        if (html) subEl.classList.add("pop");
+      }
+    }
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14; // Snappy 14 FPS hand-animated stickman feel!
+      setSubtitle(t);
+
+      // Determine active stage by exact story cuts:
+      // [0.00 - 5.38]   Stage A: Dermaga Kota (Hook & Setup — Raka & Bima)
+      // [5.38 - 11.86]  Stage B: Observatorium (Escalation — Dr. Nara & Alarm 18.000 km)
+      // [11.86 - 18.24] Stage A: Dermaga Kota (Crisis — Coffee Floats, Mega Tsunami, Quake!)
+      // [18.24 - 27.92] Stage C: 3D Cutaway Batas Roche (Mechanism — Crust Peeling & Tidal Bridge)
+      // [27.92 - 37.95] Stage D: Orbit Kiamat Gravitasi (Climax & Payoff — Fiery Saturn Ring)
+      const isCityEarly = t < 5.38;
+      const isLab       = t >= 5.38 && t < 11.86;
+      const isCityCrisis = t >= 11.86 && t < 18.24;
+      const isCutaway   = t >= 18.24 && t < 27.92;
+      const isOrbit     = t >= 27.92;
+
+      stageCity.visible    = isCityEarly || isCityCrisis;
+      stageLab.visible     = isLab;
+      stageCutaway.visible = isCutaway;
+      stageOrbit.visible   = isOrbit;
+
+      let camX = 0, camY = 1.9, camZ = 6.2, fov = 48;
+      let lookX = 0, lookY = 1.7, lookZ = 0;
+      let shake = 0;
+
+      // ---------- STAGE A (EARLY): HOOK & SETUP (0.00 - 5.38s) ----------
+      if (isCityEarly) {
+        scene.background.set("#283d63");
+        scene.fog.color.set("#283d63");
+        scene.fog.density = 0.016;
+        keyLight.color.set("#ffe4b8"); keyLight.intensity = 2.9; keyLight.position.set(7, 11, 8);
+        hemiLight.color.set("#93c5fd"); hemiLight.groundColor.set("#312e47"); hemiLight.intensity = 0.78;
+        accentPoint.intensity = 0; accentPoint2.intensity = 0;
+
+        crackGroup.visible = false;
+        tsunamiGroup.position.set(0, -6.5, -13);
+        skyEarthGroup.position.set(0.3, 8.8, -26);
+        skyEarthGroup.scale.setScalar(1.0 + invLerp(0, 5.38, t) * 0.15);
+        skyEarth.rotation.y = t * 0.12;
+        skyRay.material.opacity = 0.18;
+        floatRocks.forEach(r => { r.mesh.visible = false; });
+
+        // Raka & Bima blocking
+        raka.root.position.set(-0.75, 0, 0.9);
+        bima.root.position.set(1.05, 0, 0.45);
+        const hop = Math.abs(Math.sin(steppedT * 5.2)) * 0.06;
+
+        if (t < 2.60) {
+          // SHOT 1 (0.00 - 2.60s): Frame 0 Poster! Raka holds coffee, Bima points at Second Earth in sky
+          const u = easeInOutCubic(invLerp(0, 2.60, t));
+          raka.setPose(t > 1.1 ? "shock" : "neutral", "holdCup");
+          bima.setPose("panic", "pointUp");
+          raka.mesh.scale.set(1, 1 + (t > 1.1 ? Math.sin(steppedT * 12) * 0.04 : 0), 1);
+          bima.mesh.scale.set(1, 1 + hop, 1);
+
+          camX = lerp(0.15, -0.1, u);
+          camY = lerp(1.55, 2.05, u);
+          camZ = lerp(5.4, 4.9, u);
+          lookX = 0.1; lookY = lerp(2.2, 3.1, u); lookZ = -3.0;
+          fov = lerp(52, 50, u);
+        } else {
+          // SHOT 2 (2.60 - 5.38s): Close-up on Raka smirking calmly with coffee
+          const u = easeOutQuart(invLerp(2.60, 5.38, t));
+          raka.setPose("smirk", "holdCup");
+          bima.setPose("shock", "pointUp");
+          raka.mesh.scale.set(1 - Math.sin(steppedT * 6) * 0.02, 1 + Math.sin(steppedT * 6) * 0.02, 1);
+
+          camX = lerp(-0.45, -0.72, u);
+          camY = lerp(1.55, 1.48, u);
+          camZ = lerp(3.45, 2.85, u);
+          lookX = -0.68; lookY = 1.38; lookZ = 0.85;
+          fov = 40;
+        }
+
+        // Attach coffee cup to Raka's hand
+        coffeeCup.visible = true;
+        const cupWorld = new THREE.Vector3();
+        raka.handSocket.getWorldPosition(cupWorld);
+        coffeeCup.position.copy(cupWorld);
+        coffeeCup.rotation.set(0, t * 0.3, 0);
+        ptMat.color.set("#fef3c7"); ptMat.opacity = 0.45;
+      }
+
+      // ---------- STAGE B: OBSERVATORIUM & ALARM 18.000 KM (5.38 - 11.86s) ----------
+      else if (isLab) {
+        scene.background.set("#110c18");
+        scene.fog.color.set("#110c18");
+        scene.fog.density = 0.032;
+        keyLight.color.set("#cbd5e1"); keyLight.intensity = 1.35; keyLight.position.set(3, 7, 5);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#2e1018"); hemiLight.intensity = 0.55;
+
+        // Pulsing red emergency alarm candela light
+        const pulse = 0.5 + 0.5 * Math.sin(t * 11.0);
+        accentPoint.color.set("#ff2d20");
+        accentPoint.position.set(Math.sin(t * 5) * 1.8, 3.9, -1.2);
+        accentPoint.intensity = 90 + pulse * 140;
+        accentPoint2.color.set("#38bdf8");
+        accentPoint2.position.set(-1.8, 2.0, 1.2);
+        accentPoint2.intensity = 25;
+        sirenRay.rotation.z = Math.sin(t * 5.0) * 0.45;
+        sirenRay.material.opacity = 0.18 + pulse * 0.22;
+
+        const uLab = invLerp(5.38, 11.86, t);
+        nara.root.position.set(lerp(-1.05, -0.45, easeOutQuart(invLerp(5.38, 7.2, t))), 0, -0.55);
+
+        if (t < 9.42) {
+          // SHOT 3 (5.38 - 9.42s): Medium wide pushing into full radar screen + Dr. Nara pointing
+          const u = easeInOutCubic(invLerp(5.38, 9.42, t));
+          nara.setPose(t > 7.1 ? "shock" : "angry", "pointUp");
+          nara.mesh.scale.set(1, 1 + Math.abs(Math.sin(steppedT * 9)) * 0.04, 1);
+
+          camX = lerp(0.35, 0.05, u);
+          camY = lerp(2.05, 2.25, u);
+          camZ = lerp(4.65, 3.65, u);
+          lookX = 0.0; lookY = lerp(1.95, 2.25, u); lookZ = -2.4;
+          fov = lerp(52, 48, u);
+          shake = 0.015;
+        } else {
+          // SHOT 4 (9.42 - 11.86s): Tight close-up on Dr. Nara shouting in panic!
+          const u = easeOutQuart(invLerp(9.42, 11.86, t));
+          nara.setPose("panic", "panicHands");
+          nara.mesh.scale.set(1 - Math.sin(steppedT * 14) * 0.04, 1 + Math.sin(steppedT * 14) * 0.05, 1);
+
+          camX = lerp(-0.35, -0.35, u);
+          camY = lerp(1.52, 1.56, u);
+          camZ = lerp(1.95, 1.48, u);
+          lookX = -0.35; lookY = 1.46; lookZ = -0.55;
+          fov = 39;
+          shake = 0.025;
+        }
+        ptMat.color.set("#fca5a5"); ptMat.opacity = 0.55;
+      }
+
+      // ---------- STAGE A (CRISIS): COFFEE FLOATS, MEGA TSUNAMI & QUAKE (11.86 - 18.24s) ----------
+      else if (isCityCrisis) {
+        const uCrisis = invLerp(11.86, 18.24, t);
+        scene.background.set("#361522");
+        scene.fog.color.set("#361522");
+        scene.fog.density = 0.022;
+        keyLight.color.set("#fda4af"); keyLight.intensity = 2.6; keyLight.position.set(5, 9, 6);
+        hemiLight.color.set("#fb7185"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.72;
+        accentPoint.color.set("#ff3b30"); accentPoint.position.set(0, 6.0, -8); accentPoint.intensity = 240;
+        accentPoint2.color.set("#38bdf8"); accentPoint2.position.set(0, 2.5, -6); accentPoint2.intensity = 140;
+
+        // Second Earth fills the entire upper sky!
+        skyEarthGroup.position.set(0, lerp(7.8, 6.2, uCrisis), lerp(-21, -16.5, uCrisis));
+        skyEarthGroup.scale.setScalar(lerp(1.25, 1.55, uCrisis));
+        skyEarth.rotation.y = t * 0.22;
+        skyRay.material.opacity = 0.36;
+
+        // Mega-Tsunami rises vertically behind the pier!
+        const waveLift = easeOutQuart(invLerp(12.2, 17.8, t));
+        tsunamiGroup.position.set(0, lerp(-3.8, 3.2, waveLift), lerp(-11.5, -7.2, waveLift));
+        tsunamiGroup.rotation.x = lerp(0.1, -0.32, waveLift);
+
+        // Floating debris pebbles pulled upward by twin gravity
+        floatRocks.forEach((r, idx) => {
+          r.mesh.visible = true;
+          const lift = ((t - 11.86) * r.speed + idx * 0.2) % 4.5;
+          r.mesh.position.set(r.x, 0.15 + lift, r.z);
+          r.mesh.rotation.set(t * 2 + idx, t * 1.5, idx);
+        });
+
+        if (t < 15.00) {
+          // SHOT 5 (11.86 - 15.00s): Raka's coffee cup floats up out of his hand + ocean rises!
+          const u = easeInOutCubic(invLerp(11.86, 15.00, t));
+          crackGroup.visible = false;
+          raka.root.position.set(-0.65, 0, 1.0);
+          bima.root.position.set(1.25, 0.12 + Math.sin(steppedT * 8) * 0.08, 0.5);
+          raka.setPose("shock", "panicHands");
+          bima.setPose("panic", "panicHands");
+          raka.mesh.scale.set(1, 1 + Math.sin(steppedT * 14) * 0.05, 1);
+
+          coffeeCup.visible = true;
+          coffeeCup.position.set(-0.22, lerp(1.05, 3.15, easeOutQuart(u)), 1.05);
+          coffeeCup.rotation.set(u * 2.4, u * 3.1, u * 1.8);
+
+          camX = lerp(-0.35, 0.15, u);
+          camY = lerp(1.55, 2.25, u);
+          camZ = lerp(3.7, 5.2, u);
+          lookX = 0.0; lookY = lerp(1.65, 2.65, u); lookZ = -2.2;
+          fov = lerp(46, 56, u);
+          shake = 0.035;
+        } else {
+          // SHOT 6 (15.00 - 18.24s): Asphalt cracks glow red, Raka & Bima run in panic from Mega-Tsunami!
+          const u = invLerp(15.00, 18.24, t);
+          crackGroup.visible = true;
+          crackMat.emissiveIntensity = 1.4 + Math.sin(t * 16) * 0.6;
+          coffeeCup.visible = false;
+
+          const runPose = Math.floor(steppedT * 8) % 2 === 0 ? "runA" : "runB";
+          raka.setPose("panic", runPose);
+          bima.setPose("panic", runPose === "runA" ? "runB" : "runA");
+          raka.root.position.set(lerp(-1.4, 1.4, u), Math.abs(Math.sin(steppedT * 14)) * 0.18, 1.25);
+          bima.root.position.set(lerp(0.2, 2.6, u), Math.abs(Math.cos(steppedT * 14)) * 0.18, 0.65);
+          raka.mesh.rotation.z = -0.14;
+          bima.mesh.rotation.z = -0.16;
+
+          camX = lerp(0.2, -0.35, u);
+          camY = lerp(1.75, 2.15, u);
+          camZ = lerp(5.4, 6.4, u);
+          lookX = lerp(0.1, 0.4, u); lookY = 2.05; lookZ = -2.8;
+          fov = 58;
+          shake = 0.075;
+        }
+        ptMat.color.set("#38bdf8"); ptMat.opacity = 0.72;
+      }
+
+      // ---------- STAGE C: 3D CUTAWAY BATAS ROCHE (18.24 - 27.92s) ----------
+      else if (isCutaway) {
+        scene.background.set("#090612");
+        scene.fog.color.set("#090612");
+        scene.fog.density = 0.012;
+        keyLight.color.set("#ffe8cc"); keyLight.intensity = 1.9; keyLight.position.set(4, 6, 8);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#450a0a"); hemiLight.intensity = 0.6;
+        accentPoint.color.set("#ff5722"); accentPoint.position.set(0.2, 1.85, 3.2); accentPoint.intensity = 65;
+        accentPoint2.color.set("#38bdf8"); accentPoint2.position.set(-1.35, 1.85, 2.8); accentPoint2.intensity = 45;
+
+        const uCut = invLerp(18.24, 27.92, t);
+        const peel = easeOutQuart(invLerp(21.4, 27.2, t));
+        const siphon = easeInOutCubic(invLerp(23.8, 27.8, t));
+
+        // Second Earth drifts closer to Roche Limit Ring
+        earthB_Cut.position.set(lerp(2.35, 1.55, uCut), 1.85, -0.1);
+        earthB_Cut.rotation.y = t * 0.4;
+        rocheRing.scale.setScalar(1 + Math.sin(t * 7) * 0.025);
+
+        // Continental crust plates peel outward toward Second Earth!
+        crustPlates.forEach((p, idx) => {
+          const dist = p.r0 + peel * (0.35 + (idx % 3) * 0.16);
+          p.mesh.position.set(
+            -1.35 + Math.cos(p.ang) * dist,
+            1.85 + Math.sin(p.ang) * dist,
+            0.12 + (idx % 2) * 0.08
+          );
+          p.mesh.rotation.z = p.ang + peel * 0.65;
+        });
+
+        // Tidal Bridge particles siphoning across from Earth A to Earth B
+        tidalDrops.forEach((d) => {
+          const prog = (d.phase + t * 0.75) % 1;
+          d.mesh.visible = siphon > 0.02;
+          d.mesh.position.set(
+            lerp(-0.25, earthB_Cut.position.x - 0.85, prog),
+            1.85 + Math.sin(prog * Math.PI) * 0.42 + d.offsetY * (1 - prog * 0.5),
+            0.22 + Math.cos(prog * Math.PI * 2) * 0.14
+          );
+          d.mesh.scale.setScalar(siphon * (0.7 + 0.5 * Math.sin(prog * Math.PI)));
+        });
+
+        if (t < 21.48) {
+          // SHOT 7 (18.24 - 21.48s): Wide reveal of 3D Cutaway + Roche Limit 18.000 KM
+          const u = easeOutQuart(invLerp(18.24, 21.48, t));
+          camX = lerp(0.55, 0.25, u);
+          camY = lerp(2.45, 2.25, u);
+          camZ = lerp(9.2, 7.8, u);
+          lookX = 0.2; lookY = 2.2; lookZ = 0;
+          fov = 50;
+        } else if (t < 24.18) {
+          // SHOT 8 (21.48 - 24.18s): Macro push-in on Earth's cutaway crust peeling off!
+          const u = easeInOutCubic(invLerp(21.48, 24.18, t));
+          camX = lerp(-0.2, -0.55, u);
+          camY = lerp(2.05, 1.95, u);
+          camZ = lerp(6.8, 5.6, u);
+          lookX = -0.55; lookY = 1.95; lookZ = 0;
+          fov = 46;
+          shake = 0.024;
+        } else {
+          // SHOT 9 (24.18 - 27.92s): Dynamic pull-back tracking the full Cutaway + Tidal Bridge!
+          const u = easeInOutCubic(invLerp(24.18, 27.92, t));
+          camX = lerp(-0.15, 0.25, u);
+          camY = lerp(2.05, 2.25, u);
+          camZ = lerp(6.8, 8.4, u);
+          lookX = lerp(0.0, 0.25, u); lookY = 2.15; lookZ = 0;
+          fov = lerp(48, 52, u);
+          shake = 0.032;
+        }
+        ptMat.color.set("#fde68a"); ptMat.opacity = 0.85;
+      }
+
+      // ---------- STAGE D: ORBIT KIAMAT GRAVITASI (27.92 - 37.95s) ----------
+      else if (isOrbit) {
+        scene.background.set("#07040d");
+        scene.fog.color.set("#07040d");
+        scene.fog.density = 0.009;
+        keyLight.color.set("#fed7aa"); keyLight.intensity = 2.6; keyLight.position.set(6, 8, 6);
+        hemiLight.color.set("#fb923c"); hemiLight.groundColor.set("#450a0a"); hemiLight.intensity = 0.7;
+        accentPoint.color.set("#ff5722"); accentPoint.position.set(0, 1.8, 1.2); accentPoint.intensity = 290;
+        accentPoint2.color.set("#fbbf24"); accentPoint2.position.set(-2, 3.5, 2); accentPoint2.intensity = 120;
+
+        const shatterP = easeOutQuart(invLerp(27.92, 31.20, t));
+        const ringP    = easeInOutCubic(invLerp(30.40, 34.40, t));
+
+        // Planets disintegrate before touching
+        shatterA.visible = shatterP < 0.85;
+        shatterB.visible = shatterP < 0.85;
+        shatterA.position.set(lerp(-1.25, -0.75, shatterP), 1.8, 0);
+        shatterB.position.set(lerp(1.25, 0.75, shatterP), 1.8, 0);
+        shatterA.scale.setScalar(Math.max(0.01, 1 - shatterP * 1.15));
+        shatterB.scale.setScalar(Math.max(0.01, 1 - shatterP * 1.15));
+
+        moltenCore.scale.setScalar(lerp(0.1, 1.0, shatterP));
+        moltenCore.rotation.y = t * 0.6;
+
+        ringGlow.scale.setScalar(lerp(0.3, 1.08, ringP));
+        ringGlow.material.opacity = lerp(0.05, 0.34, ringP);
+
+        // 110 glowing asteroid chunks swirl into a massive Saturn-like ring
+        ringDebris.forEach((d) => {
+          const a = d.ang + t * d.spd;
+          const r = lerp(0.65, d.rad, easeOutBack(clamp(shatterP * 1.1, 0, 1)));
+          const tiltY = Math.sin(a) * r * 0.36;
+          d.mesh.position.set(Math.cos(a) * r, 1.8 + tiltY + d.yOff, Math.sin(a) * r * 0.88);
+          d.mesh.rotation.set(t * 1.4 + d.ang, t * 1.8, d.ang);
+          d.mesh.scale.setScalar(lerp(0.25, 1.0, shatterP));
+        });
+
+        if (t < 31.20) {
+          // SHOT 10 (27.92 - 31.20s): Impactful mid-air shatter before contact!
+          const u = easeOutQuart(invLerp(27.92, 31.20, t));
+          camX = lerp(0.3, 0.0, u);
+          camY = lerp(2.1, 2.35, u);
+          camZ = lerp(4.6, 5.8, u);
+          lookX = 0; lookY = 1.8; lookZ = 0;
+          fov = lerp(46, 54, u);
+          shake = (1 - u) * 0.14;
+        } else {
+          // SHOTS 11-12 (31.20 - 37.95s): Elevated crane pull-back revealing full fiery Saturn ring!
+          const u = easeInOutCubic(invLerp(31.20, 37.95, t));
+          camX = lerp(-0.6, 0.85, u);
+          camY = lerp(3.45, 4.75, u);
+          camZ = lerp(5.8, 7.8, u);
+          lookX = 0; lookY = 1.75; lookZ = 0;
+          fov = lerp(52, 48, u);
+        }
+        ptMat.color.set("#fb923c"); ptMat.opacity = 0.9;
+      }
+
+      // Apply subtle organic handheld micro-bobbing + damped impact shake
+      const bobX = Math.sin(t * 1.7) * 0.025 + (shake > 0 ? Math.sin(t * 53) * shake : 0);
+      const bobY = Math.cos(t * 2.3) * 0.020 + (shake > 0 ? Math.cos(t * 47) * shake : 0);
+
+      camera.position.set(camX + bobX, camY + bobY, camZ);
+      camTarget.set(lookX, lookY, lookZ);
+      camera.lookAt(camTarget);
+      if (Math.abs(camera.fov - fov) > 0.05) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+
+      // Cylindrical Y-billboard all visible stickmen toward camera
+      if (stageCity.visible) {
+        raka.billboardY(camera.position);
+        bima.billboardY(camera.position);
+      }
+      if (stageLab.visible) {
+        nara.billboardY(camera.position);
+      }
+
+      particles.rotation.y = t * 0.06;
+      renderer.render(scene, camera);
+    }
+
+    // ==================== 13. THREE.JS r186 TIMER LOOP & DIRECTOR API ====================
+    let curTime = 0;
+    let playing = true;
+
+    window.__director = {
+      seek(t) { playing = false; curTime = clamp(t, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; },
+      play() { playing = true; },
+      getDuration: () => DURATION
+    };
+
+    renderAtTime(0);
+
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    renderer.setAnimationLoop((timestamp) => {
+      timer.update(timestamp);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (playing) {
+        curTime += dt;
+        if (curTime >= DURATION) {
+          curTime = 0;
+          audio.reset();
+        }
+        audio.sync(curTime, true);
+        renderAtTime(curTime);
+      }
+    });
+  </script>
+</body>
+</html>

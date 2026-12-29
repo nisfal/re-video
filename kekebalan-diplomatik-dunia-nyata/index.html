@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Kekebalan Diplomatik di Dunia Nyata (Konvensi Wina 1961) — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #112126 0%, #05070c 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw; max-height: 100vh;
+      background: #0c121a;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    @media (max-aspect-ratio: 9 / 16) {
+      #stage-shell { width: 100vw; height: 100vh; border-radius: 0; }
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+    #vignette {
+      pointer-events: none; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 54%, rgba(4, 6, 14, 0.56) 100%);
+      z-index: 2;
+    }
+    #subtitle-zone {
+      position: absolute; left: 6%; right: 6%; bottom: 14.5%;
+      text-align: center; pointer-events: none; z-index: 6;
+      min-height: 76px; display: flex; align-items: center; justify-content: center;
+    }
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12; font-weight: 900; letter-spacing: 0.02em;
+      text-transform: uppercase; color: #fff;
+      -webkit-text-stroke: 2.5px #090a0d; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #090a0d, 0 8px 18px rgba(0, 0, 0, 0.85);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ==================== 1. DETERMINISTIC TIMELINE & AUDIO-FIRST CUES ====================
+    const DURATION = 40.64;
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 3.41 },
+      { id: "s2",  t: 3.51,  end: 6.88 },
+      { id: "s3",  t: 6.98,  end: 10.15 },
+      { id: "s4",  t: 10.39, end: 13.11 },
+      { id: "s5",  t: 13.21, end: 17.24 },
+      { id: "s6",  t: 17.34, end: 20.65 },
+      { id: "s7",  t: 20.75, end: 24.07 },
+      { id: "s8",  t: 24.17, end: 27.26 },
+      { id: "s9",  t: 27.50, end: 30.66 },
+      { id: "s10", t: 30.76, end: 34.11 },
+      { id: "s11", t: 34.21, end: 37.35 },
+      { id: "s12", t: 37.45, end: 40.24 }
+    ];
+
+    const SUBTITLES = [
+      { t0: 0.00,  t1: 1.70,  html: 'MOBIL DIPLOMAT <span class="hl-red">TEROBOS RAZIA,</span>' },
+      { t0: 1.70,  t1: 3.46,  html: 'POLISI <span class="hl">DILARANG MENANGKAP!</span>' },
+      { t0: 3.46,  t1: 5.15,  html: 'TUAN VIKTOR KELUAR SANTAI,' },
+      { t0: 5.15,  t1: 6.93,  html: 'ACUNGKAN <span class="hl-green">BUKU HIJAU!</span>' },
+      { t0: 6.93,  t1: 8.55,  html: '<span class="hl-green">PASPOR DIPLOMATIK!</span>' },
+      { t0: 8.55,  t1: 10.30, html: 'POLISI BEKU, <span class="hl">BORGOL JATUH!</span>' },
+      { t0: 10.30, t1: 11.75, html: 'KEKEBALAN ALA DOCTOR DOOM' },
+      { t0: 11.75, t1: 13.16, html: '<span class="hl">BENAR-BENAR NYATA!</span>' },
+      { t0: 13.16, t1: 15.10, html: 'SAH INTERNASIONAL LEWAT' },
+      { t0: 15.10, t1: 17.29, html: '<span class="hl-cyan">KONVENSI WINA 1961!</span>' },
+      { t0: 17.29, t1: 18.95, html: 'KOPER &amp; KEDUTAAN DILINDUNGI' },
+      { t0: 18.95, t1: 20.70, html: '<span class="hl-green">TAK BOLEH DIGELEDAH!</span>' },
+      { t0: 20.70, t1: 22.40, html: 'VIKTOR MENYERINGAI,' },
+      { t0: 22.40, t1: 24.12, html: 'DIKIRA <span class="hl">BEBAS TANPA HUKUM!</span>' },
+      { t0: 24.12, t1: 25.70, html: 'DI KEMLU, PEJABAT' },
+      { t0: 25.70, t1: 27.38, html: 'BANTING <span class="hl-red">STEMPEL MERAH!</span>' },
+      { t0: 27.38, t1: 29.10, html: '<span class="hl-red">PERSONA NON GRATA!</span>' },
+      { t0: 29.10, t1: 30.71, html: 'WAJIB <span class="hl">ANGKAT KAKI SEGERA!</span>' },
+      { t0: 30.71, t1: 32.45, html: 'NEGARA ASAL BISA CABUT' },
+      { t0: 32.45, t1: 34.16, html: 'IMUNITAS &amp; <span class="hl-red">DIADILI!</span>' },
+      { t0: 34.16, t1: 35.80, html: 'SENYUM VIKTOR LENYAP,' },
+      { t0: 35.80, t1: 37.40, html: 'DIGIRING KE <span class="hl-cyan">TANGGA PESAWAT!</span>' },
+      { t0: 37.40, t1: 38.90, html: 'KEKEBALAN ITU NYATA,' },
+      { t0: 38.90, t1: 40.64, html: 'TAPI ADA <span class="hl-green">BATAS TEGAS!</span>' }
+    ];
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-5, b - a), 0, 1);
+    const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(clamp(x, 0, 1) - 1, 3) + c1 * Math.pow(clamp(x, 0, 1) - 1, 2); };
+
+    // ==================== 2. RENDERER, SCENE, CAMERA (THREE.JS r186) ====================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#101726");
+    scene.fog = new THREE.FogExp2("#101726", 0.02);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 160);
+    const camTarget = new THREE.Vector3(0, 1.5, 0);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // ==================== 3. GLOBAL LIGHTING (MODULATED PER STAGE) ====================
+    const keyLight = new THREE.DirectionalLight("#ffe4b8", 2.6);
+    keyLight.position.set(6, 11, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 36;
+    keyLight.shadow.camera.left = -9; keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9; keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.normalBias = 0.02; keyLight.shadow.bias = -0.0001; keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#1e293b", 0.72);
+    scene.add(hemiLight);
+
+    const lightA = new THREE.PointLight("#ff2d20", 0, 26, 2);
+    lightA.position.set(-2.2, 3.2, 1.5);
+    scene.add(lightA);
+
+    const lightB = new THREE.PointLight("#2563eb", 0, 26, 2);
+    lightB.position.set(2.2, 3.2, 1.5);
+    scene.add(lightB);
+
+    // ==================== 4. PAINTERLY PROCEDURAL TEXTURE HELPERS ====================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    function makeCanvasTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      drawFn(c.getContext("2d"), w, h);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.anisotropy = maxAniso; }
+      return tex;
+    }
+    function paintStrokes(ctx, w, h, colors, count, minW, maxW, alpha = 0.16) {
+      let s = 4242; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = rnd() * w, y = rnd() * h, bw = minW + rnd() * (maxW - minW), bh = 6 + rnd() * 18;
+        ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - 0.5) * 0.5); ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const asphaltTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#262c38"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#1d222c", "#343c4d", "#151921", "#475166"], 260, 24, 95, 0.22);
+      ctx.fillStyle = "#facc15"; ctx.fillRect(0, 26, w, 14);
+      ctx.fillStyle = "#e2e8f0";
+      for (let x = 20; x < w; x += 96) ctx.fillRect(x, h * 0.52, 52, 14);
+    }, 3, 2);
+
+    const marbleTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#cbd5e1"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#94a3b8", "#e2e8f0", "#64748b", "#f1f5f9"], 220, 30, 120, 0.18);
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 5;
+      for (let y = 0; y <= h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    }, 2, 2);
+
+    const woodPanelTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#451a03"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#78350f", "#2c1104", "#92400e", "#5c2408"], 240, 40, 150, 0.22);
+      ctx.strokeStyle = "#1c0a00"; ctx.lineWidth = 8;
+      for (let x = 16; x < w; x += 128) ctx.strokeRect(x, 24, 96, h - 48);
+    }, 2, 1);
+
+    const barricadeTex = makeCanvasTex(256, 64, (ctx, w, h) => {
+      ctx.fillStyle = "#f8fafc"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#dc2626";
+      for (let x = -64; x < w + 64; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 24, 0); ctx.lineTo(x + 4, h); ctx.lineTo(x - 20, h); ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 4; ctx.strokeRect(2, 2, w - 4, h - 4);
+    });
+
+    const buildingTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#0f172a", "#334155"], 140, 20, 80, 0.2);
+      for (let r = 0; r < 6; r++) for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = ((r * 5 + c * 11) % 3) === 0 ? "#fde68a" : "#0f172a";
+        ctx.fillRect(28 + c * 120, 28 + r * 80, 72, 46);
+      }
+    });
+
+    const godRayTex = makeCanvasTex(128, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,255,255,0.65)"); g.addColorStop(0.55, "rgba(255,255,255,0.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = makeCanvasTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    // ==================== 5. 2D HYBRID STICKMAN ENGINE (5 EXPRESSIONS + SILHOUETTE SHADOW) ====================
+    function drawStickmanTex(cfg, expr, pose) {
+      return makeCanvasTex(512, 768, (ctx) => {
+        ctx.clearRect(0, 0, 512, 768);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const cx = 256, headY = 178, bt = 276, bb = 516;
+
+        // Legs
+        ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+        if (pose === "walkA") {
+          ctx.beginPath(); ctx.moveTo(cx - 20, bb); ctx.quadraticCurveTo(cx - 60, 625, cx - 84, 732); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 20, bb); ctx.quadraticCurveTo(cx + 68, 620, cx + 88, 708); ctx.stroke();
+        } else if (pose === "walkB") {
+          ctx.beginPath(); ctx.moveTo(cx - 20, bb); ctx.quadraticCurveTo(cx - 10, 625, cx + 18, 734); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 20, bb); ctx.quadraticCurveTo(cx - 42, 620, cx - 52, 720); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 26, bb); ctx.quadraticCurveTo(cx - 34, 625, cx - 44, 738); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 26, bb); ctx.quadraticCurveTo(cx + 34, 625, cx + 44, 738); ctx.stroke();
+        }
+
+        // Arms
+        ctx.lineWidth = 20;
+        if (pose === "holdRight") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 98, 420, cx - 82, 488); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 338); ctx.quadraticCurveTo(cx + 125, 315, cx + 172, 275); ctx.stroke();
+        } else if (pose === "holdLeft") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 338); ctx.quadraticCurveTo(cx - 125, 315, cx - 172, 275); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 98, 420, cx + 82, 488); ctx.stroke();
+        } else if (pose === "slamUp") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 338); ctx.quadraticCurveTo(cx - 110, 410, cx - 90, 485); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 332); ctx.quadraticCurveTo(cx + 135, 225, cx + 150, 140); ctx.stroke();
+        } else if (pose === "panicHands") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 145, 270, cx - 122, 180); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 145, 270, cx + 122, 180); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 100, 420, cx - 86, 494); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 100, 420, cx + 86, 494); ctx.stroke();
+        }
+
+        // Pill Torso
+        ctx.beginPath();
+        ctx.roundRect(cx - 66, bt, 132, bb - bt, 56);
+        ctx.fillStyle = cfg.bodyColor; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Role details
+        if (cfg.role === "viktor") {
+          // Gold cloak clasp + tunic belt
+          ctx.fillStyle = "#ffd60a";
+          ctx.beginPath(); ctx.arc(cx - 32, bt + 32, 13, 0, Math.PI * 2); ctx.arc(cx + 32, bt + 32, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 6; ctx.stroke();
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(cx - 60, bt + 128, 120, 24);
+        } else if (cfg.role === "police") {
+          ctx.fillStyle = "#ffd60a";
+          ctx.beginPath(); ctx.arc(cx + 28, bt + 58, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 5; ctx.stroke();
+        } else if (cfg.role === "minister") {
+          ctx.fillStyle = "#dc2626";
+          ctx.beginPath(); ctx.moveTo(cx, bt + 16); ctx.lineTo(cx - 15, bt + 115); ctx.lineTo(cx, bt + 140); ctx.lineTo(cx + 15, bt + 115); ctx.closePath(); ctx.fill();
+          ctx.lineWidth = 6; ctx.stroke();
+        }
+
+        // Hood for Viktor
+        if (cfg.hood) {
+          ctx.fillStyle = "#15803d";
+          ctx.beginPath(); ctx.arc(cx, headY - 4, 102, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath(); ctx.arc(cx, headY, 82, 0, Math.PI * 2);
+        ctx.fillStyle = cfg.mask ? "#cbd5e1" : "#f8f9fa"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Police Cap
+        if (cfg.policeCap) {
+          ctx.fillStyle = "#1e3a8a";
+          ctx.beginPath(); ctx.arc(cx, headY - 22, 82, Math.PI * 1.04, Math.PI * 1.96); ctx.closePath(); ctx.fill();
+          ctx.lineWidth = 14; ctx.stroke();
+          ctx.fillStyle = "#ffd60a"; ctx.beginPath(); ctx.arc(cx, headY - 58, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#0f172a"; ctx.fillRect(cx - 72, headY - 34, 144, 16);
+        }
+        if (cfg.glasses) {
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 9;
+          ctx.strokeRect(cx - 56, headY - 24, 44, 28); ctx.strokeRect(cx + 12, headY - 24, 44, 28);
+          ctx.beginPath(); ctx.moveTo(cx - 12, headY - 10); ctx.lineTo(cx + 12, headY - 10); ctx.stroke();
+        }
+
+        // Expressions
+        ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318";
+        if (expr === "smirk") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(cx - 44, headY - 26); ctx.lineTo(cx - 12, headY - 18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 12, headY - 26); ctx.lineTo(cx + 44, headY - 34); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 10, headY + 42, cx + 36, headY + 18); ctx.stroke();
+        } else if (expr === "angry") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 4, 10, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 4, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(cx - 48, headY - 30); ctx.lineTo(cx - 10, headY - 14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 48, headY - 30); ctx.lineTo(cx + 10, headY - 14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 38); ctx.quadraticCurveTo(cx, headY + 20, cx + 24, headY + 38); ctx.stroke();
+        } else if (expr === "shock") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 5, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (expr === "panic") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 26, headY - 12, 6, 0, Math.PI * 2); ctx.arc(cx + 30, headY - 12, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 26, 24, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.moveTo(cx + 96, headY - 46); ctx.quadraticCurveTo(cx + 112, headY - 12, cx + 96, headY - 4); ctx.quadraticCurveTo(cx + 80, headY - 12, cx + 96, headY - 46); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(cx - 20, headY + 30); ctx.lineTo(cx + 22, headY + 30); ctx.stroke();
+        }
+      });
+    }
+
+    function createStickman(cfg, height = 1.76) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height);
+      geo.translate(0, height / 2, 0);
+      const cache = new Map();
+      const getTex = (e, p) => { const k = `${e}|${p}`; if (!cache.has(k)) cache.set(k, drawStickmanTex(cfg, e, p)); return cache.get(k); };
+      const t0 = getTex("neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({ map: t0, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide });
+      const dMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t0, alphaTest: 0.5 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = dMat;
+      const root = new THREE.Group(); root.add(mesh);
+      const handRight = new THREE.Object3D(); handRight.position.set(width * 0.34, height * 0.64, 0.08); mesh.add(handRight);
+      const handLeft = new THREE.Object3D(); handLeft.position.set(-width * 0.34, height * 0.64, 0.08); mesh.add(handLeft);
+      let cur = "neutral|idle";
+      return {
+        root, mesh, handRight, handLeft,
+        setPose(e, p) { const k = `${e}|${p}`; if (k !== cur) { cur = k; const tx = getTex(e, p); mat.map = tx; dMat.map = tx; } },
+        billboardY(cp) { mesh.rotation.y = Math.atan2(cp.x - root.position.x, cp.z - root.position.z); }
+      };
+    }
+
+    // Shared 3D Diplomatic Passport Prop
+    const passTex = makeCanvasTex(256, 360, (ctx, w, h) => {
+      ctx.fillStyle = "#14532d"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 10; ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("DIPLOMATIC", w / 2, 82); ctx.fillText("PASSPORT", w / 2, 120);
+      ctx.beginPath(); ctx.arc(w / 2, 212, 46, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = "800 20px sans-serif"; ctx.fillText("WINA 1961", w / 2, 315);
+    });
+    const passportProp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.32, 0.44, 0.05),
+      new THREE.MeshStandardMaterial({ map: passTex, emissiveMap: passTex, emissive: "#ffd60a", emissiveIntensity: 0.25, roughness: 0.35 })
+    );
+
+    // ==================== 6. STAGE 1: RAZIA POLISI MALAM ====================
+    const stageRoad = new THREE.Group();
+    scene.add(stageRoad);
+
+    const roadFloor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, 16), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.85 }));
+    roadFloor.position.set(0, -0.25, 0); roadFloor.receiveShadow = true; stageRoad.add(roadFloor);
+
+    // Night skyline buildings
+    const bMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.85 });
+    [[-5.5, 3.2, -6.5, 2.8, 6.4, 2.5], [5.5, 3.6, -6.5, 2.8, 7.2, 2.5], [0, 2.8, -8.5, 3.6, 5.6, 2.5]].forEach(([x, y, z, w, h, d]) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bMat); m.position.set(x, y, z); m.receiveShadow = true; stageRoad.add(m);
+    });
+
+    // Police Barricade
+    const barricade = new THREE.Group();
+    const barBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 0.12), new THREE.MeshStandardMaterial({ map: barricadeTex, roughness: 0.6 }));
+    barBoard.position.y = 0.85; barBoard.castShadow = true;
+    const legL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.0, 0.12), new THREE.MeshStandardMaterial({ color: "#475569" })); legL.position.set(-1.1, 0.5, 0);
+    const legR = legL.clone(); legR.position.x = 1.1;
+    barricade.add(barBoard, legL, legR);
+    barricade.position.set(0.2, 0, -1.6);
+    stageRoad.add(barricade);
+
+    // Black Diplomatic Sedan (CD 01 plate)
+    const dipCar = new THREE.Group();
+    const carMat = new THREE.MeshStandardMaterial({ color: "#111827", roughness: 0.35, metalness: 0.65 });
+    const cBody = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.62, 1.15), carMat); cBody.position.y = 0.48; cBody.castShadow = true;
+    const cCab = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.48, 1.0), new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.25, metalness: 0.4 })); cCab.position.set(-0.15, 0.98, 0); cCab.castShadow = true;
+    const cdPlate = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.04), new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#eab308", emissiveIntensity: 0.4 })); cdPlate.position.set(0.95, 0.35, 0.58);
+    dipCar.add(cBody, cCab, cdPlate);
+    dipCar.position.set(-2.3, 0, -1.9); dipCar.rotation.y = 0.18;
+    stageRoad.add(dipCar);
+
+    // Volumetric Police Siren Cones
+    const sirenRedCone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 16, 1, true), new THREE.MeshBasicMaterial({ map: godRayTex, color: "#ff2d20", transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    sirenRedCone.position.set(-2.2, 2.8, -2.5);
+    const sirenBlueCone = new THREE.Mesh(new THREE.ConeGeometry(2.2, 5.2, 16, 1, true), new THREE.MeshBasicMaterial({ map: godRayTex, color: "#2563eb", transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    sirenBlueCone.position.set(2.2, 2.8, -2.5);
+    stageRoad.add(sirenRedCone, sirenBlueCone);
+
+    // 3D Handcuffs Prop (held by police, drops to asphalt at t=8.5s!)
+    const cuffs = new THREE.Group();
+    const cuffMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", metalness: 0.85, roughness: 0.25 });
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 18), cuffMat); ring1.position.x = -0.13;
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 18), cuffMat); ring2.position.x = 0.13;
+    cuffs.add(ring1, ring2);
+    stageRoad.add(cuffs);
+
+    const viktorRoad = createStickman({ role: "viktor", bodyColor: "#15803d", hood: true, mask: true }, 1.80);
+    const policeRoad = createStickman({ role: "police", bodyColor: "#1e3a8a", policeCap: true }, 1.76);
+    stageRoad.add(viktorRoad.root, policeRoad.root, passportProp);
+
+    // ==================== 7. STAGE 2: GEDUNG KEDUTAAN & 3D CUTAWAY PERISAI WINA 1961 ====================
+    const stageEmbassy = new THREE.Group();
+    scene.add(stageEmbassy);
+
+    const embFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.78 }));
+    embFloor.rotation.x = -Math.PI / 2; embFloor.receiveShadow = true; stageEmbassy.add(embFloor);
+
+    // Marble Embassy Facade & Classical Pillars
+    const embWall = new THREE.Mesh(new THREE.BoxGeometry(9.5, 5.6, 0.5), new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.82 }));
+    embWall.position.set(0, 2.8, -3.4); embWall.receiveShadow = true; stageEmbassy.add(embWall);
+    for (const px of [-3.2, -1.5, 1.5, 3.2]) {
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.30, 5.2, 16), new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.7 }));
+      pil.position.set(px, 2.6, -2.85); pil.castShadow = true; pil.receiveShadow = true; stageEmbassy.add(pil);
+    }
+    const embSignTex = makeCanvasTex(512, 110, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 7; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KEDUTAAN BESAR ASING", w / 2, 50);
+      ctx.fillStyle = "#4ade80"; ctx.font = "800 20px sans-serif";
+      ctx.fillText("KONVENSI WINA 1961 • ZONA IMUNITAS", w / 2, 88);
+    });
+    const embSign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.74), new THREE.MeshStandardMaterial({ map: embSignTex, emissiveMap: embSignTex, emissive: "#ffffff", emissiveIntensity: 0.75, roughness: 0.95 }));
+    embSign.position.set(0, 4.15, -3.05); stageEmbassy.add(embSign);
+
+    // Inspection Pedestal + 3D Diplomatic Briefcase ("DIPLOMATIC BAG")
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.95), new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.6 }));
+    ped.position.set(0.25, 0.42, -0.35); ped.castShadow = true; ped.receiveShadow = true; stageEmbassy.add(ped);
+
+    const bagTex = makeCanvasTex(256, 160, (ctx, w, h) => {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 8; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 19px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KOPER DIPLOMATIK", w / 2, 72);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 16px sans-serif"; ctx.fillText("DILARANG GELEDAH", w / 2, 114);
+    });
+    const dipBag = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.58, 0.34), new THREE.MeshStandardMaterial({ map: bagTex, roughness: 0.4, metalness: 0.4 }));
+    dipBag.position.set(0.25, 1.18, -0.35); dipBag.castShadow = true; stageEmbassy.add(dipBag);
+
+    // Translucent Glowing Emerald/Cyan 3D Cutaway Legal Shield Dome!
+    const legalShield = new THREE.Mesh(
+      new THREE.SphereGeometry(1.38, 28, 20),
+      new THREE.MeshBasicMaterial({ color: "#4ade80", transparent: true, opacity: 0.24, wireframe: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    legalShield.position.set(0.25, 1.35, -0.35);
+    const legalShieldWire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.42, 1),
+      new THREE.MeshBasicMaterial({ color: "#38bdf8", wireframe: true, transparent: true, opacity: 0.5 })
+    );
+    legalShieldWire.position.copy(legalShield.position);
+    stageEmbassy.add(legalShield, legalShieldWire);
+
+    const viktorEmb = createStickman({ role: "viktor", bodyColor: "#15803d", hood: true, mask: true }, 1.80);
+    const customsEmb = createStickman({ role: "police", bodyColor: "#0f766e", policeCap: true }, 1.72);
+    stageEmbassy.add(viktorEmb.root, customsEmb.root);
+
+    // ==================== 8. STAGE 3: RUANG SIDANG KEMLU & STEMPEL PERSONA NON GRATA ====================
+    const stageMinistry = new THREE.Group();
+    scene.add(stageMinistry);
+
+    const minFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: "#271c19", roughness: 0.85 }));
+    minFloor.rotation.x = -Math.PI / 2; minFloor.receiveShadow = true; stageMinistry.add(minFloor);
+
+    const minWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.4), new THREE.MeshStandardMaterial({ map: woodPanelTex, roughness: 0.8 }));
+    minWall.position.set(0, 3, -3.2); minWall.receiveShadow = true; stageMinistry.add(minWall);
+
+    const minDesk = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.0, 1.4), new THREE.MeshStandardMaterial({ map: woodPanelTex, roughness: 0.72 }));
+    minDesk.position.set(0, 0.5, -0.4); minDesk.castShadow = true; minDesk.receiveShadow = true; stageMinistry.add(minDesk);
+
+    // Official Dossier Document on Desk (turns into stamped PERSONA NON GRATA!)
+    const docCleanTex = makeCanvasTex(360, 260, (ctx, w, h) => {
+      ctx.fillStyle = "#fef9c3"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 6; ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.fillStyle = "#1e293b"; ctx.font = "900 22px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("SURAT STATUS DIPLOMATIK", w / 2, 54);
+      ctx.fillStyle = "#64748b";
+      for (let y = 90; y <= 190; y += 26) ctx.fillRect(42, y, w - 84, 10);
+    });
+    const docStampedTex = makeCanvasTex(360, 260, (ctx, w, h) => {
+      ctx.fillStyle = "#fef9c3"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 6; ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-0.14);
+      ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 10; ctx.strokeRect(-145, -58, 290, 116);
+      ctx.fillStyle = "#dc2626"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("PERSONA", 0, -8); ctx.fillText("NON GRATA!", 0, 36);
+      ctx.restore();
+    });
+    const dossierMat = new THREE.MeshStandardMaterial({ map: docCleanTex, roughness: 0.9 });
+    const dossier = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1), dossierMat);
+    dossier.rotation.x = -Math.PI / 2; dossier.position.set(0.35, 1.02, -0.35); stageMinistry.add(dossier);
+
+    // Wall Display Board (PERSONA NON GRATA / WAIVER)
+    const wallPngTex = makeCanvasTex(512, 190, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 9; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#ef4444"; ctx.font = "900 40px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("PERSONA NON GRATA", w / 2, 76);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "800 22px sans-serif";
+      ctx.fillText("PASAL 9 WINA 1961 • USIR SEGERA!", w / 2, 134);
+    });
+    const minWallBoard = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.18),
+      new THREE.MeshStandardMaterial({ map: wallPngTex, emissiveMap: wallPngTex, emissive: "#ffffff", emissiveIntensity: 0.85, roughness: 0.95 })
+    );
+    minWallBoard.position.set(0, 3.35, -2.92); stageMinistry.add(minWallBoard);
+
+    // Giant 3D Red Rubber Stamp Prop
+    const stampGroup = new THREE.Group();
+    const stampHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.55, 14), new THREE.MeshStandardMaterial({ color: "#991b1b", roughness: 0.45 }));
+    stampHandle.position.y = 0.35; stampHandle.castShadow = true;
+    const stampBase = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.18, 0.42), new THREE.MeshStandardMaterial({ color: "#dc2626", emissive: "#991b1b", emissiveIntensity: 0.4, roughness: 0.4 }));
+    stampBase.position.y = 0.09; stampBase.castShadow = true;
+    stampGroup.add(stampHandle, stampBase);
+    stageMinistry.add(stampGroup);
+
+    const minister = createStickman({ role: "minister", bodyColor: "#1e293b", glasses: true }, 1.78);
+    minister.root.position.set(-0.85, 0, -1.55);
+    stageMinistry.add(minister.root);
+
+    // ==================== 9. STAGE 4: BANDARA & TANGGA PESAWAT ====================
+    const stageAirport = new THREE.Group();
+    scene.add(stageAirport);
+
+    const tarmac = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshStandardMaterial({ map: asphaltTex, roughness: 0.88 }));
+    tarmac.rotation.x = -Math.PI / 2; tarmac.receiveShadow = true; stageAirport.add(tarmac);
+
+    // Glowing Runway Guide Lights
+    const rwyMat = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
+    for (let z = -8; z <= 4; z += 2.2) {
+      const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), rwyMat); l1.position.set(-3.2, 0.08, z);
+      const l2 = l1.clone(); l2.position.x = 3.2;
+      stageAirport.add(l1, l2);
+    }
+
+    // 3D Commercial Jet Fuselage Nose & Cabin Door
+    const planeGroup = new THREE.Group();
+    const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 7.5, 24), new THREE.MeshStandardMaterial({ color: "#f1f5f9", roughness: 0.35, metalness: 0.3 }));
+    fuselage.rotation.z = Math.PI / 2; fuselage.position.set(2.4, 2.85, -3.5); fuselage.castShadow = true;
+    const blueStripe = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.28, 2.95), new THREE.MeshStandardMaterial({ color: "#0284c7", roughness: 0.4 }));
+    blueStripe.position.set(2.4, 2.65, -3.5);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.35, 0.12), new THREE.MeshStandardMaterial({ color: "#1e293b", emissive: "#fde68a", emissiveIntensity: 0.4 }));
+    door.position.set(0.65, 2.95, -2.05);
+    planeGroup.add(fuselage, blueStripe, door);
+    stageAirport.add(planeGroup);
+
+    // 3D Boarding Stairs Leading to Plane Door
+    const stairMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.65, metalness: 0.35 });
+    for (let i = 0; i < 8; i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.14, 0.36), stairMat);
+      step.position.set(0.65, 0.2 + i * 0.28, 0.55 - i * 0.34);
+      step.castShadow = true; step.receiveShadow = true;
+      stageAirport.add(step);
+    }
+
+    const viktorAir = createStickman({ role: "viktor", bodyColor: "#15803d", hood: true, mask: true }, 1.78);
+    const guardAirL = createStickman({ role: "police", bodyColor: "#1e3a8a", policeCap: true }, 1.74);
+    const guardAirR = createStickman({ role: "police", bodyColor: "#1e3a8a", policeCap: true }, 1.74);
+    stageAirport.add(viktorAir.root, guardAirL.root, guardAirR.root);
+
+    // ==================== 10. ATMOSPHERIC PARTICLES ====================
+    const ptCount = 160;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.sin(i * 12.98) * 43758.5 % 1) * 14 - 7;
+      ptPos[i * 3 + 1] = ((Math.sin(i * 78.23) * 19341.2) % 1 + 1) * 5;
+      ptPos[i * 3 + 2] = (Math.sin(i * 45.16) * 9182.1 % 1) * 14 - 7;
+    }
+    const ptGeo = new THREE.BufferGeometry(); ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
+    const ptMat = new THREE.PointsMaterial({ map: softDotTex, size: 0.14, color: "#bae6fd", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const particles = new THREE.Points(ptGeo, ptMat); scene.add(particles);
+
+    // ==================== 11. AUDIO ENGINE (ARDI VOICEOVER + WEB AUDIO SFX) ====================
+    class AudioEngine {
+      constructor() {
+        this.enabled = false; this.ctx = null; this.clips = new Map(); this.trig = new Set(); this.sfx = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() {
+        this.enabled = true;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      }
+      reset() { this.trig.clear(); this.sfx.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      tone(f0, f1, dur, type = "sine", vol = 0.08) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f0, now); osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+      }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.trig.has(c.id)) {
+            this.trig.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+        const fire = (k, at, fn) => { if (t >= at && t < at + 0.22 && !this.sfx.has(k)) { this.sfx.add(k); fn(); } };
+        fire("siren", 0.2, () => this.tone(620, 440, 0.55, "sawtooth", 0.05));
+        fire("cuffdrop", 8.55, () => this.tone(920, 280, 0.22, "triangle", 0.08));
+        fire("shield", 18.0, () => this.tone(360, 740, 0.35, "sine", 0.06));
+        fire("stamp", 26.2, () => this.tone(130, 35, 0.45, "sawtooth", 0.13));
+      }
+    }
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // ==================== 12. DETERMINISTIC STORY DIRECTOR (renderAtTime) ====================
+    let lastSub = "";
+    function setSubtitle(t) {
+      let html = "";
+      for (const s of SUBTITLES) { if (t >= s.t0 && t < s.t1) { html = s.html; break; } }
+      if (html !== lastSub) {
+        lastSub = html; subEl.innerHTML = html;
+        subEl.classList.remove("pop"); void subEl.offsetWidth;
+        if (html) subEl.classList.add("pop");
+      }
+    }
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14;
+      setSubtitle(t);
+
+      const isRoad     = t < 13.16;
+      const isEmbassy  = t >= 13.16 && t < 24.12;
+      const isMinistry = t >= 24.12 && t < 34.16;
+      const isAirport  = t >= 34.16;
+
+      stageRoad.visible     = isRoad;
+      stageEmbassy.visible  = isEmbassy;
+      stageMinistry.visible = isMinistry;
+      stageAirport.visible  = isAirport;
+
+      let camX = 0, camY = 1.9, camZ = 5.4, fov = 48;
+      let lookX = 0, lookY = 1.5, lookZ = 0;
+      let shake = 0;
+
+      // ---------- STAGE 1: RAZIA POLISI MALAM (0.00 - 13.16s) ----------
+      if (isRoad) {
+        scene.background.set("#0e172a"); scene.fog.color.set("#0e172a"); scene.fog.density = 0.022;
+        keyLight.color.set("#dbeafe"); keyLight.intensity = 2.0; keyLight.position.set(5, 10, 7);
+        hemiLight.color.set("#60a5fa"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.65;
+
+        const redFlash = 0.5 + 0.5 * Math.sin(t * 12);
+        const blueFlash = 1 - redFlash;
+        lightA.color.set("#ff2d20"); lightA.position.set(-2.2, 3.0, -1.5); lightA.intensity = 80 + redFlash * 170;
+        lightB.color.set("#2563eb"); lightB.position.set(2.2, 3.0, -1.5); lightB.intensity = 80 + blueFlash * 170;
+        sirenRedCone.material.opacity = 0.12 + redFlash * 0.24;
+        sirenBlueCone.material.opacity = 0.12 + blueFlash * 0.24;
+
+        // Car brakes in Shot 1
+        dipCar.position.x = lerp(-4.2, -2.0, easeOutQuart(invLerp(0, 2.2, t)));
+
+        // Viktor & Police blocking
+        viktorRoad.root.position.set(lerp(-1.55, -0.78, easeOutQuart(invLerp(2.8, 5.2, t))), 0, 0.45);
+        policeRoad.root.position.set(0.95, 0, 0.55);
+
+        if (t < 3.46) {
+          // SHOT 1 (0.00 - 3.46s): Frame 0 Poster! Police checkpoint sirens, car halts, police angry with cuffs
+          const u = easeInOutCubic(invLerp(0, 3.46, t));
+          viktorRoad.setPose("smirk", "idle");
+          policeRoad.setPose("angry", "holdLeft");
+          passportProp.visible = false;
+          const cw = new THREE.Vector3(); policeRoad.handLeft.getWorldPosition(cw);
+          cuffs.position.copy(cw); cuffs.rotation.set(0, 0, Math.sin(steppedT * 10) * 0.2);
+
+          camX = lerp(0.45, -0.1, u); camY = lerp(1.75, 1.85, u); camZ = lerp(5.4, 4.7, u);
+          lookX = -0.15; lookY = 1.45; lookZ = -0.4; fov = 50;
+        } else if (t < 6.93) {
+          // SHOT 2 (3.46 - 6.93s): Viktor steps out smirking, holds up Green Diplomatic Passport!
+          const u = easeOutQuart(invLerp(3.46, 6.93, t));
+          viktorRoad.setPose("smirk", "holdRight");
+          policeRoad.setPose("angry", "holdLeft");
+          passportProp.visible = true;
+          const pw = new THREE.Vector3(); viktorRoad.handRight.getWorldPosition(pw);
+          passportProp.position.copy(pw).add(new THREE.Vector3(0.06, 0.08, 0.12));
+          passportProp.rotation.set(0, Math.sin(t * 2) * 0.15, 0);
+          const cw = new THREE.Vector3(); policeRoad.handLeft.getWorldPosition(cw);
+          cuffs.position.copy(cw);
+
+          camX = lerp(-0.55, -0.45, u); camY = lerp(1.55, 1.5, u); camZ = lerp(3.8, 3.15, u);
+          lookX = -0.45; lookY = 1.38; lookZ = 0.45; fov = 42;
+        } else if (t < 10.30) {
+          // SHOT 3 (6.93 - 10.30s): Police freezes in SHOCK, handcuffs drop onto asphalt!
+          const u = easeOutQuart(invLerp(6.93, 10.30, t));
+          viktorRoad.setPose("smirk", "holdRight");
+          policeRoad.setPose("shock", "idle");
+          policeRoad.mesh.scale.set(1, 1 + (t > 8.4 && t < 8.8 ? 0.08 : 0), 1);
+
+          passportProp.visible = true;
+          const pw = new THREE.Vector3(); viktorRoad.handRight.getWorldPosition(pw);
+          passportProp.position.copy(pw).add(new THREE.Vector3(0.06, 0.08, 0.12));
+
+          // Handcuffs drop from police hand to asphalt floor!
+          const dropU = easeOutQuart(invLerp(8.1, 8.8, t));
+          cuffs.position.set(0.62, lerp(1.12, 0.05, dropU), 0.72);
+          cuffs.rotation.set(dropU * (Math.PI / 2), 0.4, 0);
+
+          camX = lerp(0.3, 0.55, u); camY = lerp(1.55, 1.35, u); camZ = lerp(4.2, 3.5, u);
+          lookX = 0.35; lookY = lerp(1.35, 1.05, u); lookZ = 0.5; fov = 44;
+        } else {
+          // SHOT 4 (10.30 - 13.16s): Hero pull-back on Viktor smiling with Passport glowing!
+          const u = easeInOutCubic(invLerp(10.30, 13.16, t));
+          viktorRoad.setPose("smirk", "holdRight");
+          policeRoad.setPose("shock", "idle");
+          passportProp.visible = true;
+          const pw = new THREE.Vector3(); viktorRoad.handRight.getWorldPosition(pw);
+          passportProp.position.copy(pw).add(new THREE.Vector3(0.06, 0.08, 0.12));
+          cuffs.position.set(0.62, 0.05, 0.72); cuffs.rotation.set(Math.PI / 2, 0.4, 0);
+
+          camX = lerp(-0.2, 0.15, u); camY = lerp(1.5, 1.85, u); camZ = lerp(3.6, 4.9, u);
+          lookX = 0.0; lookY = 1.45; lookZ = 0.2; fov = 48;
+        }
+        ptMat.color.set("#93c5fd"); ptMat.opacity = 0.45;
+      }
+
+      // ---------- STAGE 2: KEDUTAAN & PERISAI KONVENSI WINA 1961 (13.16 - 24.12s) ----------
+      else if (isEmbassy) {
+        scene.background.set("#112229"); scene.fog.color.set("#112229"); scene.fog.density = 0.016;
+        keyLight.color.set("#fef3c7"); keyLight.intensity = 2.4; keyLight.position.set(6, 10, 7);
+        hemiLight.color.set("#4ade80"); hemiLight.groundColor.set("#1e293b"); hemiLight.intensity = 0.72;
+        lightA.color.set("#4ade80"); lightA.position.set(0.25, 2.2, 1.2); lightA.intensity = 85 + Math.sin(t * 6) * 25;
+        lightB.color.set("#38bdf8"); lightB.position.set(-1.5, 2.5, 1.8); lightB.intensity = 45;
+
+        legalShieldWire.rotation.y = t * 0.45;
+        legalShieldWire.rotation.x = Math.sin(t * 0.8) * 0.2;
+        const bounce = Math.sin(invLerp(17.5, 19.2, t) * Math.PI);
+        legalShield.material.opacity = 0.20 + bounce * 0.22;
+
+        const walkPose = Math.floor(steppedT * 6) % 2 === 0 ? "walkA" : "walkB";
+        if (t < 17.30) {
+          // SHOT 5 (13.16 - 17.30s): Wide reveal of Marble Foreign Embassy & glowing Vienna Shield
+          const u = easeOutQuart(invLerp(13.16, 17.30, t));
+          viktorEmb.root.position.set(-1.25, 0, 0.55);
+          customsEmb.root.position.set(1.45, 0, 0.45);
+          viktorEmb.setPose("smirk", "idle");
+          customsEmb.setPose("neutral", "holdLeft");
+
+          camX = lerp(0.5, 0.0, u); camY = lerp(2.3, 2.05, u); camZ = lerp(6.8, 5.6, u);
+          lookX = 0.0; lookY = 1.95; lookZ = -1.2; fov = 50;
+        } else if (t < 20.70) {
+          // SHOT 6 (17.30 - 20.70s): Close-up on Diplomatic Bag & Shield repelling Customs Officer!
+          const u = easeInOutCubic(invLerp(17.30, 20.70, t));
+          viktorEmb.root.position.set(-1.35, 0, 0.55);
+          customsEmb.root.position.set(lerp(1.45, 1.95, easeOutQuart(invLerp(18.0, 19.3, t))), 0, 0.45);
+          viktorEmb.setPose("smirk", "idle");
+          customsEmb.setPose(t > 18.0 ? "shock" : "angry", "holdLeft");
+
+          camX = lerp(0.35, 0.2, u); camY = lerp(1.55, 1.65, u); camZ = lerp(4.4, 3.65, u);
+          lookX = 0.25; lookY = 1.35; lookZ = -0.35; fov = 44;
+          shake = t > 18.0 && t < 18.5 ? 0.04 : 0;
+        } else {
+          // SHOT 7 (20.70 - 24.12s): Viktor smirking proudly, strolling past the shield
+          const u = easeInOutCubic(invLerp(20.70, 24.12, t));
+          viktorEmb.root.position.set(lerp(-1.25, -0.45, u), Math.abs(Math.sin(steppedT * 8)) * 0.07, 0.85);
+          viktorEmb.setPose("smirk", walkPose);
+          customsEmb.root.position.set(1.95, 0, 0.45);
+          customsEmb.setPose("shock", "idle");
+
+          camX = lerp(-0.8, -0.45, u); camY = 1.55; camZ = lerp(3.4, 2.95, u);
+          lookX = lerp(-0.9, -0.45, u); lookY = 1.42; lookZ = 0.85; fov = 40;
+        }
+        ptMat.color.set("#4ade80"); ptMat.opacity = 0.6;
+      }
+
+      // ---------- STAGE 3: RUANG SIDANG KEMLU & STEMPEL PERSONA NON GRATA (24.12 - 34.16s) ----------
+      else if (isMinistry) {
+        const slammed = t >= 26.20;
+        scene.background.set(slammed ? "#1f090d" : "#1c120d");
+        scene.fog.color.set(slammed ? "#1f090d" : "#1c120d"); scene.fog.density = 0.025;
+        keyLight.color.set(slammed ? "#fecaca" : "#fde68a"); keyLight.intensity = 2.2; keyLight.position.set(4, 9, 6);
+        hemiLight.color.set(slammed ? "#ef4444" : "#f59e0b"); hemiLight.groundColor.set("#1c0a00"); hemiLight.intensity = 0.65;
+
+        const alarmPulse = 0.5 + 0.5 * Math.sin(t * 10);
+        lightA.color.set("#ef4444"); lightA.position.set(0.3, 3.2, 0.8); lightA.intensity = slammed ? (110 + alarmPulse * 140) : 30;
+        lightB.color.set("#ffd60a"); lightB.position.set(-2.0, 2.8, 1.5); lightB.intensity = 40;
+
+        dossierMat.map = slammed ? docStampedTex : docCleanTex;
+        minWallBoard.visible = slammed;
+
+        // Giant Red Stamp animation: lifts high -> SLAMS down at t=26.20s!
+        if (t < 26.20) {
+          const liftU = easeOutQuart(invLerp(24.12, 25.8, t));
+          const dropU = easeInOutCubic(invLerp(25.8, 26.20, t));
+          stampGroup.position.set(0.35, lerp(1.4, 2.35, liftU) - dropU * 1.32, -0.35);
+          stampGroup.rotation.z = lerp(0.15, -0.1, liftU);
+          minister.setPose("angry", "slamUp");
+        } else {
+          const liftAfter = easeOutQuart(invLerp(26.6, 27.6, t));
+          stampGroup.position.set(0.35 + liftAfter * 0.95, 1.03 + liftAfter * 0.35, -0.35);
+          stampGroup.rotation.z = 0;
+          minister.setPose("angry", "holdRight");
+        }
+
+        if (t < 27.45) {
+          // SHOT 8 (24.12 - 27.45s): Dramatic push-in on Minister slamming Red Stamp!
+          const u = easeInOutCubic(invLerp(24.12, 27.45, t));
+          camX = lerp(0.45, 0.1, u); camY = lerp(2.15, 1.85, u); camZ = lerp(4.4, 3.2, u);
+          lookX = 0.05; lookY = 1.4; lookZ = -0.6; fov = 46;
+          shake = (t >= 26.18 && t < 26.85) ? (1 - invLerp(26.18, 26.85, t)) * 0.12 : 0;
+        } else if (t < 30.72) {
+          // SHOT 9 (27.45 - 30.72s): Reveal glowing PERSONA NON GRATA board + stamped dossier!
+          const u = easeOutQuart(invLerp(27.45, 30.72, t));
+          camX = lerp(0.1, 0.0, u); camY = lerp(1.9, 2.35, u); camZ = lerp(3.8, 4.6, u);
+          lookX = 0.0; lookY = lerp(1.7, 2.45, u); lookZ = -1.8; fov = 48;
+        } else {
+          // SHOT 10 (30.72 - 34.16s): Close-up on Minister pointing sternly (immunity waived!)
+          const u = easeInOutCubic(invLerp(30.72, 34.16, t));
+          camX = lerp(-0.55, -0.75, u); camY = 1.65; camZ = lerp(2.6, 2.1, u);
+          lookX = -0.82; lookY = 1.45; lookZ = -1.55; fov = 40;
+        }
+        ptMat.color.set("#f87171"); ptMat.opacity = slammed ? 0.7 : 0.3;
+      }
+
+      // ---------- STAGE 4: BANDARA & TANGGA PESAWAT (34.16 - 40.64s) ----------
+      else if (isAirport) {
+        scene.background.set("#0a1426"); scene.fog.color.set("#0a1426"); scene.fog.density = 0.018;
+        keyLight.color.set("#e0f2fe"); keyLight.intensity = 2.4; keyLight.position.set(-5, 11, 8);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#0f172a"); hemiLight.intensity = 0.7;
+        lightA.color.set("#fde047"); lightA.position.set(0.65, 4.5, -1.5); lightA.intensity = 140;
+        lightB.color.set("#38bdf8"); lightB.position.set(-2.5, 2.5, 2.0); lightB.intensity = 65;
+
+        const uAir = invLerp(34.16, 40.64, t);
+        const climb = easeInOutCubic(invLerp(34.3, 39.8, t));
+        const walkPose = Math.floor(steppedT * 7) % 2 === 0 ? "walkA" : "walkB";
+
+        // Viktor panics while being escorted up the boarding stairs!
+        viktorAir.root.position.set(0.65, 0.15 + climb * 2.15, 0.55 - climb * 2.55);
+        viktorAir.setPose("panic", "panicHands");
+        viktorAir.mesh.scale.set(1, 1 + Math.sin(steppedT * 14) * 0.04, 1);
+
+        guardAirL.root.position.set(-0.45, 0, 1.05 - climb * 0.6);
+        guardAirR.root.position.set(1.75, 0, 1.05 - climb * 0.6);
+        guardAirL.setPose("angry", walkPose);
+        guardAirR.setPose("angry", walkPose === "walkA" ? "walkB" : "walkA");
+
+        if (t < 37.40) {
+          // SHOT 11 (34.16 - 37.40s): Tracking Viktor panicking up the boarding stairs!
+          const u = easeInOutCubic(invLerp(34.16, 37.40, t));
+          camX = lerp(-0.35, 0.15, u); camY = lerp(1.65, 2.25, u); camZ = lerp(4.6, 5.2, u);
+          lookX = 0.55; lookY = lerp(1.45, 2.05, u); lookZ = -0.8; fov = 48;
+        } else {
+          // SHOT 12 (37.40 - 40.64s): Wide hero pull-back revealing the jet & airport tarmac
+          const u = easeOutQuart(invLerp(37.40, 40.64, t));
+          camX = lerp(0.15, -0.65, u); camY = lerp(2.25, 2.75, u); camZ = lerp(5.2, 6.8, u);
+          lookX = 0.65; lookY = 2.15; lookZ = -1.6; fov = 52;
+        }
+        ptMat.color.set("#bae6fd"); ptMat.opacity = 0.55;
+      }
+
+      // Organic handheld micro-bobbing + damped trauma shake
+      const bobX = Math.sin(t * 1.7) * 0.022 + (shake > 0 ? Math.sin(t * 53) * shake : 0);
+      const bobY = Math.cos(t * 2.3) * 0.018 + (shake > 0 ? Math.cos(t * 47) * shake : 0);
+      camera.position.set(camX + bobX, camY + bobY, camZ);
+      camTarget.set(lookX, lookY, lookZ);
+      camera.lookAt(camTarget);
+      if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+
+      // Cylindrical Y-billboard all active stickmen
+      if (stageRoad.visible) { viktorRoad.billboardY(camera.position); policeRoad.billboardY(camera.position); }
+      if (stageEmbassy.visible) { viktorEmb.billboardY(camera.position); customsEmb.billboardY(camera.position); }
+      if (stageMinistry.visible) { minister.billboardY(camera.position); }
+      if (stageAirport.visible) { viktorAir.billboardY(camera.position); guardAirL.billboardY(camera.position); guardAirR.billboardY(camera.position); }
+
+      particles.rotation.y = t * 0.05;
+      renderer.render(scene, camera);
+    }
+
+    // ==================== 13. THREE.JS r186 TIMER LOOP & DIRECTOR API ====================
+    let curTime = 0, playing = true;
+    window.__director = {
+      seek(t) { playing = false; curTime = clamp(t, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; },
+      play() { playing = true; },
+      getDuration: () => DURATION
+    };
+
+    renderAtTime(0);
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (playing) {
+        curTime += dt;
+        if (curTime >= DURATION) { curTime = 0; audio.reset(); }
+        audio.sync(curTime, true);
+        renderAtTime(curTime);
+      }
+    });
+  </script>
+</body>
+</html>

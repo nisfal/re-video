@@ -4,22 +4,74 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" href="data:," />
-  <title>Kenapa Tahun Baru 1 Januari, Dulu Bulan Maret? — 2.5D Short Film</title>
+  <title>Kenapa Tahun Baru 1 Januari, Padahal Dulu Maret? — 2.5D Short Film</title>
   <style>
-    :root { --accent:#ffd60a; --danger:#ff4d4f; --cyan:#38bdf8; --green:#4ade80; --text:#f8f9fa; }
-    * { box-sizing:border-box; margin:0; padding:0; }
-    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 35%, #261e2c 0%, #09080f 78%); color:var(--text); font-family:'Montserrat','Segoe UI',system-ui,sans-serif; overflow:hidden; display:flex; align-items:center; justify-content:center; user-select:none; }
-    #stage-shell { position:relative; aspect-ratio:9/16; height:min(96vh,960px); max-width:100vw; max-height:100vh; background:#15121d; border-radius:18px; overflow:hidden; box-shadow:0 28px 90px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.08); cursor:pointer; }
-    @media (max-aspect-ratio:9/16) { #stage-shell { width:100vw; height:100vh; border-radius:0; } }
-    #gl-canvas { display:block; width:100%; height:100%; }
-    #vignette { pointer-events:none; position:absolute; inset:0; background:radial-gradient(ellipse at center, transparent 56%, rgba(4,6,14,0.52) 100%); z-index:2; }
-    #subtitle-zone { position:absolute; left:6%; right:6%; bottom:14%; text-align:center; pointer-events:none; z-index:6; min-height:74px; display:flex; align-items:center; justify-content:center; }
-    #subtitle-text { display:inline-block; font-family:'Impact','Arial Black','Montserrat',sans-serif; font-size:clamp(23px,5.4vw,35px); line-height:1.12; font-weight:900; letter-spacing:0.02em; text-transform:uppercase; color:#fff; -webkit-text-stroke:2.4px #090a0d; paint-order:stroke fill; text-shadow:0 4px 0 #090a0d, 0 8px 18px rgba(0,0,0,0.8); transform-origin:center bottom; transition:transform 0.08s cubic-bezier(0.22,1.4,0.36,1); }
-    #subtitle-text.pop { transform:scale(1.09); }
-    .hl { color:var(--accent); } .hl-red { color:var(--danger); } .hl-cyan { color:var(--cyan); } .hl-green { color:var(--green); }
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --text: #f8f9fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #241914 0%, #05060b 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw; max-height: 100vh;
+      background: #0d1018;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    @media (max-aspect-ratio: 9 / 16) {
+      #stage-shell { width: 100vw; height: 100vh; border-radius: 0; }
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+    #vignette {
+      pointer-events: none; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 54%, rgba(4, 6, 14, 0.56) 100%);
+      z-index: 2;
+    }
+    #subtitle-zone {
+      position: absolute; left: 6%; right: 6%; bottom: 14.5%;
+      text-align: center; pointer-events: none; z-index: 6;
+      min-height: 76px; display: flex; align-items: center; justify-content: center;
+    }
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12; font-weight: 900; letter-spacing: 0.02em;
+      text-transform: uppercase; color: #fff;
+      -webkit-text-stroke: 2.5px #090a0d; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #090a0d, 0 8px 18px rgba(0, 0, 0, 0.85);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
   </style>
   <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/" } }
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
   </script>
 </head>
 <body>
@@ -28,194 +80,692 @@
     <div id="vignette"></div>
     <div id="subtitle-zone"><div id="subtitle-text"></div></div>
   </div>
+
   <script type="module">
     import * as THREE from "three";
 
-    const DURATION = 32.55;
+    // ==================== 1. DETERMINISTIC TIMELINE & AUDIO-FIRST CUES ====================
+    const DURATION = 37.54;
     const VOICEOVER_CUES = [
-      { id: "s1", t: 0.06, end: 2.98 },
-      { id: "s2", t: 3.08, end: 6.15 },
-      { id: "s3", t: 6.25, end: 8.69 },
-      { id: "s4", t: 8.79, end: 13.18 },
-      { id: "s5", t: 13.40, end: 16.09 },
-      { id: "s6", t: 16.19, end: 19.34 },
-      { id: "s7", t: 19.44, end: 22.59 },
-      { id: "s8", t: 22.81, end: 26.32 },
-      { id: "s9", t: 26.42, end: 29.19 },
-      { id: "s10", t: 29.29, end: 32.13 }
+      { id: "s1",  t: 0.08,  end: 2.99 },
+      { id: "s2",  t: 3.09,  end: 6.33 },
+      { id: "s3",  t: 6.43,  end: 8.99 },
+      { id: "s4",  t: 9.23,  end: 12.20 },
+      { id: "s5",  t: 12.30, end: 15.47 },
+      { id: "s6",  t: 15.57, end: 18.55 },
+      { id: "s7",  t: 18.65, end: 21.89 },
+      { id: "s8",  t: 21.99, end: 25.08 },
+      { id: "s9",  t: 25.18, end: 27.66 },
+      { id: "s10", t: 27.90, end: 31.03 },
+      { id: "s11", t: 31.13, end: 33.76 },
+      { id: "s12", t: 33.86, end: 37.14 }
     ];
+
     const SUBTITLES = [
-      { t0: 0.00, t1: 1.50, html: 'TAHUN BARU DULU' },
-      { t0: 1.50, t1: 3.03, html: 'BUKAN JANUARI, TAPI <span class="hl-red">MARET?!</span>' },
-      { t0: 3.03, t1: 4.60, html: 'KALENDER ROMAWI KUNO' },
-      { t0: 4.60, t1: 6.20, html: 'CUMA <span class="hl">10 BULAN!</span>' },
-      { t0: 6.20, t1: 7.45, html: 'BUKTINYA MASIH ADA' },
-      { t0: 7.45, t1: 8.74, html: 'DI <span class="hl-cyan">NAMA BULAN!</span>' },
-      { t0: 8.74, t1: 11.00, html: '<span class="hl">SEPT=7, OKT=8,</span>' },
-      { t0: 11.00, t1: 13.29, html: '<span class="hl-cyan">NOV=9, DES=10!</span>' },
-      { t0: 13.29, t1: 14.70, html: 'KALENDER 10 BULAN' },
-      { t0: 14.70, t1: 16.14, html: '<span class="hl-red">KACAU &amp; MELESET!</span>' },
-      { t0: 16.14, t1: 17.75, html: '<span class="hl">JULIUS CAESAR</span> MENAMBAH' },
-      { t0: 17.75, t1: 19.39, html: '<span class="hl-green">JANUARI &amp; FEBRUARI!</span>' },
-      { t0: 19.39, t1: 21.00, html: '1 JANUARI MENGHORMATI' },
-      { t0: 21.00, t1: 22.70, html: '<span class="hl">DEWA JANUS!</span>' },
-      { t0: 22.70, t1: 24.55, html: 'BERWAJAH DUA: <span class="hl-cyan">MASA LALU</span>' },
-      { t0: 24.55, t1: 26.37, html: '&amp; <span class="hl">MASA DEPAN!</span>' },
-      { t0: 26.37, t1: 27.80, html: 'TUTUP LEMBARAN LAMA,' },
-      { t0: 27.80, t1: 29.24, html: 'AWAL <span class="hl-green">YANG BARU!</span>' },
-      { t0: 29.24, t1: 30.70, html: 'ITULAH KENAPA DESEMBER' },
-      { t0: 30.70, t1: 32.55, html: 'JADI BULAN <span class="hl">KE-12!</span>' }
+      { t0: 0.00,  t1: 1.50,  html: '<span class="hl">OKTOBER = 8,</span>' },
+      { t0: 1.50,  t1: 3.04,  html: '<span class="hl-red">DESEMBER = 10?!</span>' },
+      { t0: 3.04,  t1: 4.65,  html: 'DIKA KAGET LIHAT KALENDER,' },
+      { t0: 4.65,  t1: 6.38,  html: 'KOK DESEMBER BULAN <span class="hl-red">KE-12?!</span>' },
+      { t0: 6.38,  t1: 7.70,  html: 'DULU TAHUN BARU BUKAN' },
+      { t0: 7.70,  t1: 9.11,  html: '<span class="hl">1 JANUARI!</span>' },
+      { t0: 9.11,  t1: 10.70, html: 'DI ROMA KUNO CUMA 10 BULAN,' },
+      { t0: 10.70, t1: 12.25, html: 'DIMULAI BULAN <span class="hl-cyan">MARET!</span>' },
+      { t0: 12.25, t1: 13.85, html: 'JADWAL MUSIM KACAU,' },
+      { t0: 13.85, t1: 15.52, html: 'PANEN DI TENGAH <span class="hl-cyan">SALJU!</span>' },
+      { t0: 15.52, t1: 17.05, html: 'TAHUN 46 SM,' },
+      { t0: 17.05, t1: 18.60, html: '<span class="hl">JULIUS CAESAR</span> TURUN TANGAN!' },
+      { t0: 18.60, t1: 20.20, html: 'IA TAMBAHKAN 2 BULAN DEPAN:' },
+      { t0: 20.20, t1: 21.94, html: '<span class="hl">JANUARI &amp; FEBRUARI!</span>' },
+      { t0: 21.94, t1: 23.50, html: 'SEPTEMBER–DESEMBER PUN' },
+      { t0: 23.50, t1: 25.13, html: 'TERDORONG GESER <span class="hl-red">2 ANGKA!</span>' },
+      { t0: 25.13, t1: 26.40, html: 'KENAPA HARUS JANUARI' },
+      { t0: 26.40, t1: 27.78, html: 'JADI <span class="hl">GERBANG AWAL TAHUN?</span>' },
+      { t0: 27.78, t1: 29.40, html: 'DIAMBIL DARI <span class="hl">DEWA JANUS,</span>' },
+      { t0: 29.40, t1: 31.08, html: 'DEWA ROMAWI <span class="hl-cyan">BERMUKA DUA!</span>' },
+      { t0: 31.08, t1: 32.45, html: 'SATU TATAP <span class="hl-cyan">MASA LALU,</span>' },
+      { t0: 32.45, t1: 33.80, html: 'SATU TATAP <span class="hl">MASA DEPAN!</span>' },
+      { t0: 33.80, t1: 35.50, html: 'SETIAP 1 JANUARI, KITA DI' },
+      { t0: 35.50, t1: 37.54, html: '<span class="hl-green">GERBANG BABAK BARU!</span>' }
     ];
 
-    const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
-    const lerp = (a,b,t) => a + (b-a)*clamp(t,0,1);
-    const invLerp = (a,b,v) => clamp((v-a)/(b-a),0,1);
-    const easeInOutCubic = x => x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-5, b - a), 0, 1);
+    const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeOutBack = x => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(clamp(x, 0, 1) - 1, 3) + c1 * Math.pow(clamp(x, 0, 1) - 1, 2); };
 
+    // ==================== 2. RENDERER, SCENE, CAMERA (THREE.JS r186) ====================
     const shell = document.getElementById("stage-shell");
     const canvas = document.getElementById("gl-canvas");
     const subEl = document.getElementById("subtitle-text");
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#1b1626");
-    scene.fog = new THREE.FogExp2("#1b1626", 0.015);
-    const camera = new THREE.PerspectiveCamera(48, 9/16, 0.1, 120);
+    scene.background = new THREE.Color("#141a2e");
+    scene.fog = new THREE.FogExp2("#141a2e", 0.018);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 160);
+    const camTarget = new THREE.Vector3(0, 1.5, 0);
 
     function handleResize() {
       const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
-      renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
     }
-    handleResize(); window.addEventListener("resize", handleResize);
+    handleResize();
+    window.addEventListener("resize", handleResize);
 
-    scene.add(new THREE.DirectionalLight("#ffe4be", 2.7));
-    scene.add(new THREE.HemisphereLight("#c4b5fd", "#292524", 0.72));
-    const goldLight = new THREE.PointLight("#ffd60a", 180, 22, 2);
-    goldLight.position.set(0, 3.0, 2.2); scene.add(goldLight);
+    // ==================== 3. GLOBAL LIGHTING ====================
+    const keyLight = new THREE.DirectionalLight("#ffe4b8", 2.5);
+    keyLight.position.set(5, 10, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 36;
+    keyLight.shadow.camera.left = -9; keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9; keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.normalBias = 0.02; keyLight.shadow.bias = -0.0001; keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
 
-    function makeTex(w, h, fn) {
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#292524", 0.72);
+    scene.add(hemiLight);
+
+    const lightA = new THREE.PointLight("#fde047", 0, 24, 2);
+    lightA.position.set(0, 3.0, 2.0);
+    scene.add(lightA);
+
+    const lightB = new THREE.PointLight("#38bdf8", 0, 24, 2);
+    lightB.position.set(-2.0, 2.5, 1.5);
+    scene.add(lightB);
+
+    // ==================== 4. PAINTERLY PROCEDURAL TEXTURES ====================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    function makeCanvasTex(w, h, drawFn, rx = 1, ry = 1) {
       const c = document.createElement("canvas"); c.width = w; c.height = h;
-      fn(c.getContext("2d"), w, h);
-      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+      drawFn(c.getContext("2d"), w, h);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.anisotropy = maxAniso; }
+      return tex;
+    }
+    function paintStrokes(ctx, w, h, colors, count, minW, maxW, alpha = 0.16) {
+      let s = 2026; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = rnd() * w, y = rnd() * h, bw = minW + rnd() * (maxW - minW), bh = 6 + rnd() * 18;
+        ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - 0.5) * 0.5); ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.restore();
+      }
+      ctx.restore();
     }
 
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ color: "#332c3d", roughness: 0.9 }));
-    ground.rotation.x = -Math.PI/2; scene.add(ground);
+    const roomWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#0f172a", "#334155", "#273549"], 220, 26, 100, 0.2);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 5;
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    }, 2, 1);
 
-    // Roman Marble Columns
-    const marbleMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.65 });
-    for (const sx of [-2.2, 2.2]) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 4.4, 14), marbleMat);
-      col.position.set(sx, 2.2, -2.2); scene.add(col);
-    }
+    const marbleRomeTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#e7e5e4"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#d6d3d1", "#f5f5f4", "#a8a29e", "#fde68a"], 240, 28, 120, 0.2);
+      ctx.strokeStyle = "#78716c"; ctx.lineWidth = 5;
+      for (let y = 0; y <= h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    }, 2, 2);
 
-    const calMarTex = makeTex(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = "#fef2f2"; ctx.fillRect(0,0,w,h);
-      ctx.fillStyle = "#b91c1c"; ctx.fillRect(0,0,w,68);
-      ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("MARET", w/2, 46);
-      ctx.fillStyle = "#0f172a"; ctx.font = "900 108px 'Arial Black', sans-serif"; ctx.fillText("1", w/2, 176);
-      ctx.fillStyle = "#b91c1c"; ctx.font = "800 22px sans-serif"; ctx.fillText("TAHUN BARU KUNO", w/2, 228);
+    const romanFloorTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#78350f"; ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? "#92400e" : "#b45309";
+        ctx.fillRect(x * 128, y * 128, 128, 128);
+      }
+      paintStrokes(ctx, w, h, ["#451a03", "#d97706"], 160, 22, 85, 0.18);
+    }, 3, 3);
+
+    const godRayTex = makeCanvasTex(128, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,255,255,0.65)"); g.addColorStop(0.55, "rgba(255,255,255,0.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
-    const calJanTex = makeTex(256, 256, (ctx, w, h) => {
-      ctx.fillStyle = "#fef9c3"; ctx.fillRect(0,0,w,h);
-      ctx.fillStyle = "#15803d"; ctx.fillRect(0,0,w,68);
-      ctx.fillStyle = "#fff"; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText("JANUARI", w/2, 46);
-      ctx.fillStyle = "#14532d"; ctx.font = "900 108px 'Arial Black', sans-serif"; ctx.fillText("1", w/2, 176);
-      ctx.fillStyle = "#b45309"; ctx.font = "900 22px sans-serif"; ctx.fillText("DEWA JANUS!", w/2, 228);
+
+    const softDotTex = makeCanvasTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     });
 
-    const flipCal = new THREE.Group(); flipCal.position.set(0, 1.55, 0.2);
-    const fM = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: calMarTex })); fM.position.z = 0.05;
-    const fJ = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: calJanTex })); fJ.rotation.y = Math.PI; fJ.position.z = -0.05;
-    flipCal.add(fM, fJ); scene.add(flipCal);
+    // ==================== 5. 2D HYBRID STICKMAN ENGINE ====================
+    function drawStickmanTex(cfg, expr, pose) {
+      return makeCanvasTex(512, 768, (ctx) => {
+        ctx.clearRect(0, 0, 512, 768);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const cx = 256, headY = 178, bt = 276, bb = 516;
 
-    function makeBanner(title, sub, col) {
-      const tex = makeTex(512, 150, (ctx, w, h) => {
-        ctx.fillStyle = "rgba(15,23,42,0.94)"; ctx.fillRect(0,0,w,h);
-        ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.strokeRect(6,6,w-12,h-12);
-        ctx.fillStyle = col; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center"; ctx.fillText(title, w/2, 66);
-        ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px sans-serif"; ctx.fillText(sub, w/2, 118);
+        ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+        ctx.beginPath(); ctx.moveTo(cx - 26, bb); ctx.quadraticCurveTo(cx - 34, 625, cx - 44, 738); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 26, bb); ctx.quadraticCurveTo(cx + 34, 625, cx + 44, 738); ctx.stroke();
+
+        ctx.lineWidth = 20;
+        if (pose === "pointUp") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 100, 420, cx - 86, 494); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 255, cx + 178, 165); ctx.stroke();
+        } else if (pose === "command") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 125, 260, cx - 165, 185); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 260, cx + 165, 185); ctx.stroke();
+        } else if (pose === "panicHands") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 145, 270, cx - 122, 180); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 145, 270, cx + 122, 180); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 100, 420, cx - 86, 494); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 100, 420, cx + 86, 494); ctx.stroke();
+        }
+
+        // Torso
+        ctx.beginPath(); ctx.roundRect(cx - 66, bt, 132, bb - bt, 56);
+        ctx.fillStyle = cfg.bodyColor; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Caesar Crimson Sash
+        if (cfg.sash) {
+          ctx.strokeStyle = "#dc2626"; ctx.lineWidth = 24;
+          ctx.beginPath(); ctx.moveTo(cx - 48, bt + 24); ctx.lineTo(cx + 48, bb - 30); ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath(); ctx.arc(cx, headY, 82, 0, Math.PI * 2);
+        ctx.fillStyle = "#f8f9fa"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Golden Laurel Crown for Caesar
+        if (cfg.laurel) {
+          ctx.strokeStyle = "#eab308"; ctx.lineWidth = 16;
+          ctx.beginPath(); ctx.arc(cx, headY - 8, 92, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+        }
+        if (cfg.cap) {
+          ctx.fillStyle = "#ef4444";
+          ctx.beginPath(); ctx.arc(cx, headY - 12, 84, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+          ctx.lineWidth = 14; ctx.strokeStyle = "#111318"; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 28, headY - 20); ctx.lineTo(cx + 122, headY - 10); ctx.lineWidth = 18; ctx.stroke();
+        }
+
+        // Expressions
+        ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318";
+        if (expr === "smirk") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 10, headY + 42, cx + 36, headY + 18); ctx.stroke();
+        } else if (expr === "angry") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 4, 10, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 4, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 11;
+          ctx.beginPath(); ctx.moveTo(cx - 48, headY - 30); ctx.lineTo(cx - 10, headY - 14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 48, headY - 30); ctx.lineTo(cx + 10, headY - 14); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 38); ctx.quadraticCurveTo(cx, headY + 20, cx + 24, headY + 38); ctx.stroke();
+        } else if (expr === "shock") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 5, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (expr === "panic") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 26, headY - 12, 6, 0, Math.PI * 2); ctx.arc(cx + 30, headY - 12, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 26, 24, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.moveTo(cx + 96, headY - 46); ctx.quadraticCurveTo(cx + 112, headY - 12, cx + 96, headY - 4); ctx.quadraticCurveTo(cx + 80, headY - 12, cx + 96, headY - 46); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(cx - 20, headY + 30); ctx.lineTo(cx + 22, headY + 30); ctx.stroke();
+        }
       });
-      return new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.68), new THREE.MeshBasicMaterial({ map: tex }));
     }
-    const banLatin = makeBanner("SEPT=7 • OKT=8", "NOV=9 • DESEMBER=10!", "#38bdf8"); banLatin.position.set(0, 2.95, -0.3);
-    const banJanus = makeBanner("DEWA JANUS", "◄ MASA LALU | MASA DEPAN ►", "#ffd60a"); banJanus.position.set(0, 2.95, -0.3);
-    scene.add(banLatin, banJanus);
 
-    // Stickman Julius Caesar (white toga + golden laurel wreath)
-    const caesarTex = makeTex(512, 768, (ctx) => {
-      ctx.lineCap = "round"; const cx = 256, headY = 178, bt = 272, bb = 512;
-      ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
-      ctx.beginPath(); ctx.moveTo(cx-24, bb); ctx.lineTo(cx-38, 734); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx+24, bb); ctx.lineTo(cx+38, 734); ctx.stroke();
-      ctx.lineWidth = 20;
-      ctx.beginPath(); ctx.moveTo(cx-52, 336); ctx.lineTo(cx-100, 480); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(cx+52, 336); ctx.lineTo(cx+175, 265); ctx.stroke();
-      ctx.beginPath(); ctx.roundRect(cx-64, bt, 128, bb-bt, 58); ctx.fillStyle = "#f8fafc"; ctx.fill(); ctx.lineWidth = 18; ctx.stroke();
-      ctx.fillStyle = "#dc2626"; ctx.fillRect(cx-60, 320, 120, 32); // Roman red sash
-      ctx.beginPath(); ctx.arc(cx, headY, 90, 0, Math.PI*2); ctx.fillStyle = "#f8f9fa"; ctx.fill(); ctx.stroke();
-      // Gold laurel crown
-      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 14;
-      ctx.beginPath(); ctx.arc(cx, headY-35, 86, Math.PI*1.1, Math.PI*1.9); ctx.stroke();
-      ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318"; ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.arc(cx-30, headY-6, 11, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(cx+30, headY-6, 11, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(cx-22, headY+34); ctx.quadraticCurveTo(cx, headY+54, cx+24, headY+32); ctx.stroke();
+    function createStickman(cfg, height = 1.76) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height); geo.translate(0, height / 2, 0);
+      const cache = new Map();
+      const getTex = (e, p) => { const k = `${e}|${p}`; if (!cache.has(k)) cache.set(k, drawStickmanTex(cfg, e, p)); return cache.get(k); };
+      const t0 = getTex("neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({ map: t0, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide });
+      const dMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t0, alphaTest: 0.5 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = dMat;
+      const root = new THREE.Group(); root.add(mesh);
+      let cur = "neutral|idle";
+      return {
+        root, mesh,
+        setPose(e, p) { const k = `${e}|${p}`; if (k !== cur) { cur = k; const tx = getTex(e, p); mat.map = tx; dMat.map = tx; } },
+        billboardY(cp) { mesh.rotation.y = Math.atan2(cp.x - root.position.x, cp.z - root.position.z); }
+      };
+    }
+
+    // ==================== 6. STAGE 1: KAMAR DIKA & KALENDER MISTERI ====================
+    const stageRoom = new THREE.Group();
+    scene.add(stageRoom);
+
+    const rFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.85 }));
+    rFloor.rotation.x = -Math.PI / 2; rFloor.receiveShadow = true; stageRoom.add(rFloor);
+
+    const rWall = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 0.4), new THREE.MeshStandardMaterial({ map: roomWallTex, roughness: 0.85 }));
+    rWall.position.set(0, 3.1, -3.2); rWall.receiveShadow = true; stageRoom.add(rWall);
+
+    // Wall Calendar 3D (Swaps between Mystery OKT=8/DES=10 and Payoff 1 JANUARI!)
+    const calMysteryTex = makeCanvasTex(420, 360, (ctx, w, h) => {
+      ctx.fillStyle = "#fefce8"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(0, 0, w, 78);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KALENDER ANEH?!", w / 2, 52);
+      ctx.fillStyle = "#1e293b"; ctx.font = "900 32px 'Arial Black', sans-serif";
+      ctx.fillText("OKTOBER = 8", w / 2, 152);
+      ctx.fillStyle = "#dc2626"; ctx.fillText("TAPI BULAN KE-10!", w / 2, 198);
+      ctx.fillStyle = "#1e293b"; ctx.fillText("DESEMBER = 10", w / 2, 268);
+      ctx.fillStyle = "#dc2626"; ctx.fillText("TAPI BULAN KE-12?!", w / 2, 314);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
     });
-    const aGeo = new THREE.PlaneGeometry(1.18, 1.78); aGeo.translate(0, 0.89, 0);
-    const caesar = new THREE.Mesh(aGeo, new THREE.MeshStandardMaterial({ map: caesarTex, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide }));
-    caesar.position.set(-1.3, 0, 0.8); scene.add(caesar);
+    const calNewYearTex = makeCanvasTex(420, 360, (ctx, w, h) => {
+      ctx.fillStyle = "#090d1e"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "#eab308"; ctx.fillRect(0, 0, w, 78);
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 34px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("JANUARI", w / 2, 54);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 130px 'Arial Black', sans-serif";
+      ctx.fillText("1", w / 2, 232);
+      ctx.fillStyle = "#4ade80"; ctx.font = "900 24px 'Arial Black', sans-serif";
+      ctx.fillText("GERBANG BABAK BARU!", w / 2, 318);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
+    });
+    const calMat = new THREE.MeshStandardMaterial({ map: calMysteryTex, emissiveMap: calMysteryTex, emissive: "#ffffff", emissiveIntensity: 0.72, roughness: 0.96 });
+    const wallCal = new THREE.Mesh(new THREE.BoxGeometry(2.55, 2.18, 0.14), calMat);
+    wallCal.position.set(0.1, 2.75, -2.92); wallCal.castShadow = true; stageRoom.add(wallCal);
 
+    // Celebratory Firework Sparkles (shown in Payoff!)
+    const fwSparks = [];
+    const fwColors = ["#ffd60a", "#38bdf8", "#f472b6", "#4ade80"];
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: fwColors[i % 4] }));
+      stageRoom.add(m);
+      fwSparks.push({ mesh: m, ang: (i / 24) * Math.PI * 2, spd: 0.7 + (i % 3) * 0.35 });
+    }
+
+    const dika = createStickman({ bodyColor: "#2563eb", cap: true }, 1.76);
+    stageRoom.add(dika.root);
+
+    // ==================== 7. STAGE 2: SENAT ROMA KUNO 46 SM ====================
+    const stageRome = new THREE.Group();
+    scene.add(stageRome);
+
+    const romeFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ map: romanFloorTex, roughness: 0.85 }));
+    romeFloor.rotation.x = -Math.PI / 2; romeFloor.receiveShadow = true; stageRome.add(romeFloor);
+
+    const romeWall = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 0.5), new THREE.MeshStandardMaterial({ map: marbleRomeTex, roughness: 0.8 }));
+    romeWall.position.set(0, 3.1, -3.2); romeWall.receiveShadow = true; stageRome.add(romeWall);
+
+    for (const px of [-3.1, -1.85, 1.85, 3.1]) {
+      const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 5.4, 16), new THREE.MeshStandardMaterial({ color: "#f5f5f4", roughness: 0.72 }));
+      pil.position.set(px, 2.7, -2.65); pil.castShadow = true; stageRome.add(pil);
+    }
+
+    const romeScrollTex = makeCanvasTex(512, 160, (ctx, w, h) => {
+      ctx.fillStyle = "#fef3c7"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#92400e"; ctx.lineWidth = 10; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#991b1b"; ctx.font = "900 30px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("ROMA KUNO • 46 SM", w / 2, 62);
+      ctx.fillStyle = "#1e293b"; ctx.font = "800 19px sans-serif";
+      ctx.fillText("10 BULAN (MARET–DESEMBER) = KACAU!", w / 2, 118);
+    });
+    const romeScroll = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 0.86), new THREE.MeshStandardMaterial({ map: romeScrollTex, emissiveMap: romeScrollTex, emissive: "#ffffff", emissiveIntensity: 0.55, roughness: 0.95 }));
+    romeScroll.position.set(0, 3.55, -2.88); stageRome.add(romeScroll);
+
+    const caesar = createStickman({ bodyColor: "#f8fafc", sash: true, laurel: true }, 1.82);
+    const scribe = createStickman({ bodyColor: "#92400e" }, 1.70);
+    stageRome.add(caesar.root, scribe.root);
+
+    // ==================== 8. STAGE 3: 3D DIAGRAM GESER BLOK BULAN ====================
+    const stageShift = new THREE.Group();
+    scene.add(stageShift);
+
+    function makeMonthBlock(label, numBefore, numAfter, bgCol, borderCol) {
+      const makeM = (num) => makeCanvasTex(256, 256, (ctx, w, h) => {
+        ctx.fillStyle = bgCol; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = borderCol; ctx.lineWidth = 12; ctx.strokeRect(8, 8, w - 16, h - 16);
+        ctx.fillStyle = "#ffffff"; ctx.font = "900 54px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(label, w / 2, 102);
+        ctx.fillStyle = "#ffd60a"; ctx.font = "900 76px 'Arial Black', sans-serif";
+        ctx.fillText(num, w / 2, 202);
+      });
+      const texA = makeM(numBefore), texB = makeM(numAfter);
+      const mat = new THREE.MeshStandardMaterial({ map: texA, emissiveMap: texA, emissive: "#ffffff", emissiveIntensity: 0.5, roughness: 0.7 });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.68), mat);
+      stageShift.add(mesh);
+      return { mesh, mat, texA, texB };
+    }
+
+    const blkJan = makeMonthBlock("JAN", "1", "1", "#b45309", "#ffd60a");
+    const blkFeb = makeMonthBlock("FEB", "2", "2", "#b45309", "#ffd60a");
+    const oldBlocks = [
+      makeMonthBlock("SEP", "7", "9", "#1e3a8a", "#38bdf8"),
+      makeMonthBlock("OKT", "8", "10", "#1e3a8a", "#38bdf8"),
+      makeMonthBlock("NOV", "9", "11", "#1e3a8a", "#38bdf8"),
+      makeMonthBlock("DES", "10", "12", "#991b1b", "#f87171")
+    ];
+
+    const shiftHeadTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("REFORMASI JULIUS CAESAR", w / 2, 54);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 18px sans-serif";
+      ctx.fillText("JAN & FEB MASUK -> BULAN GESER +2!", w / 2, 102);
+    });
+    const shiftHead = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.68), new THREE.MeshBasicMaterial({ map: shiftHeadTex }));
+    shiftHead.position.set(0, 3.55, 0.1); stageShift.add(shiftHead);
+
+    // ==================== 9. STAGE 4: KUIL DEWA JANUS BERMUKA DUA ====================
+    const stageJanus = new THREE.Group();
+    scene.add(stageJanus);
+
+    // Golden Archway Gate (Gerbang Januari)
+    const gateMat = new THREE.MeshStandardMaterial({ color: "#f5f5f4", roughness: 0.65 });
+    const gColL = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 16), gateMat); gColL.position.set(-1.55, 1.8, -1.2);
+    const gColR = gColL.clone(); gColR.position.x = 1.55;
+    const gArch = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 0.65), new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.45, metalness: 0.45 })); gArch.position.set(0, 3.7, -1.2);
+    const jPed = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.78, 1.0, 20), gateMat); jPed.position.set(0, 0.5, 0);
+    const jRay = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.6, 18, 1, true), new THREE.MeshBasicMaterial({ map: godRayTex, color: "#ffd60a", transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    jRay.position.set(0, 2.3, -0.8);
+    stageJanus.add(gColL, gColR, gArch, jPed, jRay);
+
+    // 3D Double-Faced Statue of God Janus (Left = MASA LALU cyan, Right = MASA DEPAN gold!)
+    const janusGroup = new THREE.Group();
+    const janusTex = makeCanvasTex(512, 320, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      // Left profile (Masa Lalu - Cool Cyan Marble)
+      ctx.fillStyle = "#bae6fd"; ctx.beginPath(); ctx.arc(176, 160, 108, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = "#0369a1"; ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(130, 140, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(106, 192); ctx.lineTo(148, 192); ctx.stroke();
+      // Right profile (Masa Depan - Warm Gold Marble)
+      ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.arc(336, 160, 108, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = "#b45309"; ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(382, 140, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(356, 186); ctx.quadraticCurveTo(382, 206, 408, 182); ctx.stroke();
+      // Center divider laurel
+      ctx.fillStyle = "#eab308"; ctx.fillRect(246, 52, 20, 216);
+    });
+    const janusBust = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.35, 1.48),
+      new THREE.MeshStandardMaterial({ map: janusTex, alphaTest: 0.4, transparent: false, side: THREE.DoubleSide, roughness: 0.6 })
+    );
+    janusBust.position.set(0, 1.85, 0.15);
+    janusGroup.add(janusBust);
+    stageJanus.add(janusGroup);
+
+    const janusLabelTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ffd60a"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("DEWA JANUS (JANUARIUS)", w / 2, 54);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 18px sans-serif";
+      ctx.fillText("← MASA LALU   |   MASA DEPAN →", w / 2, 102);
+    });
+    const janusLabel = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.66), new THREE.MeshBasicMaterial({ map: janusLabelTex }));
+    janusLabel.position.set(0, 3.25, 0.2); stageJanus.add(janusLabel);
+
+    // ==================== 10. ATMOSPHERIC PARTICLES (SNOW / GOLD DUST) ====================
+    const ptCount = 160;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.sin(i * 12.98) * 43758.5 % 1) * 14 - 7;
+      ptPos[i * 3 + 1] = ((Math.sin(i * 78.23) * 19341.2) % 1 + 1) * 5;
+      ptPos[i * 3 + 2] = (Math.sin(i * 45.16) * 9182.1 % 1) * 14 - 7;
+    }
+    const ptGeo = new THREE.BufferGeometry(); ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
+    const ptMat = new THREE.PointsMaterial({ map: softDotTex, size: 0.14, color: "#fde68a", transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false });
+    const particles = new THREE.Points(ptGeo, ptMat); scene.add(particles);
+
+    // ==================== 11. AUDIO ENGINE ====================
     class AudioEngine {
       constructor() {
-        this.mode = "ardi"; this.enabled = false; this.clips = new Map(); this.triggered = new Set();
+        this.enabled = false; this.ctx = null; this.clips = new Map(); this.trig = new Set(); this.sfx = new Set();
         for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
       }
-      unlock() { this.enabled = true; }
-      reset() { this.triggered.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      unlock() {
+        this.enabled = true;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      }
+      reset() { this.trig.clear(); this.sfx.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      tone(f0, f1, dur, type = "sine", vol = 0.08) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f0, now); osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+      }
       sync(t, p) {
         if (!this.enabled || !p) return;
         for (const c of VOICEOVER_CUES) {
-          if (t >= c.t && t < c.t + 0.25 && !this.triggered.has(c.id)) {
-            this.triggered.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(()=>{}); }
+          if (t >= c.t && t < c.t + 0.25 && !this.trig.has(c.id)) {
+            this.trig.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(() => {}); }
           }
         }
+        const fire = (k, at, fn) => { if (t >= at && t < at + 0.22 && !this.sfx.has(k)) { this.sfx.add(k); fn(); } };
+        fire("whoosh", 9.12, () => this.tone(240, 620, 0.45, "triangle", 0.07));
+        fire("shift", 20.4, () => this.tone(180, 75, 0.4, "sawtooth", 0.09));
+        fire("janus", 27.8, () => this.tone(360, 720, 0.5, "sine", 0.07));
+        fire("ny", 33.9, () => this.tone(520, 980, 0.45, "sine", 0.08));
       }
     }
-    const audio = new AudioEngine(); shell.addEventListener("pointerdown", () => audio.unlock());
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
 
+    // ==================== 12. DETERMINISTIC STORY DIRECTOR ====================
     let lastSub = "";
+    function setSubtitle(t) {
+      let html = "";
+      for (const s of SUBTITLES) { if (t >= s.t0 && t < s.t1) { html = s.html; break; } }
+      if (html !== lastSub) {
+        lastSub = html; subEl.innerHTML = html;
+        subEl.classList.remove("pop"); void subEl.offsetWidth;
+        if (html) subEl.classList.add("pop");
+      }
+    }
+
     function renderAtTime(tRaw) {
       const t = clamp(tRaw, 0, DURATION);
-      banLatin.visible = t >= 6.20 && t < 19.39;
-      banJanus.visible = t >= 19.39;
-      flipCal.rotation.y = easeInOutCubic(invLerp(17.0, 19.5, t)) * Math.PI;
-      camera.position.set(Math.sin(t * 0.6) * 0.7, 2.0, lerp(5.0, 5.6, invLerp(0, DURATION, t)));
-      camera.lookAt(0, 1.85, -0.3);
-      caesar.rotation.y = Math.atan2(camera.position.x - caesar.position.x, camera.position.z - caesar.position.z);
+      const steppedT = Math.floor(t * 14) / 14;
+      setSubtitle(t);
 
-      let sub = "";
-      for (const s of SUBTITLES) if (t >= s.t0 && t < s.t1) { sub = s.html; break; }
-      if (sub !== lastSub) { lastSub = sub; subEl.innerHTML = sub; subEl.classList.remove("pop"); if (sub) { void subEl.offsetWidth; subEl.classList.add("pop"); } }
+      const isRoomEarly  = t < 9.11;
+      const isRome       = t >= 9.11 && t < 18.60;
+      const isShift      = t >= 18.60 && t < 25.13;
+      const isJanus      = t >= 25.13 && t < 33.80;
+      const isRoomPayoff = t >= 33.80;
+
+      stageRoom.visible  = isRoomEarly || isRoomPayoff;
+      stageRome.visible  = isRome;
+      stageShift.visible = isShift;
+      stageJanus.visible = isJanus;
+
+      let camX = 0, camY = 1.9, camZ = 5.4, fov = 48;
+      let lookX = 0, lookY = 1.6, lookZ = 0;
+      let shake = 0;
+
+      // ---------- STAGE 1 (EARLY): KAMAR DIKA & KALENDER ANEH (0.00 - 9.11s) ----------
+      if (isRoomEarly) {
+        scene.background.set("#11172a"); scene.fog.color.set("#11172a"); scene.fog.density = 0.02;
+        keyLight.color.set("#fde68a"); keyLight.intensity = 2.2; keyLight.position.set(4, 9, 7);
+        hemiLight.color.set("#93c5fd"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.7;
+        lightA.color.set("#fde047"); lightA.position.set(0, 2.8, -1.5); lightA.intensity = 60;
+        lightB.intensity = 0;
+
+        calMat.map = calMysteryTex; calMat.emissiveMap = calMysteryTex;
+        fwSparks.forEach(s => { s.mesh.visible = false; });
+        dika.root.position.set(-0.95, 0, -0.35);
+
+        if (t < 6.38) {
+          const u = easeInOutCubic(invLerp(0, 6.38, t));
+          dika.setPose("shock", "pointUp");
+          dika.mesh.scale.set(1, 1 + Math.abs(Math.sin(steppedT * 7)) * 0.03, 1);
+          camX = lerp(0.35, -0.05, u); camY = lerp(2.05, 2.15, u); camZ = lerp(4.85, 4.1, u);
+          lookX = 0; lookY = 2.0; lookZ = -1.8; fov = 50;
+        } else {
+          const u = easeInOutCubic(invLerp(6.38, 9.11, t));
+          dika.setPose("shock", "pointUp");
+          camX = lerp(-0.05, 0.1, u); camY = lerp(2.15, 2.65, u); camZ = lerp(4.1, 2.45, u);
+          lookX = 0.1; lookY = 2.65; lookZ = -2.8; fov = 45;
+        }
+        ptMat.color.set("#fde68a"); ptMat.opacity = 0.45;
+      }
+
+      // ---------- STAGE 2: SENAT ROMA KUNO 46 SM (9.11 - 18.60s) ----------
+      else if (isRome) {
+        scene.background.set("#291a12"); scene.fog.color.set("#291a12"); scene.fog.density = 0.016;
+        keyLight.color.set("#fed7aa"); keyLight.intensity = 2.6; keyLight.position.set(6, 10, 8);
+        hemiLight.color.set("#fde68a"); hemiLight.groundColor.set("#451a03"); hemiLight.intensity = 0.75;
+        lightA.color.set("#fb923c"); lightA.position.set(-2.0, 3.0, -1.5); lightA.intensity = 85;
+        lightB.color.set("#38bdf8"); lightB.position.set(2.0, 2.8, 0.5); lightB.intensity = t > 12.2 && t < 15.6 ? 95 : 25;
+
+        caesar.root.position.set(-0.75, 0, -0.25);
+        scribe.root.position.set(1.05, 0, -0.15);
+
+        if (t < 15.52) {
+          const u = easeInOutCubic(invLerp(9.11, 15.52, t));
+          caesar.setPose("angry", "idle");
+          scribe.setPose("panic", "panicHands");
+          scribe.mesh.scale.set(1, 1 + Math.sin(steppedT * 14) * 0.04, 1);
+          camX = lerp(0.45, -0.1, u); camY = lerp(2.15, 2.0, u); camZ = lerp(5.4, 4.4, u);
+          lookX = 0.05; lookY = 1.95; lookZ = -1.2; fov = 50;
+        } else {
+          // SHOT 6 (15.52 - 18.60s): Hero Close-up on Julius Caesar taking charge!
+          const u = easeOutQuart(invLerp(15.52, 18.60, t));
+          caesar.setPose("smirk", "command");
+          scribe.setPose("shock", "idle");
+          camX = lerp(-0.5, -0.72, u); camY = 1.55; camZ = lerp(3.4, 2.55, u);
+          lookX = -0.72; lookY = 1.48; lookZ = -0.25; fov = 42;
+        }
+        ptMat.color.set(t > 12.2 && t < 15.6 ? "#e0f2fe" : "#fde68a"); ptMat.opacity = 0.72;
+      }
+
+      // ---------- STAGE 3: 3D GESER BLOK BULAN (+2!) (18.60 - 25.13s) ----------
+      else if (isShift) {
+        scene.background.set("#0a0e1a"); scene.fog.color.set("#0a0e1a"); scene.fog.density = 0.012;
+        keyLight.color.set("#fef3c7"); keyLight.intensity = 2.4; keyLight.position.set(5, 8, 8);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#1e1b4b"); hemiLight.intensity = 0.7;
+        lightA.color.set("#ffd60a"); lightA.position.set(-1.2, 2.2, 2.5); lightA.intensity = 85;
+        lightB.color.set("#38bdf8"); lightB.position.set(1.2, 1.5, 2.5); lightB.intensity = 60;
+
+        const insertU = easeOutBack(invLerp(18.8, 21.4, t));
+        const pushU   = easeOutQuart(invLerp(21.4, 23.6, t));
+        const shifted = t >= 22.1;
+
+        // JAN & FEB drop in on top row / push old blocks to the right!
+        blkJan.mesh.position.set(lerp(-3.2, -0.55, insertU), 2.38, 0.15);
+        blkFeb.mesh.position.set(lerp(-3.2, 0.35, insertU), 2.38, 0.15);
+        blkJan.mesh.rotation.y = Math.sin(t * 2) * 0.12;
+        blkFeb.mesh.rotation.y = Math.cos(t * 2) * 0.12;
+
+        oldBlocks.forEach((b, idx) => {
+          const x0 = -1.25 + idx * 0.74;
+          const x1 = -1.05 + idx * 0.74;
+          b.mesh.position.set(lerp(x0, x1, pushU), 1.32, 0.15);
+          b.mat.map = shifted ? b.texB : b.texA;
+          b.mat.emissiveMap = b.mat.map;
+          b.mesh.scale.setScalar(shifted ? (1 + Math.max(0, 1 - invLerp(22.1, 22.7, t)) * 0.18) : 1);
+        });
+
+        const u = easeInOutCubic(invLerp(18.60, 25.13, t));
+        camX = lerp(-0.15, 0.15, u); camY = 2.05; camZ = lerp(7.4, 7.0, u);
+        lookX = 0.05; lookY = 1.95; lookZ = 0; fov = 48;
+        shake = (t >= 21.9 && t < 22.45) ? 0.055 : 0;
+        ptMat.color.set("#ffd60a"); ptMat.opacity = 0.65;
+      }
+
+      // ---------- STAGE 4: KUIL DEWA JANUS BERMUKA DUA (25.13 - 33.80s) ----------
+      else if (isJanus) {
+        scene.background.set("#120d1c"); scene.fog.color.set("#120d1c"); scene.fog.density = 0.014;
+        keyLight.color.set("#fef08a"); keyLight.intensity = 2.4; keyLight.position.set(4, 9, 7);
+        hemiLight.color.set("#ffd60a"); hemiLight.groundColor.set("#1e1b4b"); hemiLight.intensity = 0.75;
+        lightA.color.set("#38bdf8"); lightA.position.set(-2.0, 2.0, 2.0); lightA.intensity = 90;
+        lightB.color.set("#ffd60a"); lightB.position.set(2.0, 2.0, 2.0); lightB.intensity = 110;
+
+        janusGroup.rotation.y = Math.sin((t - 25.13) * 0.9) * 0.22;
+
+        const u = easeInOutCubic(invLerp(25.13, 33.80, t));
+        camX = lerp(-0.55, 0.55, u); camY = lerp(2.15, 1.95, u); camZ = lerp(6.0, 4.9, u);
+        lookX = 0; lookY = 1.95; lookZ = 0; fov = 48;
+        ptMat.color.set("#fde047"); ptMat.opacity = 0.78;
+      }
+
+      // ---------- STAGE 5 (PAYOFF): KAMAR DIKA — 1 JANUARI & KEMBANG API (33.80 - 37.54s) ----------
+      else if (isRoomPayoff) {
+        scene.background.set("#0b1124"); scene.fog.color.set("#0b1124"); scene.fog.density = 0.016;
+        keyLight.color.set("#fef08a"); keyLight.intensity = 2.4; keyLight.position.set(4, 9, 7);
+        hemiLight.color.set("#4ade80"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.75;
+        lightA.color.set("#ffd60a"); lightA.position.set(0, 2.8, -1.5); lightA.intensity = 90;
+        lightB.color.set("#38bdf8"); lightB.position.set(-1.5, 2.2, 1.0); lightB.intensity = 45;
+
+        calMat.map = calNewYearTex; calMat.emissiveMap = calNewYearTex;
+        dika.root.position.set(-0.95, 0, -0.35);
+        dika.setPose("smirk", "pointUp");
+
+        // Celebratory radial firework burst around calendar!
+        const burstU = ((t - 33.80) * 0.75) % 1;
+        fwSparks.forEach((s) => {
+          s.mesh.visible = true;
+          const r = 0.35 + easeOutQuart(burstU) * 1.9 * s.spd;
+          s.mesh.position.set(0.1 + Math.cos(s.ang) * r, 2.85 + Math.sin(s.ang) * r, -2.55);
+          s.mesh.scale.setScalar(Math.max(0.01, 1 - burstU));
+        });
+
+        const u = easeOutQuart(invLerp(33.80, 37.54, t));
+        camX = lerp(-0.2, 0.25, u); camY = lerp(2.0, 2.1, u); camZ = lerp(4.3, 5.1, u);
+        lookX = 0; lookY = 2.05; lookZ = -1.8; fov = 50;
+        ptMat.color.set("#ffd60a"); ptMat.opacity = 0.8;
+      }
+
+      const bobX = Math.sin(t * 1.7) * 0.02 + (shake > 0 ? Math.sin(t * 53) * shake : 0);
+      const bobY = Math.cos(t * 2.3) * 0.018 + (shake > 0 ? Math.cos(t * 47) * shake : 0);
+      camera.position.set(camX + bobX, camY + bobY, camZ);
+      camTarget.set(lookX, lookY, lookZ);
+      camera.lookAt(camTarget);
+      if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+
+      if (stageRoom.visible) dika.billboardY(camera.position);
+      if (stageRome.visible) { caesar.billboardY(camera.position); scribe.billboardY(camera.position); }
+
+      particles.rotation.y = t * 0.05;
       renderer.render(scene, camera);
     }
 
-    const timer = new THREE.Timer(); timer.connect(document);
-    let playing = true, curTime = 0;
+    // ==================== 13. THREE.JS r186 TIMER LOOP & DIRECTOR API ====================
+    let curTime = 0, playing = true;
     window.__director = {
-      seek(sec) { curTime = clamp(Number(sec)||0, 0, DURATION); renderAtTime(curTime); },
-      pause() { playing = false; audio.reset(); },
-      play() { playing = true; audio.unlock(); },
-      getDuration() { return DURATION; }
+      seek(t) { playing = false; curTime = clamp(t, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; },
+      play() { playing = true; },
+      getDuration: () => DURATION
     };
+
     renderAtTime(0);
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
     renderer.setAnimationLoop((ts) => {
-      timer.update(ts); const dt = Math.min(timer.getDelta(), 0.1);
-      if (playing) { curTime += dt; if (curTime >= DURATION) { curTime = 0; audio.reset(); } audio.sync(curTime, true); renderAtTime(curTime); }
+      timer.update(ts);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (playing) {
+        curTime += dt;
+        if (curTime >= DURATION) { curTime = 0; audio.reset(); }
+        audio.sync(curTime, true);
+        renderAtTime(curTime);
+      }
     });
   </script>
 </body>

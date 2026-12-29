@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>2 Batas Fisika Nyata Armor Besi Doctor Doom — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --orange: #fb923c;
+      --text: #f8f9fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #1f1b24 0%, #05060a 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw; max-height: 100vh;
+      background: #0d1017;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    @media (max-aspect-ratio: 9 / 16) {
+      #stage-shell { width: 100vw; height: 100vh; border-radius: 0; }
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+    #vignette {
+      pointer-events: none; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 54%, rgba(4, 6, 14, 0.56) 100%);
+      z-index: 2;
+    }
+    #subtitle-zone {
+      position: absolute; left: 6%; right: 6%; bottom: 14.5%;
+      text-align: center; pointer-events: none; z-index: 6;
+      min-height: 76px; display: flex; align-items: center; justify-content: center;
+    }
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12; font-weight: 900; letter-spacing: 0.02em;
+      text-transform: uppercase; color: #fff;
+      -webkit-text-stroke: 2.5px #090a0d; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #090a0d, 0 8px 18px rgba(0, 0, 0, 0.85);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+    .hl-orange { color: var(--orange); }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ==================== 1. DETERMINISTIC TIMELINE & AUDIO-FIRST CUES ====================
+    const DURATION = 38.65;
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 3.25 },
+      { id: "s2",  t: 3.35,  end: 6.28 },
+      { id: "s3",  t: 6.38,  end: 9.48 },
+      { id: "s4",  t: 9.58,  end: 12.22 },
+      { id: "s5",  t: 12.32, end: 15.83 },
+      { id: "s6",  t: 15.93, end: 19.41 },
+      { id: "s7",  t: 19.65, end: 22.36 },
+      { id: "s8",  t: 22.46, end: 25.54 },
+      { id: "s9",  t: 25.78, end: 29.44 },
+      { id: "s10", t: 29.54, end: 32.27 },
+      { id: "s11", t: 32.37, end: 35.33 },
+      { id: "s12", t: 35.43, end: 38.25 }
+    ];
+
+    const SUBTITLES = [
+      { t0: 0.00,  t1: 1.65,  html: 'BUDI BIKIN <span class="hl-green">ARMOR BESI,</span>' },
+      { t0: 1.65,  t1: 3.30,  html: 'TERBANG 3 DETIK <span class="hl-red">JATUH!</span>' },
+      { t0: 3.30,  t1: 4.80,  html: 'BUKAN BESINYA LEMAH,' },
+      { t0: 4.80,  t1: 6.33,  html: 'BATERAI LANGSUNG <span class="hl-red">0%!</span>' },
+      { t0: 6.33,  t1: 7.90,  html: 'DI FILM, ARMOR TERBANG' },
+      { t0: 7.90,  t1: 9.53,  html: 'BERJAM-JAM <span class="hl-cyan">TANPA KABEL!</span>' },
+      { t0: 9.53,  t1: 10.85, html: 'DI DUNIA NYATA ADA' },
+      { t0: 10.85, t1: 12.27, html: '<span class="hl">2 BATAS FISIKA KERAS!</span>' },
+      { t0: 12.27, t1: 14.05, html: '1. BATERAI <span class="hl-green">LITHIUM</span> PULUHAN KALI' },
+      { t0: 14.05, t1: 15.88, html: 'DI BAWAH <span class="hl-orange">BAHAN BAKAR JET!</span>' },
+      { t0: 15.88, t1: 17.65, html: 'TERBANG SEBENTAR SAJA,' },
+      { t0: 17.65, t1: 19.53, html: 'RANSEL BATERAI <span class="hl-red">LEBIH BERAT!</span>' },
+      { t0: 19.53, t1: 21.00, html: 'BATAS KEDUA LEBIH NGERI:' },
+      { t0: 21.00, t1: 22.41, html: '<span class="hl-red">JATUH DARI KETINGGIAN!</span>' },
+      { t0: 22.41, t1: 23.95, html: 'PELAT BAJA LUARNYA' },
+      { t0: 23.95, t1: 25.66, html: 'TETAP <span class="hl-cyan">UTUH TANPA GORES!</span>' },
+      { t0: 25.66, t1: 27.55, html: '<span class="hl">HUKUM INERSIA NEWTON:</span>' },
+      { t0: 27.55, t1: 29.49, html: 'TUBUH TABRAK <span class="hl-red">DINDING BESI!</span>' },
+      { t0: 29.49, t1: 30.90, html: 'BERHENTI MENDADAK,' },
+      { t0: 30.90, t1: 32.32, html: '<span class="hl-red">ORGAN HANCUR</span> DARI DALAM!' },
+      { t0: 32.32, t1: 33.85, html: 'EXOSKELETON NYATA MASIH' },
+      { t0: 33.85, t1: 35.38, html: 'BUTUH <span class="hl">KABEL &amp; GERAK PELAN!</span>' },
+      { t0: 35.38, t1: 36.85, html: 'KEREN DI LAYAR, TAPI' },
+      { t0: 36.85, t1: 38.65, html: '<span class="hl-cyan">FISIKA TAK BISA DIAKALI!</span>' }
+    ];
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-5, b - a), 0, 1);
+    const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+    const easeInQuad = x => clamp(x, 0, 1) * clamp(x, 0, 1);
+
+    // ==================== 2. RENDERER, SCENE, CAMERA (THREE.JS r186) ====================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#181c26");
+    scene.fog = new THREE.FogExp2("#181c26", 0.018);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 160);
+    const camTarget = new THREE.Vector3(0, 1.5, 0);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // ==================== 3. GLOBAL LIGHTING (MODULATED PER STAGE) ====================
+    const keyLight = new THREE.DirectionalLight("#ffe4b8", 2.6);
+    keyLight.position.set(6, 11, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 36;
+    keyLight.shadow.camera.left = -9; keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9; keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.normalBias = 0.02; keyLight.shadow.bias = -0.0001; keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#292524", 0.72);
+    scene.add(hemiLight);
+
+    const lightA = new THREE.PointLight("#fb923c", 0, 24, 2);
+    lightA.position.set(0, 3.0, 2.0);
+    scene.add(lightA);
+
+    const lightB = new THREE.PointLight("#38bdf8", 0, 24, 2);
+    lightB.position.set(-2.0, 2.5, 1.5);
+    scene.add(lightB);
+
+    // ==================== 4. PAINTERLY PROCEDURAL TEXTURES ====================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    function makeCanvasTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      drawFn(c.getContext("2d"), w, h);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.anisotropy = maxAniso; }
+      return tex;
+    }
+    function paintStrokes(ctx, w, h, colors, count, minW, maxW, alpha = 0.16) {
+      let s = 7331; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = rnd() * w, y = rnd() * h, bw = minW + rnd() * (maxW - minW), bh = 6 + rnd() * 18;
+        ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - 0.5) * 0.5); ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const garageFloorTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#333944"; ctx.fillRect(0, 0, w, h);
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
+        ctx.fillStyle = (x + y) % 2 === 0 ? "#3c4352" : "#2d333f";
+        ctx.fillRect(x * 128, y * 128, 128, 128);
+      }
+      paintStrokes(ctx, w, h, ["#1f242e", "#525b6d", "#272c36"], 180, 22, 85, 0.18);
+      ctx.strokeStyle = "#181c24"; ctx.lineWidth = 4;
+      for (let i = 0; i <= 512; i += 128) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+      }
+    }, 3, 3);
+
+    const metalWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#475569"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#334155", "#64748b", "#1e293b", "#78350f"], 240, 28, 110, 0.18);
+      ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 6;
+      for (let y = 0; y <= h; y += 128) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      ctx.fillStyle = "#0f172a";
+      for (let y = 16; y < h; y += 128) for (let x = 16; x < w; x += 128) { ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); }
+    }, 2, 2);
+
+    const hazardPadTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#475569"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#334155", "#64748b"], 180, 22, 90, 0.2);
+      ctx.strokeStyle = "#facc15"; ctx.lineWidth = 22; ctx.strokeRect(24, 24, w - 48, h - 48);
+      ctx.strokeStyle = "#111827"; ctx.lineWidth = 10; ctx.setLineDash([28, 28]); ctx.strokeRect(24, 24, w - 48, h - 48);
+    });
+
+    const godRayTex = makeCanvasTex(128, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,255,255,0.65)"); g.addColorStop(0.55, "rgba(255,255,255,0.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = makeCanvasTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    // ==================== 5. 2D HYBRID STICKMAN ENGINE ====================
+    function drawStickmanTex(cfg, expr, pose) {
+      return makeCanvasTex(512, 768, (ctx) => {
+        ctx.clearRect(0, 0, 512, 768);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const cx = 256, headY = 178, bt = 276, bb = 516;
+
+        // Legs
+        ctx.strokeStyle = "#111318"; ctx.lineWidth = cfg.armor ? 28 : 22;
+        if (pose === "fly") {
+          ctx.beginPath(); ctx.moveTo(cx - 24, bb); ctx.lineTo(cx - 34, 725); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 24, bb); ctx.lineTo(cx + 34, 725); ctx.stroke();
+        } else if (pose === "splat") {
+          ctx.beginPath(); ctx.moveTo(cx - 24, bb); ctx.lineTo(cx - 110, 690); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 24, bb); ctx.lineTo(cx + 110, 690); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 26, bb); ctx.quadraticCurveTo(cx - 34, 625, cx - 44, 738); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 26, bb); ctx.quadraticCurveTo(cx + 34, 625, cx + 44, 738); ctx.stroke();
+        }
+
+        // Arms
+        ctx.lineWidth = cfg.armor ? 24 : 20;
+        if (pose === "fly") {
+          ctx.beginPath(); ctx.moveTo(cx - 58, 342); ctx.lineTo(cx - 125, 450); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 58, 342); ctx.lineTo(cx + 125, 450); ctx.stroke();
+        } else if (pose === "panicHands" || pose === "splat") {
+          ctx.beginPath(); ctx.moveTo(cx - 56, 336); ctx.quadraticCurveTo(cx - 145, 270, cx - 122, 180); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 56, 336); ctx.quadraticCurveTo(cx + 145, 270, cx + 122, 180); ctx.stroke();
+        } else if (pose === "lift") {
+          ctx.beginPath(); ctx.moveTo(cx - 56, 338); ctx.lineTo(cx - 115, 295); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 56, 338); ctx.lineTo(cx + 115, 295); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 100, 420, cx - 86, 494); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 100, 420, cx + 86, 494); ctx.stroke();
+        }
+
+        // Torso
+        ctx.beginPath(); ctx.roundRect(cx - 68, bt, 136, bb - bt, 54);
+        ctx.fillStyle = cfg.bodyColor; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Armor chest core & shoulder plates
+        if (cfg.armor) {
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.arc(cx, bt + 84, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 7; ctx.strokeStyle = "#0f172a"; ctx.stroke();
+          ctx.fillStyle = "#15803d"; ctx.fillRect(cx - 56, bt + 150, 112, 32);
+          ctx.strokeRect(cx - 56, bt + 150, 112, 32);
+        }
+
+        // Hood for Armor
+        if (cfg.hood) {
+          ctx.fillStyle = "#15803d";
+          ctx.beginPath(); ctx.arc(cx, headY - 4, 102, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath(); ctx.arc(cx, headY, 82, 0, Math.PI * 2);
+        ctx.fillStyle = cfg.armor ? "#e2e8f0" : "#f8f9fa"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        if (cfg.glasses) {
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 9;
+          ctx.strokeRect(cx - 56, headY - 24, 44, 28); ctx.strokeRect(cx + 12, headY - 24, 44, 28);
+          ctx.beginPath(); ctx.moveTo(cx - 12, headY - 10); ctx.lineTo(cx + 12, headY - 10); ctx.stroke();
+        }
+
+        // Expressions
+        ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318";
+        if (expr === "smirk") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(cx - 44, headY - 26); ctx.lineTo(cx - 12, headY - 18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 12, headY - 26); ctx.lineTo(cx + 44, headY - 34); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 10, headY + 42, cx + 36, headY + 18); ctx.stroke();
+        } else if (expr === "shock") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 5, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (expr === "panic") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 26, headY - 12, 6, 0, Math.PI * 2); ctx.arc(cx + 30, headY - 12, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 26, 24, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.moveTo(cx + 96, headY - 46); ctx.quadraticCurveTo(cx + 112, headY - 12, cx + 96, headY - 4); ctx.quadraticCurveTo(cx + 80, headY - 12, cx + 96, headY - 46); ctx.fill();
+        } else if (expr === "deadpan") {
+          ctx.lineWidth = 10;
+          ctx.beginPath(); ctx.moveTo(cx - 46, headY - 8); ctx.lineTo(cx - 10, headY - 8); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 10, headY - 8); ctx.lineTo(cx + 46, headY - 8); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.lineTo(cx + 24, headY + 32); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(cx - 20, headY + 30); ctx.lineTo(cx + 22, headY + 30); ctx.stroke();
+        }
+      });
+    }
+
+    function createStickman(cfg, height = 1.78) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height); geo.translate(0, height / 2, 0);
+      const cache = new Map();
+      const getTex = (e, p) => { const k = `${e}|${p}`; if (!cache.has(k)) cache.set(k, drawStickmanTex(cfg, e, p)); return cache.get(k); };
+      const t0 = getTex("neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({ map: t0, alphaTest: 0.5, transparent: false, roughness: 0.82, side: THREE.DoubleSide });
+      const dMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t0, alphaTest: 0.5 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = dMat;
+      const root = new THREE.Group(); root.add(mesh);
+      let cur = "neutral|idle";
+      return {
+        root, mesh,
+        setPose(e, p) { const k = `${e}|${p}`; if (k !== cur) { cur = k; const tx = getTex(e, p); mat.map = tx; dMat.map = tx; } },
+        billboardY(cp) { mesh.rotation.y = Math.atan2(cp.x - root.position.x, cp.z - root.position.z); }
+      };
+    }
+
+    // ==================== 6. STAGE 1: BENGKEL GARASI PROTOTIPE ====================
+    const stageGarage = new THREE.Group();
+    scene.add(stageGarage);
+
+    const gFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ map: garageFloorTex, roughness: 0.85 }));
+    gFloor.rotation.x = -Math.PI / 2; gFloor.receiveShadow = true; stageGarage.add(gFloor);
+
+    const gWall = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 0.4), new THREE.MeshStandardMaterial({ map: metalWallTex, roughness: 0.82 }));
+    gWall.position.set(0, 3.1, -3.2); gWall.receiveShadow = true; stageGarage.add(gWall);
+
+    // Overhead Workshop Lamp + Volumetric Cone
+    const gLamp = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.35, 16), new THREE.MeshStandardMaterial({ color: "#334155", emissive: "#fde047", emissiveIntensity: 0.9 }));
+    gLamp.position.set(0, 4.7, -0.5);
+    const gCone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4.6, 18, 1, true), new THREE.MeshBasicMaterial({ map: godRayTex, color: "#fde68a", transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    gCone.position.set(0, 2.35, -0.5);
+    stageGarage.add(gLamp, gCone);
+
+    // Battery Status Monitor on Garage Wall (100% -> 0% LOW BATTERY -> KABEL AC)
+    const batFullTex = makeCanvasTex(512, 220, (ctx, w, h) => {
+      ctx.fillStyle = "#090d16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 9; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#4ade80"; ctx.fillRect(46, 86, 360, 76);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "900 30px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("DAYA ARMOR: 100%", w / 2, 58);
+      ctx.fillStyle = "#052e16"; ctx.fillText("THRUSTER AKTIF", w / 2, 135);
+    });
+    const batZeroTex = makeCanvasTex(512, 220, (ctx, w, h) => {
+      ctx.fillStyle = "#1f090d"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 9; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 6; ctx.strokeRect(46, 86, 420, 76);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(54, 94, 24, 60);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("BATERAI: 0% HABIS!", w / 2, 58);
+      ctx.fillStyle = "#ef4444"; ctx.fillText("DAYA MATI TOTAL!", w / 2, 136);
+    });
+    const batCableTex = makeCanvasTex(512, 220, (ctx, w, h) => {
+      ctx.fillStyle = "#0c1b29"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 9; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("EXOSKELETON NYATA", w / 2, 72);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "800 22px sans-serif";
+      ctx.fillText("KABEL LISTRIK • GERAK PELAN", w / 2, 136);
+    });
+    const wallMonMat = new THREE.MeshStandardMaterial({ map: batFullTex, emissiveMap: batFullTex, emissive: "#ffffff", emissiveIntensity: 0.9, roughness: 0.98 });
+    const wallMon = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.3), wallMonMat);
+    wallMon.position.set(0, 3.35, -2.92); stageGarage.add(wallMon);
+
+    // Jet Boot Flames (attached beneath Budi during flight!)
+    const jetFlameL = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.72, 12), new THREE.MeshBasicMaterial({ color: "#fb923c", transparent: true, opacity: 0.9 }));
+    jetFlameL.rotation.x = Math.PI;
+    const jetFlameR = jetFlameL.clone();
+    stageGarage.add(jetFlameL, jetFlameR);
+
+    // Power Cable & Heavy Crate (shown in Payoff Shots 11-12!)
+    const cableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.35, 1.05, 0.1),
+      new THREE.Vector3(-1.1, 0.45, -0.5),
+      new THREE.Vector3(-1.8, 0.65, -1.8),
+      new THREE.Vector3(-1.95, 1.25, -2.95)
+    ]);
+    const powerCable = new THREE.Mesh(new THREE.TubeGeometry(cableCurve, 24, 0.055, 8, false), new THREE.MeshStandardMaterial({ color: "#facc15", roughness: 0.5 }));
+    const wallSocket = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.12), new THREE.MeshStandardMaterial({ color: "#e2e8f0" }));
+    wallSocket.position.set(-1.95, 1.25, -2.95);
+    const heavyCrate = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.68, 0.68), new THREE.MeshStandardMaterial({ color: "#b45309", roughness: 0.8 }));
+    heavyCrate.castShadow = true;
+    stageGarage.add(powerCable, wallSocket, heavyCrate);
+
+    const budiGarage = createStickman({ armor: true, hood: true, bodyColor: "#94a3b8" }, 1.80);
+    const rinaGarage = createStickman({ bodyColor: "#2563eb", glasses: true }, 1.72);
+    stageGarage.add(budiGarage.root, rinaGarage.root);
+
+    // ==================== 7. STAGE 2: PERBANDINGAN KEPADATAN ENERGI (BATERAI vs AVTUR) ====================
+    const stageBattery = new THREE.Group();
+    scene.add(stageBattery);
+
+    const batFloor = new THREE.Mesh(new THREE.PlaneGeometry(18, 16), new THREE.MeshStandardMaterial({ color: "#151924", roughness: 0.85 }));
+    batFloor.rotation.x = -Math.PI / 2; batFloor.receiveShadow = true; stageBattery.add(batFloor);
+
+    // Giant Lithium Battery Block (100 KG!)
+    const giantBatTex = makeCanvasTex(256, 360, (ctx, w, h) => {
+      ctx.fillStyle = "#166534"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("LITHIUM", w / 2, 110); ctx.fillText("100 KG!", w / 2, 165);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "800 22px sans-serif"; ctx.fillText("TERBANG 5 MENIT", w / 2, 240);
+    });
+    const giantBattery = new THREE.Mesh(
+      new THREE.BoxGeometry(1.55, 2.35, 1.05),
+      new THREE.MeshStandardMaterial({ map: giantBatTex, roughness: 0.5 })
+    );
+    giantBattery.castShadow = true; giantBattery.receiveShadow = true;
+    stageBattery.add(giantBattery);
+
+    // Tiny Jet Fuel Bottle (AVTUR 2 KG!)
+    const avturBottle = new THREE.Group();
+    const avBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.65, 16), new THREE.MeshStandardMaterial({ color: "#f97316", emissive: "#ea580c", emissiveIntensity: 0.5, roughness: 0.35 }));
+    avBody.position.y = 0.33; avBody.castShadow = true;
+    const avCap = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.14, 0.18, 12), new THREE.MeshStandardMaterial({ color: "#e2e8f0" }));
+    avCap.position.y = 0.72;
+    avturBottle.add(avBody, avCap);
+    avturBottle.position.set(1.25, 0, 0.25);
+    stageBattery.add(avturBottle);
+
+    // Energy Density Header Board
+    const enerBoardTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#fb923c"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("KEPADATAN ENERGI: 40× BEDA!", w / 2, 56);
+      ctx.fillStyle = "#4ade80"; ctx.font = "800 18px sans-serif";
+      ctx.fillText("LITHIUM 100 KG  =  AVTUR 2 KG", w / 2, 102);
+    });
+    const enerBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.68), new THREE.MeshBasicMaterial({ map: enerBoardTex }));
+    enerBoard.position.set(0, 3.45, -0.8); stageBattery.add(enerBoard);
+
+    const budiBat = createStickman({ armor: true, hood: true, bodyColor: "#94a3b8" }, 1.78);
+    stageBattery.add(budiBat.root);
+
+    // ==================== 8. STAGE 3: MENARA UJI JATUH ====================
+    const stageDrop = new THREE.Group();
+    scene.add(stageDrop);
+
+    const dropPad = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.4, 6.5), new THREE.MeshStandardMaterial({ map: hazardPadTex, roughness: 0.85 }));
+    dropPad.position.set(0, -0.2, 0); dropPad.receiveShadow = true; stageDrop.add(dropPad);
+
+    const dropGround = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.9 }));
+    dropGround.rotation.x = -Math.PI / 2; dropGround.position.y = -0.38; stageDrop.add(dropGround);
+
+    // Impact Shockwave Ring
+    const shockRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.4, 1.9, 32),
+      new THREE.MeshBasicMaterial({ color: "#fde68a", transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false })
+    );
+    shockRing.rotation.x = -Math.PI / 2; shockRing.position.y = 0.04;
+    stageDrop.add(shockRing);
+
+    const budiDrop = createStickman({ armor: true, hood: true, bodyColor: "#94a3b8" }, 1.82);
+    stageDrop.add(budiDrop.root);
+
+    // ==================== 9. STAGE 4: 3D CUTAWAY HUKUM INERSIA NEWTON ====================
+    const stageCutaway = new THREE.Group();
+    scene.add(stageCutaway);
+
+    // Outer Steel Armor Capsule (True Rear Half-Cylinder Cutaway!)
+    const steelShell = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.18, 1.18, 2.55, 28, 1, false, Math.PI / 2, Math.PI),
+      new THREE.MeshStandardMaterial({ color: "#cbd5e1", metalness: 0.65, roughness: 0.3, side: THREE.DoubleSide })
+    );
+    steelShell.position.set(0, 1.75, 0);
+    stageCutaway.add(steelShell);
+
+    // Cutaway Rim Outline
+    const shellRim = new THREE.Mesh(
+      new THREE.BoxGeometry(2.38, 2.56, 0.08),
+      new THREE.MeshBasicMaterial({ color: "#38bdf8", wireframe: true })
+    );
+    shellRim.position.set(0, 1.75, 0.02);
+    stageCutaway.add(shellRim);
+
+    // Inner X-Ray Body (continues slamming downward inside the stopped armor!)
+    const innerBodyTex = makeCanvasTex(256, 360, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      const cx = 128;
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 14; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(cx, 72, 36, 0, Math.PI * 2); ctx.fillStyle = "rgba(239,68,68,0.35)"; ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(cx - 32, 118, 64, 115, 26); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx - 16, 233); ctx.lineTo(cx - 26, 330); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + 16, 233); ctx.lineTo(cx + 26, 330); ctx.stroke();
+      // Impact shock stars
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("100 KM/J!", cx, 185);
+    });
+    const innerBody = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.32, 1.86),
+      new THREE.MeshBasicMaterial({ map: innerBodyTex, transparent: true, side: THREE.DoubleSide })
+    );
+    stageCutaway.add(innerBody);
+
+    // Steel Bottom Plate inside Cutaway (glows red on internal impact!)
+    const innerFloor = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.24, 1.2), new THREE.MeshStandardMaterial({ color: "#475569", emissive: "#dc2626", emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.4 }));
+    innerFloor.position.set(0, 0.42, 0);
+    stageCutaway.add(innerFloor);
+
+    // Cutaway Header Board
+    const inertiaTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("HUKUM INERSIA NEWTON", w / 2, 54);
+      ctx.fillStyle = "#ef4444"; ctx.font = "800 18px sans-serif";
+      ctx.fillText("BAJA BERHENTI • TUBUH TETAP MELAJU!", w / 2, 102);
+    });
+    const inertiaBoard = new THREE.Mesh(new THREE.PlaneGeometry(2.65, 0.68), new THREE.MeshBasicMaterial({ map: inertiaTex }));
+    inertiaBoard.position.set(0, 3.65, 0.1);
+    stageCutaway.add(inertiaBoard);
+
+    // ==================== 10. ATMOSPHERIC PARTICLES ====================
+    const ptCount = 150;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.sin(i * 12.98) * 43758.5 % 1) * 14 - 7;
+      ptPos[i * 3 + 1] = ((Math.sin(i * 78.23) * 19341.2) % 1 + 1) * 5;
+      ptPos[i * 3 + 2] = (Math.sin(i * 45.16) * 9182.1 % 1) * 14 - 7;
+    }
+    const ptGeo = new THREE.BufferGeometry(); ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
+    const ptMat = new THREE.PointsMaterial({ map: softDotTex, size: 0.14, color: "#fde68a", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const particles = new THREE.Points(ptGeo, ptMat); scene.add(particles);
+
+    // ==================== 11. AUDIO ENGINE (ARDI VOICEOVER + WEB AUDIO SFX) ====================
+    class AudioEngine {
+      constructor() {
+        this.enabled = false; this.ctx = null; this.clips = new Map(); this.trig = new Set(); this.sfx = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() {
+        this.enabled = true;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      }
+      reset() { this.trig.clear(); this.sfx.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      tone(f0, f1, dur, type = "sine", vol = 0.08) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f0, now); osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+      }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.trig.has(c.id)) {
+            this.trig.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+        const fire = (k, at, fn) => { if (t >= at && t < at + 0.22 && !this.sfx.has(k)) { this.sfx.add(k); fn(); } };
+        fire("jet", 0.2, () => this.tone(180, 480, 0.5, "sawtooth", 0.06));
+        fire("fall1", 2.3, () => this.tone(140, 35, 0.4, "sawtooth", 0.10));
+        fire("slam", 21.2, () => this.tone(120, 28, 0.65, "sawtooth", 0.13));
+        fire("inner", 27.6, () => this.tone(150, 40, 0.45, "triangle", 0.10));
+      }
+    }
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // ==================== 12. DETERMINISTIC STORY DIRECTOR (renderAtTime) ====================
+    let lastSub = "";
+    function setSubtitle(t) {
+      let html = "";
+      for (const s of SUBTITLES) { if (t >= s.t0 && t < s.t1) { html = s.html; break; } }
+      if (html !== lastSub) {
+        lastSub = html; subEl.innerHTML = html;
+        subEl.classList.remove("pop"); void subEl.offsetWidth;
+        if (html) subEl.classList.add("pop");
+      }
+    }
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14;
+      setSubtitle(t);
+
+      const isGarageEarly  = t < 9.53;
+      const isBattery      = t >= 9.53 && t < 19.53;
+      const isDrop         = t >= 19.53 && t < 25.66;
+      const isCutaway      = t >= 25.66 && t < 32.32;
+      const isGaragePayoff = t >= 32.32;
+
+      stageGarage.visible  = isGarageEarly || isGaragePayoff;
+      stageBattery.visible = isBattery;
+      stageDrop.visible    = isDrop;
+      stageCutaway.visible = isCutaway;
+
+      let camX = 0, camY = 1.9, camZ = 5.4, fov = 48;
+      let lookX = 0, lookY = 1.6, lookZ = 0;
+      let shake = 0;
+
+      // ---------- STAGE 1 (EARLY): BENGKEL GARASI — UJI TERBANG 3 DETIK (0.00 - 9.53s) ----------
+      if (isGarageEarly) {
+        scene.background.set("#181c26"); scene.fog.color.set("#181c26"); scene.fog.density = 0.018;
+        keyLight.color.set("#ffe4b8"); keyLight.intensity = 2.6; keyLight.position.set(5, 10, 7);
+        hemiLight.color.set("#93c5fd"); hemiLight.groundColor.set("#27272a"); hemiLight.intensity = 0.72;
+        lightA.color.set("#fb923c"); lightA.position.set(-0.3, 1.5, 1.2); lightA.intensity = t < 2.0 ? 150 : 20;
+        lightB.color.set("#ef4444"); lightB.position.set(0, 3.4, -2.0); lightB.intensity = t >= 2.0 ? 85 : 15;
+
+        powerCable.visible = false; wallSocket.visible = false; heavyCrate.visible = false;
+        rinaGarage.root.position.set(1.35, 0, 0.35);
+
+        if (t < 3.30) {
+          // SHOT 1 (0.00 - 3.30s): Frame 0 Poster! Budi hovers with glowing jet boots -> battery dies -> drops!
+          const hoverY = t < 2.0 ? (1.15 + Math.sin(t * 7) * 0.12) : lerp(1.15, 0.0, easeInQuad(invLerp(2.0, 2.45, t)));
+          const crashed = t >= 2.45;
+          wallMonMat.map = t < 2.0 ? batFullTex : batZeroTex;
+          wallMonMat.emissiveMap = wallMonMat.map;
+
+          budiGarage.root.position.set(-0.45, hoverY, 0.25);
+          budiGarage.setPose(crashed ? "panic" : (t > 1.8 ? "shock" : "smirk"), crashed ? "splat" : "fly");
+          budiGarage.mesh.scale.set(crashed ? 1.12 : 1, crashed ? 0.85 : 1, 1);
+          rinaGarage.setPose(crashed ? "shock" : "neutral", "idle");
+
+          jetFlameL.visible = t < 2.0; jetFlameR.visible = t < 2.0;
+          jetFlameL.position.set(-0.62, hoverY - 0.32, 0.25);
+          jetFlameR.position.set(-0.28, hoverY - 0.32, 0.25);
+          jetFlameL.scale.setScalar(0.85 + Math.sin(t * 35) * 0.2);
+          jetFlameR.scale.setScalar(0.85 + Math.cos(t * 35) * 0.2);
+
+          const u = easeInOutCubic(invLerp(0, 3.30, t));
+          camX = lerp(0.3, 0.0, u); camY = lerp(2.15, 1.85, u); camZ = lerp(5.4, 4.9, u);
+          lookX = 0.0; lookY = lerp(2.1, 1.65, u); lookZ = -0.6; fov = 50;
+          shake = (t >= 2.42 && t < 2.85) ? (1 - invLerp(2.42, 2.85, t)) * 0.10 : 0;
+        } else if (t < 6.33) {
+          // SHOT 2 (3.30 - 6.33s): Push-in to 0% LOW BATTERY wall screen & dizzy Budi below
+          const u = easeOutQuart(invLerp(3.30, 6.33, t));
+          wallMonMat.map = batZeroTex; wallMonMat.emissiveMap = batZeroTex;
+          jetFlameL.visible = false; jetFlameR.visible = false;
+          budiGarage.root.position.set(-0.45, 0, 0.25);
+          budiGarage.setPose("deadpan", "idle"); budiGarage.mesh.scale.set(1, 1, 1);
+          rinaGarage.setPose("shock", "idle");
+
+          camX = lerp(0.1, 0.0, u); camY = lerp(2.05, 2.55, u); camZ = lerp(4.8, 3.9, u);
+          lookX = 0.0; lookY = lerp(2.2, 2.65, u); lookZ = -2.2; fov = 48;
+        } else {
+          // SHOT 3 (6.33 - 9.53s): Hero close-up on Budi dreaming of flying armor
+          const u = easeInOutCubic(invLerp(6.33, 9.53, t));
+          wallMonMat.map = batZeroTex; wallMonMat.emissiveMap = batZeroTex;
+          jetFlameL.visible = false; jetFlameR.visible = false;
+          budiGarage.root.position.set(-0.45, 0, 0.25);
+          budiGarage.setPose("smirk", "idle");
+          camX = lerp(-0.35, -0.45, u); camY = 1.52; camZ = lerp(3.4, 2.85, u);
+          lookX = -0.45; lookY = 1.42; lookZ = 0.25; fov = 42;
+        }
+        ptMat.color.set("#fde68a"); ptMat.opacity = 0.45;
+      }
+
+      // ---------- STAGE 2: PERBANDINGAN KEPADATAN ENERGI (9.53 - 19.53s) ----------
+      else if (isBattery) {
+        scene.background.set("#0e131f"); scene.fog.color.set("#0e131f"); scene.fog.density = 0.015;
+        keyLight.color.set("#e2e8f0"); keyLight.intensity = 2.2; keyLight.position.set(5, 10, 8);
+        hemiLight.color.set("#4ade80"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.7;
+        lightA.color.set("#4ade80"); lightA.position.set(-1.1, 2.0, 2.0); lightA.intensity = 70;
+        lightB.color.set("#f97316"); lightB.position.set(1.4, 1.5, 2.0); lightB.intensity = 70;
+
+        if (t < 15.88) {
+          // SHOTS 4-5 (9.53 - 15.88s): Giant 100 KG Lithium Battery vs Tiny 2 KG Avtur Bottle!
+          const u = easeOutQuart(invLerp(9.53, 15.88, t));
+          giantBattery.position.set(-0.95, 1.18, 0.0); giantBattery.rotation.set(0, 0.22, 0);
+          budiBat.root.position.set(0.2, 0, -0.5); budiBat.setPose("shock", "idle"); budiBat.mesh.scale.set(1, 1, 1);
+
+          camX = lerp(0.5, 0.0, u); camY = lerp(2.2, 1.95, u); camZ = lerp(6.8, 5.6, u);
+          lookX = 0.0; lookY = 1.75; lookZ = 0.0; fov = 50;
+        } else {
+          // SHOT 6 (15.88 - 19.53s): Budi tries carrying the 100 KG Lithium block and gets squashed!
+          const crush = easeOutQuart(invLerp(16.2, 17.5, t));
+          budiBat.root.position.set(0.0, 0, 0.35);
+          budiBat.setPose("panic", "panicHands");
+          budiBat.mesh.scale.set(1 + crush * 0.28, 1 - crush * 0.42, 1);
+          giantBattery.position.set(0.0, lerp(2.85, 1.52, crush), 0.15);
+          giantBattery.rotation.set(0, 0, Math.sin(t * 20) * 0.03 * (1 - crush));
+
+          camX = 0.0; camY = lerp(2.0, 1.65, crush); camZ = lerp(5.4, 4.6, crush);
+          lookX = 0.0; lookY = 1.45; lookZ = 0.2; fov = 48;
+          shake = (t >= 17.3 && t < 17.8) ? 0.06 : 0;
+        }
+        ptMat.color.set("#4ade80"); ptMat.opacity = 0.55;
+      }
+
+      // ---------- STAGE 3: MENARA UJI JATUH (19.53 - 25.66s) ----------
+      else if (isDrop) {
+        scene.background.set("#1c2638"); scene.fog.color.set("#1c2638"); scene.fog.density = 0.014;
+        keyLight.color.set("#fef3c7"); keyLight.intensity = 2.8; keyLight.position.set(6, 12, 8);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#334155"); hemiLight.intensity = 0.75;
+        lightA.color.set("#fb923c"); lightA.position.set(0, 1.0, 2.0); lightA.intensity = t >= 21.15 ? 90 : 10;
+        lightB.intensity = 0;
+
+        const fallU = easeInQuad(invLerp(19.65, 21.20, t));
+        const landed = t >= 21.20;
+        budiDrop.root.position.set(0, landed ? 0 : lerp(6.8, 0, fallU), 0);
+        budiDrop.setPose(landed ? "smirk" : "panic", landed ? "idle" : "panicHands");
+        const squash = (t >= 21.20 && t < 21.65) ? Math.sin(invLerp(21.20, 21.65, t) * Math.PI) * 0.25 : 0;
+        budiDrop.mesh.scale.set(1 + squash, 1 - squash, 1);
+
+        // Impact dust shockwave
+        const ringU = invLerp(21.20, 22.40, t);
+        shockRing.visible = landed && ringU < 1;
+        shockRing.scale.setScalar(0.3 + easeOutQuart(ringU) * 2.2);
+        shockRing.material.opacity = (1 - ringU) * 0.85;
+
+        if (!landed) {
+          camX = 0.25; camY = lerp(4.8, 1.8, fallU); camZ = 5.4;
+          lookX = 0; lookY = lerp(4.2, 1.2, fallU); lookZ = 0; fov = 52;
+        } else {
+          const u = easeOutQuart(invLerp(21.20, 25.66, t));
+          camX = lerp(0.25, -0.35, u); camY = lerp(1.65, 1.55, u); camZ = lerp(5.2, 3.6, u);
+          lookX = 0; lookY = 1.2; lookZ = 0; fov = 45;
+          shake = (t < 21.85) ? (1 - invLerp(21.20, 21.85, t)) * 0.14 : 0;
+        }
+        ptMat.color.set("#e2e8f0"); ptMat.opacity = 0.6;
+      }
+
+      // ---------- STAGE 4: 3D CUTAWAY HUKUM INERSIA NEWTON (25.66 - 32.32s) ----------
+      else if (isCutaway) {
+        scene.background.set("#0a0c14"); scene.fog.color.set("#0a0c14"); scene.fog.density = 0.012;
+        keyLight.color.set("#e2e8f0"); keyLight.intensity = 2.2; keyLight.position.set(5, 8, 8);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#450a0a"); hemiLight.intensity = 0.7;
+        lightA.color.set("#ef4444"); lightA.position.set(0, 1.2, 2.5); lightA.intensity = 85;
+        lightB.color.set("#38bdf8"); lightB.position.set(0, 2.5, 2.5); lightB.intensity = 50;
+
+        // Inner X-Ray Body keeps plunging downward & slamming into the stopped steel floor!
+        const slamCycle = (t - 25.66) % 2.4;
+        const dropP = easeInQuad(invLerp(0.0, 0.9, slamCycle));
+        const hit = slamCycle >= 0.9;
+        innerBody.position.set(0, hit ? 1.42 : lerp(2.38, 1.42, dropP), 0.18);
+        const sq = hit ? Math.max(0, 1 - invLerp(0.9, 1.35, slamCycle)) * 0.22 : 0;
+        innerBody.scale.set(1 + sq, 1 - sq, 1);
+        innerFloor.material.emissiveIntensity = hit ? 1.8 : 0.35;
+
+        const u = easeInOutCubic(invLerp(25.66, 32.32, t));
+        camX = lerp(0.45, -0.35, u); camY = lerp(2.15, 1.95, u); camZ = lerp(6.8, 5.6, u);
+        lookX = 0; lookY = 1.95; lookZ = 0; fov = 48;
+        shake = (slamCycle >= 0.88 && slamCycle < 1.25) ? 0.065 : 0;
+        ptMat.color.set("#f87171"); ptMat.opacity = 0.7;
+      }
+
+      // ---------- STAGE 5 (PAYOFF): GARASI — EXOSKELETON KABEL NYATA (32.32 - 38.65s) ----------
+      else if (isGaragePayoff) {
+        scene.background.set("#141b26"); scene.fog.color.set("#141b26"); scene.fog.density = 0.018;
+        keyLight.color.set("#e0f2fe"); keyLight.intensity = 2.4; keyLight.position.set(5, 10, 7);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#1e293b"); hemiLight.intensity = 0.72;
+        lightA.color.set("#38bdf8"); lightA.position.set(0, 3.2, -1.8); lightA.intensity = 60;
+        lightB.color.set("#fde047"); lightB.position.set(-1.8, 1.4, -2.0); lightB.intensity = 45;
+
+        wallMonMat.map = batCableTex; wallMonMat.emissiveMap = batCableTex;
+        jetFlameL.visible = false; jetFlameR.visible = false;
+        powerCable.visible = true; wallSocket.visible = true; heavyCrate.visible = true;
+
+        const liftU = 0.5 + 0.5 * Math.sin((t - 32.32) * 1.4);
+        budiGarage.root.position.set(-0.35, 0, 0.25);
+        budiGarage.setPose(t > 35.4 ? "smirk" : "deadpan", "lift");
+        budiGarage.mesh.scale.set(1, 1, 1);
+        heavyCrate.position.set(-0.35, 0.85 + liftU * 0.35, 0.65);
+
+        rinaGarage.root.position.set(1.35, 0, 0.35);
+        rinaGarage.setPose("smirk", "idle");
+
+        const u = easeOutQuart(invLerp(32.32, 38.65, t));
+        camX = lerp(-0.3, 0.25, u); camY = lerp(1.85, 2.05, u); camZ = lerp(4.6, 5.5, u);
+        lookX = 0.05; lookY = 1.75; lookZ = -0.6; fov = 50;
+        ptMat.color.set("#38bdf8"); ptMat.opacity = 0.5;
+      }
+
+      const bobX = Math.sin(t * 1.7) * 0.02 + (shake > 0 ? Math.sin(t * 53) * shake : 0);
+      const bobY = Math.cos(t * 2.3) * 0.018 + (shake > 0 ? Math.cos(t * 47) * shake : 0);
+      camera.position.set(camX + bobX, camY + bobY, camZ);
+      camTarget.set(lookX, lookY, lookZ);
+      camera.lookAt(camTarget);
+      if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+
+      if (stageGarage.visible) { budiGarage.billboardY(camera.position); rinaGarage.billboardY(camera.position); }
+      if (stageBattery.visible) budiBat.billboardY(camera.position);
+      if (stageDrop.visible) budiDrop.billboardY(camera.position);
+
+      particles.rotation.y = t * 0.05;
+      renderer.render(scene, camera);
+    }
+
+    // ==================== 13. THREE.JS r186 TIMER LOOP & DIRECTOR API ====================
+    let curTime = 0, playing = true;
+    window.__director = {
+      seek(t) { playing = false; curTime = clamp(t, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; },
+      play() { playing = true; },
+      getDuration: () => DURATION
+    };
+
+    renderAtTime(0);
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (playing) {
+        curTime += dt;
+        if (curTime >= DURATION) { curTime = 0; audio.reset(); }
+        audio.sync(curTime, true);
+        renderAtTime(curTime);
+      }
+    });
+  </script>
+</body>
+</html>

@@ -28,6 +28,11 @@ Koleksi animasi cerita pendek vertikal (**9:16**) bergaya **2.5D Hybrid Stickman
 | Negara Pertama & Terakhir Tahun Baru (26 Jam Nonstop!) | [`negara-pertama-tahun-baru/`](./negara-pertama-tahun-baru/) | Buka `http://127.0.0.1:8123/negara-pertama-tahun-baru/` |
 | Kenapa 80% Resolusi Tahun Baru Gagal Sebelum Februari? | [`kenapa-resolusi-gagal-februari/`](./kenapa-resolusi-gagal-februari/) | Buka `http://127.0.0.1:8123/kenapa-resolusi-gagal-februari/` |
 | Tradisi Tahun Baru Paling Unik di Dunia (Spanyol, Denmark, Kolombia) | [`tradisi-tahun-baru-unik-dunia/`](./tradisi-tahun-baru-unik-dunia/) | Buka `http://127.0.0.1:8123/tradisi-tahun-baru-unik-dunia/` |
+| Fisika Nyata Jika Incursion (Dua Bumi Bertabrakan) Terjadi — Batas Roche | [`fisika-incursion-batas-roche/`](./fisika-incursion-batas-roche/) | Buka `http://127.0.0.1:8123/fisika-incursion-batas-roche/` |
+| Sains Tabrakan Semesta & Misteri CMB Cold Spot | [`sains-tabrakan-semesta-cmb/`](./sains-tabrakan-semesta-cmb/) | Buka `http://127.0.0.1:8123/sains-tabrakan-semesta-cmb/` |
+| Kekebalan Diplomatik di Dunia Nyata (Konvensi Wina 1961) | [`kekebalan-diplomatik-dunia-nyata/`](./kekebalan-diplomatik-dunia-nyata/) | Buka `http://127.0.0.1:8123/kekebalan-diplomatik-dunia-nyata/` |
+| 2 Batas Fisika Nyata Kenapa Armor Besi Seperti Doctor Doom Belum Bisa Dibuat | [`batas-fisika-armor-doctor-doom/`](./batas-fisika-armor-doctor-doom/) | Buka `http://127.0.0.1:8123/batas-fisika-armor-doctor-doom/` |
+| Psikologi "Wajah yang Dikenal" & Ancaman Deepfake AI | [`psikologi-wajah-dikenal-deepfake/`](./psikologi-wajah-dikenal-deepfake/) | Buka `http://127.0.0.1:8123/psikologi-wajah-dikenal-deepfake/` |
 
 ## Menjalankan Secara Lokal
 

@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <title>Psikologi Wajah Dikenal & Jebakan Deepfake AI — 2.5D Short Film</title>
+  <style>
+    :root {
+      --accent: #ffd60a;
+      --danger: #ff4d4f;
+      --cyan: #38bdf8;
+      --green: #4ade80;
+      --pink: #f472b6;
+      --text: #f8f9fa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: radial-gradient(circle at 50% 35%, #19132c 0%, #05050a 78%);
+      color: var(--text);
+      font-family: 'Montserrat', 'Segoe UI', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      user-select: none;
+    }
+    #stage-shell {
+      position: relative;
+      aspect-ratio: 9 / 16;
+      height: min(96vh, 960px);
+      max-width: 100vw; max-height: 100vh;
+      background: #0a0b14;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+    @media (max-aspect-ratio: 9 / 16) {
+      #stage-shell { width: 100vw; height: 100vh; border-radius: 0; }
+    }
+    #gl-canvas { display: block; width: 100%; height: 100%; }
+    #vignette {
+      pointer-events: none; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at center, transparent 54%, rgba(4, 6, 14, 0.56) 100%);
+      z-index: 2;
+    }
+    #subtitle-zone {
+      position: absolute; left: 6%; right: 6%; bottom: 14.5%;
+      text-align: center; pointer-events: none; z-index: 6;
+      min-height: 76px; display: flex; align-items: center; justify-content: center;
+    }
+    #subtitle-text {
+      display: inline-block;
+      font-family: 'Impact', 'Arial Black', 'Montserrat', sans-serif;
+      font-size: clamp(23px, 5.4vw, 35px);
+      line-height: 1.12; font-weight: 900; letter-spacing: 0.02em;
+      text-transform: uppercase; color: #fff;
+      -webkit-text-stroke: 2.5px #090a0d; paint-order: stroke fill;
+      text-shadow: 0 4px 0 #090a0d, 0 8px 18px rgba(0, 0, 0, 0.85);
+      transform-origin: center bottom;
+      transition: transform 0.08s cubic-bezier(0.22, 1.4, 0.36, 1);
+    }
+    #subtitle-text.pop { transform: scale(1.09); }
+    .hl { color: var(--accent); }
+    .hl-red { color: var(--danger); }
+    .hl-cyan { color: var(--cyan); }
+    .hl-green { color: var(--green); }
+    .hl-pink { color: var(--pink); }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="stage-shell">
+    <canvas id="gl-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="subtitle-zone"><div id="subtitle-text"></div></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+
+    // ==================== 1. DETERMINISTIC TIMELINE & AUDIO-FIRST CUES ====================
+    const DURATION = 39.51;
+    const VOICEOVER_CUES = [
+      { id: "s1",  t: 0.08,  end: 3.57 },
+      { id: "s2",  t: 3.67,  end: 7.03 },
+      { id: "s3",  t: 7.13,  end: 9.62 },
+      { id: "s4",  t: 9.86,  end: 12.62 },
+      { id: "s5",  t: 12.72, end: 15.74 },
+      { id: "s6",  t: 15.84, end: 18.95 },
+      { id: "s7",  t: 19.05, end: 22.21 },
+      { id: "s8",  t: 22.31, end: 25.94 },
+      { id: "s9",  t: 26.04, end: 29.47 },
+      { id: "s10", t: 29.71, end: 32.62 },
+      { id: "s11", t: 32.72, end: 35.78 },
+      { id: "s12", t: 35.88, end: 39.11 }
+    ];
+
+    const SUBTITLES = [
+      { t0: 0.00,  t1: 1.75,  html: 'TENGAH MALAM, <span class="hl-cyan">BOS VIDEO CALL</span>' },
+      { t0: 1.75,  t1: 3.62,  html: 'MINTA TRANSFER <span class="hl-red">50 JUTA!</span>' },
+      { t0: 3.62,  t1: 5.30,  html: 'WAJAH PERSIS, SUARA SAMA,' },
+      { t0: 5.30,  t1: 7.08,  html: 'JARI NYARIS TEKAN <span class="hl-red">KIRIM!</span>' },
+      { t0: 7.08,  t1: 8.40,  html: 'KENAPA WAJAH DIKENAL' },
+      { t0: 8.40,  t1: 9.76,  html: 'BIKIN <span class="hl">PERCAYA BUTA?!</span>' },
+      { t0: 9.76,  t1: 11.20, html: 'DI OTAK ADA PEMINDAI KILAT:' },
+      { t0: 11.20, t1: 12.67, html: '<span class="hl-pink">FUSIFORM FACE AREA!</span>' },
+      { t0: 12.67, t1: 14.20, html: 'CUMA <span class="hl">170 MILIDETIK,</span>' },
+      { t0: 14.20, t1: 15.79, html: 'OTAK LANGSUNG <span class="hl-cyan">PERCAYA!</span>' },
+      { t0: 15.79, t1: 17.35, html: 'BEGITU WAJAH DIKENAL MUNCUL,' },
+      { t0: 17.35, t1: 19.00, html: '<span class="hl-red">LOGIKA OTOMATIS MEREDUP!</span>' },
+      { t0: 19.00, t1: 20.65, html: 'CELAH PSIKOLOGI INI' },
+      { t0: 20.65, t1: 22.26, html: '<span class="hl-red">DIBAJAK PENIPU!</span>' },
+      { t0: 22.26, t1: 24.10, html: 'PAKAI <span class="hl-cyan">DEEPFAKE AI,</span>' },
+      { t0: 24.10, t1: 25.99, html: 'TEMPEL <span class="hl">TOPENG WAJAH LIVE!</span>' },
+      { t0: 25.99, t1: 27.75, html: 'KONEKSI SEDIKIT GOYANG,' },
+      { t0: 27.75, t1: 29.60, html: '<span class="hl-red">TOPENG RETAK</span> NAMPAK ASLI!' },
+      { t0: 29.60, t1: 31.15, html: 'UNTUNG ANDI BERHENTI,' },
+      { t0: 31.15, t1: 32.67, html: 'TANYA <span class="hl-green">KATA SANDI RAHASIA!</span>' },
+      { t0: 32.67, t1: 34.25, html: 'LAYAR <span class="hl-red">GLITCH,</span> PENIPU PANIK,' },
+      { t0: 34.25, t1: 35.83, html: 'SAMBUNGAN <span class="hl">LANGSUNG PUTUS!</span>' },
+      { t0: 35.83, t1: 37.50, html: 'JANGAN CUMA PERCAYA WAJAH,' },
+      { t0: 37.50, t1: 39.51, html: 'VERIFIKASI <span class="hl-green">KODE RAHASIA!</span>' }
+    ];
+
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+    const invLerp = (a, b, v) => clamp((v - a) / Math.max(1e-5, b - a), 0, 1);
+    const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    const easeOutQuart = x => 1 - Math.pow(1 - clamp(x, 0, 1), 4);
+
+    // ==================== 2. RENDERER, SCENE, CAMERA (THREE.JS r186) ====================
+    const shell = document.getElementById("stage-shell");
+    const canvas = document.getElementById("gl-canvas");
+    const subEl = document.getElementById("subtitle-text");
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color("#11172a");
+    scene.fog = new THREE.FogExp2("#11172a", 0.02);
+
+    const camera = new THREE.PerspectiveCamera(48, 9 / 16, 0.1, 160);
+    const camTarget = new THREE.Vector3(0, 1.5, 0);
+
+    function handleResize() {
+      const w = shell.clientWidth || 540, h = shell.clientHeight || 960;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    // ==================== 3. GLOBAL LIGHTING (MODULATED PER STAGE) ====================
+    const keyLight = new THREE.DirectionalLight("#fde68a", 2.4);
+    keyLight.position.set(5, 10, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 36;
+    keyLight.shadow.camera.left = -9; keyLight.shadow.camera.right = 9;
+    keyLight.shadow.camera.top = 9; keyLight.shadow.camera.bottom = -9;
+    keyLight.shadow.normalBias = 0.02; keyLight.shadow.bias = -0.0001; keyLight.shadow.radius = 2.5;
+    scene.add(keyLight);
+
+    const hemiLight = new THREE.HemisphereLight("#93c5fd", "#1e1b2e", 0.72);
+    scene.add(hemiLight);
+
+    const lightA = new THREE.PointLight("#38bdf8", 0, 24, 2);
+    lightA.position.set(0, 3.0, 2.0);
+    scene.add(lightA);
+
+    const lightB = new THREE.PointLight("#f472b6", 0, 24, 2);
+    lightB.position.set(-2.0, 2.5, 1.5);
+    scene.add(lightB);
+
+    // ==================== 4. PAINTERLY PROCEDURAL TEXTURES ====================
+    const maxAniso = renderer.capabilities.getMaxAnisotropy();
+    function makeCanvasTex(w, h, drawFn, rx = 1, ry = 1) {
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      drawFn(c.getContext("2d"), w, h);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      if (rx > 1 || ry > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(rx, ry); tex.anisotropy = maxAniso; }
+      return tex;
+    }
+    function paintStrokes(ctx, w, h, colors, count, minW, maxW, alpha = 0.16) {
+      let s = 9001; const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      ctx.save(); ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[i % colors.length];
+        const x = rnd() * w, y = rnd() * h, bw = minW + rnd() * (maxW - minW), bh = 6 + rnd() * 18;
+        ctx.save(); ctx.translate(x, y); ctx.rotate((rnd() - 0.5) * 0.5); ctx.fillRect(-bw / 2, -bh / 2, bw, bh); ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    const roomWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#0f172a", "#334155", "#26334a"], 240, 26, 110, 0.22);
+      ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 6;
+      for (let x = 0; x <= w; x += 128) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    }, 2, 1);
+
+    const woodDeskTex = makeCanvasTex(512, 256, (ctx, w, h) => {
+      ctx.fillStyle = "#5c3416"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#7c4820", "#45240d", "#925425"], 200, 45, 160, 0.24);
+    });
+
+    const hackerWallTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      ctx.fillStyle = "#12151e"; ctx.fillRect(0, 0, w, h);
+      paintStrokes(ctx, w, h, ["#1f2433", "#090b10", "#272e40"], 200, 24, 90, 0.22);
+      ctx.strokeStyle = "#06080d"; ctx.lineWidth = 5;
+      for (let y = 0; y < h; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        for (let x = (y % 128 === 0 ? 0 : 64); x < w; x += 128) {
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 64); ctx.stroke();
+        }
+      }
+    }, 2, 2);
+
+    const godRayTex = makeCanvasTex(128, 256, (ctx, w, h) => {
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,255,255,0.65)"); g.addColorStop(0.55, "rgba(255,255,255,0.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    const softDotTex = makeCanvasTex(64, 64, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.45, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    });
+
+    // Helper to draw stylized Boss Hendra face inside screens & AI mask
+    function drawBossFace(ctx, cx, cy, r, panicked = true) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#fef3c7"; ctx.fill();
+      ctx.lineWidth = 10; ctx.strokeStyle = "#111318"; ctx.stroke();
+      // Neat parted hair
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath(); ctx.arc(cx, cy - r * 0.15, r * 1.02, Math.PI * 1.05, Math.PI * 1.95); ctx.closePath(); ctx.fill();
+      // Glasses
+      ctx.strokeStyle = "#111318"; ctx.lineWidth = 7;
+      ctx.strokeRect(cx - r * 0.56, cy - r * 0.22, r * 0.44, r * 0.30);
+      ctx.strokeRect(cx + r * 0.12, cy - r * 0.22, r * 0.44, r * 0.30);
+      ctx.beginPath(); ctx.moveTo(cx - r * 0.12, cy - r * 0.08); ctx.lineTo(cx + r * 0.12, cy - r * 0.08); ctx.stroke();
+      // Eyes
+      ctx.fillStyle = "#111318";
+      ctx.beginPath(); ctx.arc(cx - r * 0.34, cy - r * 0.07, 7, 0, Math.PI * 2); ctx.arc(cx + r * 0.34, cy - r * 0.07, 7, 0, Math.PI * 2); ctx.fill();
+      // Mustache + mouth
+      ctx.fillRect(cx - r * 0.26, cy + r * 0.18, r * 0.52, r * 0.10);
+      if (panicked) {
+        ctx.beginPath(); ctx.ellipse(cx, cy + r * 0.45, r * 0.18, r * 0.16, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(cx, cy + r * 0.36, r * 0.18, 0.1, Math.PI - 0.1); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Video Call Screen Textures (3 crisp story states)
+    const callBossTex = makeCanvasTex(512, 340, (ctx, w, h) => {
+      ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      // Top caller bar
+      ctx.fillStyle = "#1e293b"; ctx.fillRect(16, 16, w - 32, 46);
+      ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.arc(42, 39, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f8fafc"; ctx.font = "900 22px 'Arial Black', sans-serif"; ctx.textAlign = "left";
+      ctx.fillText("BOS HENDRA • VIDEO CALL", 62, 47);
+      // Boss portrait
+      drawBossFace(ctx, 145, 175, 76, true);
+      // Urgent transfer alert
+      ctx.fillStyle = "#dc2626"; ctx.fillRect(245, 86, 240, 120);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 24px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("DARURAT!", 365, 122);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 28px 'Arial Black', sans-serif";
+      ctx.fillText("RP 50 JUTA", 365, 160);
+      ctx.font = "800 17px sans-serif"; ctx.fillText("TRANSFER SEKARANG!", 365, 192);
+      // Send money button
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(245, 228, 240, 74);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.strokeRect(245, 228, 240, 74);
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 26px 'Arial Black', sans-serif";
+      ctx.fillText("KIRIM UANG", 365, 275);
+    });
+
+    const callGlitchTex = makeCanvasTex(512, 340, (ctx, w, h) => {
+      ctx.fillStyle = "#180814"; ctx.fillRect(0, 0, w, h);
+      // RGB glitch bars
+      for (let i = 0; i < 18; i++) {
+        ctx.fillStyle = i % 3 === 0 ? "rgba(239,68,68,0.45)" : (i % 3 === 1 ? "rgba(56,189,248,0.45)" : "rgba(74,222,128,0.35)");
+        ctx.fillRect((i * 37) % 120, i * 19, 320 + (i % 4) * 40, 12);
+      }
+      // Split Boss face + Hacker skull/hood behind it
+      drawBossFace(ctx, 170, 165, 72, true);
+      ctx.fillStyle = "#090b10"; ctx.fillRect(170, 80, 100, 170);
+      // Scammer glowing red eye on right half
+      ctx.fillStyle = "#ef4444"; ctx.beginPath(); ctx.arc(205, 155, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#ef4444"; ctx.fillRect(46, 242, w - 92, 64);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 28px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("GLITCH! DEEPFAKE AI!", w / 2, 284);
+    });
+
+    const callEndedTex = makeCanvasTex(512, 340, (ctx, w, h) => {
+      ctx.fillStyle = "#052e16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = "#4ade80"; ctx.beginPath(); ctx.arc(w / 2, 125, 56, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#052e16"; ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(w / 2 - 24, 125); ctx.lineTo(w / 2 - 4, 146); ctx.lineTo(w / 2 + 28, 104); ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 30px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("PANGGILAN DIPUTUS!", w / 2, 232);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "800 22px sans-serif";
+      ctx.fillText("SALDO RP 50 JUTA AMAN!", w / 2, 278);
+    });
+
+    // ==================== 5. 2D HYBRID STICKMAN ENGINE ====================
+    function drawStickmanTex(cfg, expr, pose) {
+      return makeCanvasTex(512, 768, (ctx) => {
+        ctx.clearRect(0, 0, 512, 768);
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        const cx = 256, headY = 178, bt = 276, bb = 516;
+
+        // Legs
+        ctx.strokeStyle = "#111318"; ctx.lineWidth = 22;
+        ctx.beginPath(); ctx.moveTo(cx - 26, bb); ctx.quadraticCurveTo(cx - 34, 625, cx - 44, 738); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx + 26, bb); ctx.quadraticCurveTo(cx + 34, 625, cx + 44, 738); ctx.stroke();
+
+        // Arms
+        ctx.lineWidth = 20;
+        if (pose === "reachScreen") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 98, 420, cx - 82, 488); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 125, 310, cx + 178, 265); ctx.stroke();
+        } else if (pose === "think") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 102, 420, cx - 82, 490); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 125, 330, cx + 52, 252); ctx.stroke();
+        } else if (pose === "panicHands") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 336); ctx.quadraticCurveTo(cx - 145, 270, cx - 122, 180); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 336); ctx.quadraticCurveTo(cx + 145, 270, cx + 122, 180); ctx.stroke();
+        } else if (pose === "type") {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 340); ctx.quadraticCurveTo(cx - 115, 380, cx - 145, 345); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 340); ctx.quadraticCurveTo(cx + 115, 380, cx + 145, 345); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(cx - 52, 342); ctx.quadraticCurveTo(cx - 100, 420, cx - 86, 494); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 52, 342); ctx.quadraticCurveTo(cx + 100, 420, cx + 86, 494); ctx.stroke();
+        }
+
+        // Torso
+        ctx.beginPath(); ctx.roundRect(cx - 66, bt, 132, bb - bt, 56);
+        ctx.fillStyle = cfg.bodyColor; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        // Hoodie for hacker
+        if (cfg.hood) {
+          ctx.fillStyle = "#18181b";
+          ctx.beginPath(); ctx.arc(cx, headY - 4, 102, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+        }
+
+        // Head
+        ctx.beginPath(); ctx.arc(cx, headY, 82, 0, Math.PI * 2);
+        ctx.fillStyle = cfg.darkFace ? "#d4d4d8" : "#f8f9fa"; ctx.fill();
+        ctx.lineWidth = 18; ctx.strokeStyle = "#111318"; ctx.stroke();
+
+        if (cfg.glasses) {
+          ctx.strokeStyle = "#111318"; ctx.lineWidth = 9;
+          ctx.strokeRect(cx - 56, headY - 24, 44, 28); ctx.strokeRect(cx + 12, headY - 24, 44, 28);
+          ctx.beginPath(); ctx.moveTo(cx - 12, headY - 10); ctx.lineTo(cx + 12, headY - 10); ctx.stroke();
+        }
+
+        // Expressions
+        ctx.fillStyle = "#111318"; ctx.strokeStyle = "#111318";
+        if (expr === "smirk") {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9;
+          ctx.beginPath(); ctx.moveTo(cx - 44, headY - 26); ctx.lineTo(cx - 12, headY - 18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx + 12, headY - 26); ctx.lineTo(cx + 44, headY - 34); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cx - 24, headY + 32); ctx.quadraticCurveTo(cx + 10, headY + 42, cx + 36, headY + 18); ctx.stroke();
+        } else if (expr === "shock") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 10, 17, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 10, 5, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 16, 22, 0, 0, Math.PI * 2); ctx.fill();
+        } else if (expr === "panic") {
+          ctx.lineWidth = 8;
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx + 28, headY - 12, 19, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 26, headY - 12, 6, 0, Math.PI * 2); ctx.arc(cx + 30, headY - 12, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(cx, headY + 36, 26, 24, 0, 0, Math.PI * 2); ctx.fillStyle = "#dc2626"; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#38bdf8";
+          ctx.beginPath(); ctx.moveTo(cx + 96, headY - 46); ctx.quadraticCurveTo(cx + 112, headY - 12, cx + 96, headY - 4); ctx.quadraticCurveTo(cx + 80, headY - 12, cx + 96, headY - 46); ctx.fill();
+        } else {
+          ctx.beginPath(); ctx.arc(cx - 28, headY - 8, 9, 0, Math.PI * 2); ctx.arc(cx + 28, headY - 8, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(cx - 20, headY + 30); ctx.lineTo(cx + 22, headY + 30); ctx.stroke();
+        }
+      });
+    }
+
+    function createStickman(cfg, height = 1.76) {
+      const width = height * (512 / 768);
+      const geo = new THREE.PlaneGeometry(width, height); geo.translate(0, height / 2, 0);
+      const cache = new Map();
+      const getTex = (e, p) => { const k = `${e}|${p}`; if (!cache.has(k)) cache.set(k, drawStickmanTex(cfg, e, p)); return cache.get(k); };
+      const t0 = getTex("neutral", "idle");
+      const mat = new THREE.MeshStandardMaterial({ map: t0, alphaTest: 0.5, transparent: false, roughness: 0.85, side: THREE.DoubleSide });
+      const dMat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: t0, alphaTest: 0.5 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true; mesh.receiveShadow = true; mesh.customDepthMaterial = dMat;
+      const root = new THREE.Group(); root.add(mesh);
+      let cur = "neutral|idle";
+      return {
+        root, mesh,
+        setPose(e, p) { const k = `${e}|${p}`; if (k !== cur) { cur = k; const tx = getTex(e, p); mat.map = tx; dMat.map = tx; } },
+        billboardY(cp) { mesh.rotation.y = Math.atan2(cp.x - root.position.x, cp.z - root.position.z); }
+      };
+    }
+
+    // ==================== 6. STAGE 1: KAMAR KERJA MALAM ANDI ====================
+    const stageRoom = new THREE.Group();
+    scene.add(stageRoom);
+
+    const roomFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.85 }));
+    roomFloor.rotation.x = -Math.PI / 2; roomFloor.receiveShadow = true; stageRoom.add(roomFloor);
+
+    const roomBack = new THREE.Mesh(new THREE.BoxGeometry(11, 6.2, 0.4), new THREE.MeshStandardMaterial({ map: roomWallTex, roughness: 0.85 }));
+    roomBack.position.set(0, 3.1, -3.2); roomBack.receiveShadow = true; stageRoom.add(roomBack);
+
+    // Desk
+    const desk = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.95, 1.45), new THREE.MeshStandardMaterial({ map: woodDeskTex, roughness: 0.72 }));
+    desk.position.set(0, 0.47, -1.65); desk.castShadow = true; desk.receiveShadow = true; stageRoom.add(desk);
+
+    // Desk Lamp + Warm Volumetric Cone
+    const dLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 0.35, 14), new THREE.MeshStandardMaterial({ color: "#f59e0b", emissive: "#fde047", emissiveIntensity: 1.1 }));
+    dLamp.position.set(-1.65, 2.05, -1.75);
+    const dPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.1, 10), new THREE.MeshStandardMaterial({ color: "#334155" }));
+    dPole.position.set(-1.65, 1.45, -1.75);
+    const dCone = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.2, 16, 1, true), new THREE.MeshBasicMaterial({ map: godRayTex, color: "#fde68a", transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    dCone.position.set(-1.65, 1.1, -1.75);
+    stageRoom.add(dLamp, dPole, dCone);
+
+    // Giant Matte Video Call Screen on Desk
+    const screenFrame = new THREE.Mesh(new THREE.BoxGeometry(3.25, 2.18, 0.12), new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.5 }));
+    screenFrame.position.set(0.15, 2.38, -2.15); screenFrame.castShadow = true; stageRoom.add(screenFrame);
+    const screenMat = new THREE.MeshStandardMaterial({ map: callBossTex, emissiveMap: callBossTex, emissive: "#ffffff", emissiveIntensity: 0.92, roughness: 0.98, metalness: 0.0 });
+    const screenPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.08, 2.04), screenMat);
+    screenPlane.position.set(0.15, 2.38, -2.07); stageRoom.add(screenPlane);
+
+    // Password Speech Bubble (appears in Shot 10!)
+    const pwdTex = makeCanvasTex(420, 120, (ctx, w, h) => {
+      ctx.fillStyle = "#052e16"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#4ade80"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#4ade80"; ctx.font = "900 24px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("APA KATA SANDI", w / 2, 50);
+      ctx.fillStyle = "#ffd60a"; ctx.fillText("RAHASIA KITA?!", w / 2, 92);
+    });
+    const pwdBubble = new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.42), new THREE.MeshBasicMaterial({ map: pwdTex }));
+    pwdBubble.position.set(-0.42, 2.25, -0.35); stageRoom.add(pwdBubble);
+
+    const andi = createStickman({ role: "andi", bodyColor: "#2563eb", glasses: true }, 1.76);
+    stageRoom.add(andi.root);
+
+    // ==================== 7. STAGE 2: 3D CUTAWAY OTAK (FUSIFORM FACE AREA 170 MS) ====================
+    const stageBrain = new THREE.Group();
+    scene.add(stageBrain);
+
+    // True 3D Cutaway Brain: Rear Hemisphere + Unobstructed Front Cross-Section Disc
+    const brainCutTex = makeCanvasTex(512, 512, (ctx, w, h) => {
+      const cx = w / 2, cy = h / 2;
+      ctx.clearRect(0, 0, w, h);
+      // Outer folded cortex
+      ctx.beginPath(); ctx.ellipse(cx, cy, 232, 192, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#be185d"; ctx.fill(); ctx.lineWidth = 10; ctx.strokeStyle = "#831843"; ctx.stroke();
+      // Inner brain matter
+      ctx.beginPath(); ctx.ellipse(cx, cy, 196, 158, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#f472b6"; ctx.fill();
+      // Gyri folds
+      ctx.strokeStyle = "#9d174d"; ctx.lineWidth = 8;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath(); ctx.arc(cx + i * 55, cy - 30 + (i % 2) * 28, 42, 0.3, Math.PI - 0.3); ctx.stroke();
+      }
+      // Highlighted FUSIFORM FACE AREA (bottom-right glowing gold/cyan node)
+      ctx.beginPath(); ctx.arc(cx + 68, cy + 56, 54, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffd60a"; ctx.fill();
+      ctx.lineWidth = 8; ctx.strokeStyle = "#38bdf8"; ctx.stroke();
+      ctx.fillStyle = "#0f172a"; ctx.font = "900 22px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("FFA", cx + 68, cy + 64);
+      // Prefrontal Logic Cortex (front-left dimmed red lock)
+      ctx.beginPath(); ctx.arc(cx - 108, cy - 26, 48, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15,23,42,0.85)"; ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = "#ef4444"; ctx.stroke();
+      ctx.fillStyle = "#ef4444"; ctx.font = "900 17px sans-serif";
+      ctx.fillText("LOGIKA", cx - 108, cy - 29); ctx.fillText("REDUP", cx - 108, cy - 8);
+    });
+
+    const brainGroup = new THREE.Group();
+    const brainBack = new THREE.Mesh(
+      new THREE.SphereGeometry(1.38, 28, 22, Math.PI, Math.PI),
+      new THREE.MeshStandardMaterial({ color: "#db2777", roughness: 0.65 })
+    );
+    brainBack.scale.set(1.12, 0.92, 0.85);
+    const brainFace = new THREE.Mesh(
+      new THREE.CircleGeometry(1.42, 42),
+      new THREE.MeshStandardMaterial({ map: brainCutTex, emissiveMap: brainCutTex, emissive: "#ffffff", emissiveIntensity: 0.72, roughness: 0.95, transparent: true, alphaTest: 0.1, side: THREE.DoubleSide })
+    );
+    brainFace.scale.set(1.08, 0.92, 1); brainFace.position.z = 0.04;
+    brainGroup.add(brainBack, brainFace);
+    brainGroup.position.set(0.35, 1.85, 0);
+    stageBrain.add(brainGroup);
+
+    // 3D Stylized Eyeball on left sending neural pulses to FFA!
+    const eyeGroup = new THREE.Group();
+    const eyeWhite = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 16), new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.3 }));
+    const eyeIris = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), new THREE.MeshStandardMaterial({ color: "#0284c7", emissive: "#38bdf8", emissiveIntensity: 0.6 }));
+    eyeIris.position.set(-0.26, 0, 0.14);
+    eyeGroup.add(eyeWhite, eyeIris);
+    eyeGroup.position.set(-1.85, 1.75, 0.25);
+    stageBrain.add(eyeGroup);
+
+    // Neural signal pulses racing from Eye -> Fusiform Face Area (170 ms!)
+    const neuralPulses = [];
+    const pulseMat = new THREE.MeshBasicMaterial({ color: "#ffd60a", blending: THREE.AdditiveBlending });
+    for (let i = 0; i < 18; i++) {
+      const sp = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), pulseMat);
+      stageBrain.add(sp);
+      neuralPulses.push({ mesh: sp, phase: i / 18 });
+    }
+
+    // Brain HUD Banner (clean, zero clipping)
+    const brainBannerTex = makeCanvasTex(512, 130, (ctx, w, h) => {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.94)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#f472b6"; ctx.lineWidth = 8; ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 25px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("FUSIFORM FACE AREA • 170 MS", w / 2, 56);
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 16px sans-serif";
+      ctx.fillText("WAJAH DIKENAL -> PERCAYA OTOMATIS!", w / 2, 102);
+    });
+    const brainBanner = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 0.60), new THREE.MeshBasicMaterial({ map: brainBannerTex }));
+    brainBanner.position.set(0, 3.55, 0.1);
+    stageBrain.add(brainBanner);
+
+    // ==================== 8. STAGE 3: STUDIO GELAP HACKER & TOPENG DEEPFAKE AI ====================
+    const stageStudio = new THREE.Group();
+    scene.add(stageStudio);
+
+    const studioFloor = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ color: "#0f111a", roughness: 0.9 }));
+    studioFloor.rotation.x = -Math.PI / 2; studioFloor.receiveShadow = true; stageStudio.add(studioFloor);
+
+    const studioWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6, 0.4), new THREE.MeshStandardMaterial({ map: hackerWallTex, roughness: 0.88 }));
+    studioWall.position.set(0, 3, -3.2); studioWall.receiveShadow = true; stageStudio.add(studioWall);
+
+    // Glowing AI Face-Swap Monitor Behind Scammer
+    const aiMonTex = makeCanvasTex(512, 220, (ctx, w, h) => {
+      ctx.fillStyle = "#060a10"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 8; ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = "#4ade80"; ctx.font = "800 18px monospace"; ctx.textAlign = "left";
+      ctx.fillText("> DEEPFAKE_ENGINE v4.2 [LIVE]", 28, 48);
+      ctx.fillStyle = "#38bdf8"; ctx.fillText("> TARGET: BOS_HENDRA.MODEL", 28, 84);
+      ctx.fillStyle = "#ffd60a"; ctx.font = "900 32px 'Arial Black', sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("AI FACE SWAP: 99%", w / 2, 152);
+      ctx.fillStyle = "#ef4444"; ctx.font = "800 18px monospace";
+      ctx.fillText("VOICE CLONE: ACTIVE", w / 2, 192);
+    });
+    const aiMonitor = new THREE.Mesh(
+      new THREE.PlaneGeometry(3.2, 1.38),
+      new THREE.MeshStandardMaterial({ map: aiMonTex, emissiveMap: aiMonTex, emissive: "#ffffff", emissiveIntensity: 0.9, roughness: 0.98 })
+    );
+    aiMonitor.position.set(0, 3.25, -2.92); stageStudio.add(aiMonitor);
+
+    // Hacker Desk + Ring Light
+    const hackDesk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.9, 1.2), new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.7 }));
+    hackDesk.position.set(0, 0.45, -0.35); hackDesk.castShadow = true; hackDesk.receiveShadow = true; stageStudio.add(hackDesk);
+
+    const ringLight = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.04, 10, 32), new THREE.MeshBasicMaterial({ color: "#38bdf8" }));
+    ringLight.position.set(-1.35, 2.05, -0.35); ringLight.rotation.y = 0.55; stageStudio.add(ringLight);
+
+    // Scammer Stickman (Black Hoodie)
+    const scammer = createStickman({ role: "hacker", bodyColor: "#18181b", hood: true, darkFace: true }, 1.82);
+    scammer.root.position.set(0, 0, -1.25);
+    stageStudio.add(scammer.root);
+
+    // 3D Floating Holographic AI Face Mask (hovers over Scammer's face, then glitches & peels off!)
+    const maskTex = makeCanvasTex(256, 256, (ctx, w, h) => {
+      ctx.clearRect(0, 0, w, h);
+      drawBossFace(ctx, 128, 128, 102, false);
+      // Digital wireframe grid overlay
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.65)"; ctx.lineWidth = 3;
+      for (let i = 28; i < 230; i += 28) {
+        ctx.beginPath(); ctx.moveTo(i, 24); ctx.lineTo(i, 232); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(24, i); ctx.lineTo(232, i); ctx.stroke();
+      }
+    });
+    const aiMask = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.92),
+      new THREE.MeshBasicMaterial({ map: maskTex, transparent: true, opacity: 0.92, side: THREE.DoubleSide })
+    );
+    stageStudio.add(aiMask);
+
+    // ==================== 9. ATMOSPHERIC PARTICLES ====================
+    const ptCount = 150;
+    const ptPos = new Float32Array(ptCount * 3);
+    for (let i = 0; i < ptCount; i++) {
+      ptPos[i * 3] = (Math.sin(i * 12.98) * 43758.5 % 1) * 14 - 7;
+      ptPos[i * 3 + 1] = ((Math.sin(i * 78.23) * 19341.2) % 1 + 1) * 5;
+      ptPos[i * 3 + 2] = (Math.sin(i * 45.16) * 9182.1 % 1) * 14 - 7;
+    }
+    const ptGeo = new THREE.BufferGeometry(); ptGeo.setAttribute("position", new THREE.BufferAttribute(ptPos, 3));
+    const ptMat = new THREE.PointsMaterial({ map: softDotTex, size: 0.14, color: "#38bdf8", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    const particles = new THREE.Points(ptGeo, ptMat); scene.add(particles);
+
+    // ==================== 10. AUDIO ENGINE (ARDI VOICEOVER + WEB AUDIO SFX) ====================
+    class AudioEngine {
+      constructor() {
+        this.enabled = false; this.ctx = null; this.clips = new Map(); this.trig = new Set(); this.sfx = new Set();
+        for (const c of VOICEOVER_CUES) { const a = new Audio(`audio/ardi/${c.id}.mp3`); a.preload = "auto"; this.clips.set(c.id, a); }
+      }
+      unlock() {
+        this.enabled = true;
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+      }
+      reset() { this.trig.clear(); this.sfx.clear(); for (const a of this.clips.values()) { a.pause(); a.currentTime = 0; } }
+      tone(f0, f1, dur, type = "sine", vol = 0.08) {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(f0, now); osc.frequency.exponentialRampToValueAtTime(Math.max(25, f1), now + dur);
+        g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + dur);
+      }
+      sync(t, p) {
+        if (!this.enabled || !p) return;
+        for (const c of VOICEOVER_CUES) {
+          if (t >= c.t && t < c.t + 0.25 && !this.trig.has(c.id)) {
+            this.trig.add(c.id); const a = this.clips.get(c.id); if (a) { a.currentTime = 0; a.play().catch(() => {}); }
+          }
+        }
+        const fire = (k, at, fn) => { if (t >= at && t < at + 0.22 && !this.sfx.has(k)) { this.sfx.add(k); fn(); } };
+        fire("ring", 0.15, () => this.tone(880, 660, 0.4, "sine", 0.06));
+        fire("brain", 9.85, () => this.tone(240, 760, 0.5, "triangle", 0.07));
+        fire("glitch1", 26.2, () => this.tone(180, 55, 0.35, "sawtooth", 0.09));
+        fire("glitch2", 32.8, () => this.tone(210, 48, 0.45, "sawtooth", 0.10));
+        fire("safe", 35.8, () => this.tone(520, 880, 0.35, "sine", 0.07));
+      }
+    }
+    const audio = new AudioEngine();
+    shell.addEventListener("pointerdown", () => audio.unlock());
+
+    // ==================== 11. DETERMINISTIC STORY DIRECTOR (renderAtTime) ====================
+    let lastSub = "";
+    function setSubtitle(t) {
+      let html = "";
+      for (const s of SUBTITLES) { if (t >= s.t0 && t < s.t1) { html = s.html; break; } }
+      if (html !== lastSub) {
+        lastSub = html; subEl.innerHTML = html;
+        subEl.classList.remove("pop"); void subEl.offsetWidth;
+        if (html) subEl.classList.add("pop");
+      }
+    }
+
+    function renderAtTime(tRaw) {
+      const t = clamp(tRaw, 0, DURATION);
+      const steppedT = Math.floor(t * 14) / 14;
+      setSubtitle(t);
+
+      const isRoomEarly  = t < 9.76;
+      const isBrain      = t >= 9.76 && t < 19.00;
+      const isStudio     = t >= 19.00 && t < 29.60;
+      const isRoomPayoff = t >= 29.60;
+
+      stageRoom.visible   = isRoomEarly || isRoomPayoff;
+      stageBrain.visible  = isBrain;
+      stageStudio.visible = isStudio;
+
+      let camX = 0, camY = 1.9, camZ = 5.2, fov = 48;
+      let lookX = 0, lookY = 1.6, lookZ = 0;
+      let shake = 0;
+
+      // ---------- STAGE 1 (EARLY): VIDEO CALL TENGAH MALAM (0.00 - 9.76s) ----------
+      if (isRoomEarly) {
+        scene.background.set("#0f172a"); scene.fog.color.set("#0f172a"); scene.fog.density = 0.022;
+        keyLight.color.set("#fde68a"); keyLight.intensity = 2.0; keyLight.position.set(-4, 8, 6);
+        hemiLight.color.set("#38bdf8"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.65;
+        lightA.color.set("#fde047"); lightA.position.set(-1.65, 2.0, -1.2); lightA.intensity = 70;
+        lightB.color.set("#38bdf8"); lightB.position.set(0.2, 2.4, -1.2); lightB.intensity = 40;
+
+        screenMat.map = callBossTex; screenMat.emissiveMap = callBossTex;
+        pwdBubble.visible = false;
+        andi.root.position.set(-0.95, 0, -0.35);
+
+        if (t < 3.62) {
+          // SHOT 1 (0.00 - 3.62s): Frame 0 Poster! Andi shocked by urgent Boss Video Call 50 Juta!
+          const u = easeInOutCubic(invLerp(0, 3.62, t));
+          andi.setPose("shock", "panicHands");
+          andi.mesh.scale.set(1, 1 + Math.sin(steppedT * 10) * 0.03, 1);
+          camX = lerp(0.35, 0.05, u); camY = lerp(2.05, 2.15, u); camZ = lerp(4.75, 3.85, u);
+          lookX = 0.0; lookY = 1.95; lookZ = -1.8; fov = 50;
+        } else if (t < 7.08) {
+          // SHOT 2 (3.62 - 7.08s): Andi panicked, reaching toward KIRIM UANG button!
+          const u = easeOutQuart(invLerp(3.62, 7.08, t));
+          andi.setPose("panic", "reachScreen");
+          andi.root.position.set(lerp(-0.95, -0.45, u), 0, -0.35);
+          camX = lerp(-0.1, 0.25, u); camY = lerp(1.9, 2.05, u); camZ = lerp(3.65, 2.95, u);
+          lookX = 0.15; lookY = 1.85; lookZ = -1.8; fov = 45;
+          shake = 0.015;
+        } else {
+          // SHOT 3 (7.08 - 9.76s): Tight push-in into Andi's eyes/head -> transitioning into Brain Cutaway!
+          const u = easeInOutCubic(invLerp(7.08, 9.76, t));
+          andi.setPose("shock", "reachScreen");
+          andi.root.position.set(-0.45, 0, -0.35);
+          camX = lerp(-0.3, -0.45, u); camY = lerp(1.55, 1.48, u); camZ = lerp(2.4, 1.35, u);
+          lookX = -0.45; lookY = 1.46; lookZ = -0.35; fov = lerp(42, 36, u);
+        }
+        ptMat.color.set("#fde68a"); ptMat.opacity = 0.4;
+      }
+
+      // ---------- STAGE 2: 3D CUTAWAY OTAK FUSIFORM FACE AREA 170 MS (9.76 - 19.00s) ----------
+      else if (isBrain) {
+        scene.background.set("#11071a"); scene.fog.color.set("#11071a"); scene.fog.density = 0.014;
+        keyLight.color.set("#fbcfe8"); keyLight.intensity = 2.0; keyLight.position.set(4, 7, 8);
+        hemiLight.color.set("#f472b6"); hemiLight.groundColor.set("#1e1b4b"); hemiLight.intensity = 0.72;
+        lightA.color.set("#ffd60a"); lightA.position.set(0.8, 1.5, 2.2); lightA.intensity = 60 + Math.sin(t * 10) * 35;
+        lightB.color.set("#38bdf8"); lightB.position.set(-1.8, 1.8, 2.0); lightB.intensity = 45;
+
+        // Neural pulses zipping from Eyeball -> Fusiform Face Area!
+        neuralPulses.forEach((p) => {
+          const prog = (p.phase + t * 1.15) % 1;
+          p.mesh.position.set(
+            lerp(-1.5, 0.72, prog),
+            lerp(1.75, 1.55, prog) - Math.sin(prog * Math.PI) * 0.42,
+            0.22 + Math.sin(prog * Math.PI) * 0.12
+          );
+          p.mesh.scale.setScalar(0.65 + 0.5 * Math.sin(prog * Math.PI));
+        });
+
+        if (t < 12.67) {
+          // SHOT 4 (9.76 - 12.67s): Wide reveal of 3D Cutaway Brain + Eye + FFA banner
+          const u = easeOutQuart(invLerp(9.76, 12.67, t));
+          camX = lerp(0.4, 0.0, u); camY = lerp(2.3, 2.15, u); camZ = lerp(7.8, 6.6, u);
+          lookX = -0.15; lookY = 2.05; lookZ = 0; fov = 48;
+        } else if (t < 15.79) {
+          // SHOT 5 (12.67 - 15.79s): Push-in tracking neural lightning hitting FFA in 170ms!
+          const u = easeInOutCubic(invLerp(12.67, 15.79, t));
+          camX = lerp(-0.25, 0.15, u); camY = lerp(2.05, 1.95, u); camZ = lerp(6.8, 6.1, u);
+          lookX = lerp(-0.2, 0.1, u); lookY = 1.95; lookZ = 0; fov = 48;
+        } else {
+          // SHOT 6 (15.79 - 19.00s): Pull-back showing Prefrontal Logic dimmed red while FFA glows!
+          const u = easeInOutCubic(invLerp(15.79, 19.00, t));
+          camX = lerp(0.15, -0.2, u); camY = lerp(1.85, 2.1, u); camZ = lerp(5.2, 6.4, u);
+          lookX = -0.1; lookY = 2.0; lookZ = 0; fov = 48;
+        }
+        ptMat.color.set("#f472b6"); ptMat.opacity = 0.7;
+      }
+
+      // ---------- STAGE 3: STUDIO GELAP HACKER & TOPENG DEEPFAKE AI (19.00 - 29.60s) ----------
+      else if (isStudio) {
+        const glitchPhase = t >= 26.00;
+        scene.background.set("#07090f"); scene.fog.color.set("#07090f"); scene.fog.density = 0.024;
+        keyLight.color.set("#38bdf8"); keyLight.intensity = 1.7; keyLight.position.set(2, 6, 7);
+        hemiLight.color.set("#ef4444"); hemiLight.groundColor.set("#090d16"); hemiLight.intensity = 0.55;
+        lightA.color.set("#38bdf8"); lightA.position.set(0, 2.0, 1.5); lightA.intensity = 70;
+        lightB.color.set("#ef4444"); lightB.position.set(0, 3.3, -1.8); lightB.intensity = glitchPhase ? 150 : 60;
+
+        scammer.setPose(glitchPhase ? "shock" : "smirk", "type");
+
+        // Floating AI Face Mask hovers directly over scammer's head, then glitches & peels sideways!
+        if (!glitchPhase) {
+          aiMask.position.set(0, 1.48 + Math.sin(t * 5) * 0.02, -0.78);
+          aiMask.rotation.set(0, 0, Math.sin(t * 3) * 0.03);
+          aiMask.material.opacity = 0.92;
+        } else {
+          const peelU = easeOutQuart(invLerp(26.00, 29.40, t));
+          const jitter = Math.sin(t * 68) * 0.08 * (1 - peelU * 0.5);
+          aiMask.position.set(lerp(0, 1.15, peelU) + jitter, 1.48 + Math.cos(t * 55) * 0.05, -0.78 + peelU * 0.3);
+          aiMask.rotation.set(0, peelU * 0.65, peelU * 0.28);
+          aiMask.material.opacity = lerp(0.92, 0.45, peelU);
+        }
+
+        if (t < 22.26) {
+          // SHOT 7 (19.00 - 22.26s): Wide reveal of dark hacker studio + AI Face Swap monitor
+          const u = easeOutQuart(invLerp(19.00, 22.26, t));
+          camX = lerp(0.4, 0.0, u); camY = lerp(2.2, 2.05, u); camZ = lerp(5.4, 4.4, u);
+          lookX = 0; lookY = 1.95; lookZ = -1.5; fov = 50;
+        } else if (t < 26.00) {
+          // SHOT 8 (22.26 - 26.00s): Close-up on floating holographic Boss face mask over hooded scammer!
+          const u = easeInOutCubic(invLerp(22.26, 26.00, t));
+          camX = lerp(-0.45, 0.45, u); camY = 1.65; camZ = lerp(2.7, 2.35, u);
+          lookX = 0; lookY = 1.5; lookZ = -1.0; fov = 42;
+        } else {
+          // SHOT 9 (26.00 - 29.60s): Glitch & peel! AI mask slides away exposing real scammer!
+          const u = easeOutQuart(invLerp(26.00, 29.60, t));
+          camX = lerp(0.25, -0.15, u); camY = 1.62; camZ = lerp(2.4, 3.1, u);
+          lookX = 0.15; lookY = 1.52; lookZ = -1.0; fov = 44;
+          shake = (1 - u) * 0.08;
+        }
+        ptMat.color.set("#38bdf8"); ptMat.opacity = 0.65;
+      }
+
+      // ---------- STAGE 4 (PAYOFF): KEMBALI KE KAMAR ANDI — KATA SANDI RAHASIA (29.60 - 39.51s) ----------
+      else if (isRoomPayoff) {
+        const isSafe = t >= 35.80;
+        const isGlitch = t >= 32.68 && t < 35.80;
+        scene.background.set(isSafe ? "#091f16" : (isGlitch ? "#1f0912" : "#0f172a"));
+        scene.fog.color.copy(scene.background); scene.fog.density = 0.02;
+        keyLight.color.set(isSafe ? "#bbf7d0" : "#fde68a"); keyLight.intensity = 2.2; keyLight.position.set(-4, 8, 6);
+        hemiLight.color.set(isSafe ? "#4ade80" : "#38bdf8"); hemiLight.groundColor.set("#1e1b2e"); hemiLight.intensity = 0.7;
+        lightA.color.set(isSafe ? "#4ade80" : (isGlitch ? "#ef4444" : "#fde047")); lightA.position.set(0, 2.5, -1.0); lightA.intensity = 90;
+        lightB.color.set("#38bdf8"); lightB.position.set(-2.0, 2.0, 1.0); lightB.intensity = 35;
+
+        andi.root.position.set(-0.95, 0, -0.35);
+
+        if (t < 32.68) {
+          // SHOT 10 (29.60 - 32.68s): Andi stops, smirks smartly, asks secret password!
+          const u = easeOutQuart(invLerp(29.60, 32.68, t));
+          screenMat.map = callBossTex; screenMat.emissiveMap = callBossTex;
+          andi.setPose("smirk", "think");
+          pwdBubble.visible = true;
+          pwdBubble.scale.setScalar(easeOutQuart(invLerp(29.8, 30.4, t)));
+          camX = lerp(-0.2, -0.5, u); camY = 1.85; camZ = lerp(3.6, 3.1, u);
+          lookX = -0.45; lookY = 1.75; lookZ = -0.8; fov = 45;
+        } else if (t < 35.80) {
+          // SHOT 11 (32.68 - 35.80s): Screen glitches violently, Deepfake exposed!
+          const u = invLerp(32.68, 35.80, t);
+          screenMat.map = callGlitchTex; screenMat.emissiveMap = callGlitchTex;
+          andi.setPose("smirk", "idle");
+          pwdBubble.visible = false;
+          camX = lerp(0.1, 0.15, u); camY = 2.25; camZ = lerp(3.4, 2.75, u);
+          lookX = 0.15; lookY = 2.25; lookZ = -2.0; fov = 46;
+          shake = 0.065;
+        } else {
+          // SHOT 12 (35.80 - 39.51s): Call Ended! Rp 50 Juta Safe! Andi smirks heroically
+          const u = easeOutQuart(invLerp(35.80, 39.51, t));
+          screenMat.map = callEndedTex; screenMat.emissiveMap = callEndedTex;
+          andi.setPose("smirk", "idle");
+          pwdBubble.visible = false;
+          camX = lerp(0.1, -0.15, u); camY = lerp(2.05, 1.95, u); camZ = lerp(3.8, 4.5, u);
+          lookX = -0.1; lookY = 1.9; lookZ = -1.6; fov = 48;
+        }
+        ptMat.color.set(isSafe ? "#4ade80" : "#f87171"); ptMat.opacity = 0.6;
+      }
+
+      const bobX = Math.sin(t * 1.7) * 0.02 + (shake > 0 ? Math.sin(t * 55) * shake : 0);
+      const bobY = Math.cos(t * 2.3) * 0.018 + (shake > 0 ? Math.cos(t * 49) * shake : 0);
+      camera.position.set(camX + bobX, camY + bobY, camZ);
+      camTarget.set(lookX, lookY, lookZ);
+      camera.lookAt(camTarget);
+      if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+
+      if (stageRoom.visible) andi.billboardY(camera.position);
+      if (stageStudio.visible) scammer.billboardY(camera.position);
+
+      particles.rotation.y = t * 0.05;
+      renderer.render(scene, camera);
+    }
+
+    // ==================== 12. THREE.JS r186 TIMER LOOP & DIRECTOR API ====================
+    let curTime = 0, playing = true;
+    window.__director = {
+      seek(t) { playing = false; curTime = clamp(t, 0, DURATION); renderAtTime(curTime); },
+      pause() { playing = false; },
+      play() { playing = true; },
+      getDuration: () => DURATION
+    };
+
+    renderAtTime(0);
+    const timer = new THREE.Timer();
+    timer.connect(document);
+
+    renderer.setAnimationLoop((ts) => {
+      timer.update(ts);
+      const dt = Math.min(timer.getDelta(), 0.05);
+      if (playing) {
+        curTime += dt;
+        if (curTime >= DURATION) { curTime = 0; audio.reset(); }
+        audio.sync(curTime, true);
+        renderAtTime(curTime);
+      }
+    });
+  </script>
+</body>
+</html>
